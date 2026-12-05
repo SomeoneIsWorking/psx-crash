@@ -23,7 +23,7 @@ def launch(disc: str | None, prepare_only: bool) -> None:
     if prepare_only:
         launcher.say("Crash 1 is built and ready.")
         return
-    launcher.exec_product(build / "crash_port", [], player_environment(os.environ, product="crash"), ROOT)
+    launcher.exec_product(build / "bin" / "crash_port", [], player_environment(os.environ, product="crash"), ROOT)
 
 
 def main(argv: Sequence[str] | None = None) -> int:
