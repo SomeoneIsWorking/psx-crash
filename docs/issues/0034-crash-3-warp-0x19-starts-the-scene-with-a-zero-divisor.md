@@ -6,7 +6,7 @@ symptom: after `warp scene 0x19` the guest divides by zero at 0x8001F724; a cons
 state_items: S008
 tags: crash3,warp
 created: 2026-10-29
-updated: 2026-10-29
+updated: 2026-12-05
 ---
 
 Reproduce: `crash_port` headless, `pick crash3`, `warp scene 0x19`. A few frames into the scene load the block at 0x8001F724
@@ -17,3 +17,7 @@ plays on with the MIPS result (LO = -1, HI = dividend).
 Owner: the title's scene warp. Open: which guest word feeds a1 at 0x8001F724, and which step of the game's own route
 to scene 0x19 sets it before the scene starts. Until then the jet-ski scene reached by the warp is not a state the
 console reaches, and no console oracle has compared it.
+
+## Where it stands (session transcripts, 2026-12-05)
+
+The session transcripts (2026-10-29 to 2026-12-05) hold no later trace of the a1 word at 0x8001F724 and no fix; the user never mentioned it. Stays open.

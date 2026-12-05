@@ -6,7 +6,7 @@ symptom: Crash 3 at 16:9 (Dingodile, `warp 3`) draws geometry into the margins, 
 state_items: S006
 tags: crash1,crash2,crash3,widescreen,culling
 created: 2026-10-15
-updated: 2026-11-14
+updated: 2026-12-05
 ---
 
 Reproduce: `crash_port` headless with `aspect=1`, `pick crash3`, `warp 3` at frame 1200, shot at frame 2400.
@@ -206,3 +206,7 @@ Crash 1 (2026-11-14, crash-bandicoot-decomp `docs/notes/screen-culls.md`):
 - Still empty: the world's margins wherever the sort list names no polygon (every scene), and the intro's 4:3-wide
   blurred overlay rectangle (owner not traced). Sprites, fragments and text (`Gool_ObjectTransform`'s other drawers)
   were not read for a screen test.
+
+## Where it stands (session transcripts, 2026-12-05)
+
+Transcripts (2026-12-05): after the 14 November margin fixes the user reported "[quote removed]" on 2026-11-21 (issue 0044) on build `7042632-dirty+psxport-17d669a1`, which carries them. So the margins still read as unfixed to the player; stays open.
