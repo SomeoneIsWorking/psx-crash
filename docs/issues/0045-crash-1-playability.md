@@ -8,3 +8,6 @@ The report folders (`~/.config/psxport/bug-reports/20261203-200917` and the othe
 the machine state at the report (`state.bin`, loaded with `PSXPORT_LOAD_STATE`) and the input up to it.
 
 Status: open, not yet reproduced.
+
+Note (2026-12-05): this report was made on the stale 13 November binary the shortcut launched (issue 0046), not on what
+`main` held that day; it has to be reproduced on the current build.
