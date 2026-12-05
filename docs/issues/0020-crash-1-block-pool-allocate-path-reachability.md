@@ -6,7 +6,7 @@ symptom: The disc-backed product runs to its display wait and presents a picture
 state_items: S006,S011
 tags: crash1,re,block-pool,native-override
 created: 2026-09-28
-updated: 2026-09-29
+updated: 2026-12-05
 ---
 
 ## The fault, and what it was
@@ -58,3 +58,7 @@ a path retail completes. The walk stops only at the edge of main RAM.
   handle and does not establish it.
 - **That a direct-call census is the whole call graph.** One class per bucket is this implementation's
   reading of a linear 8-byte-stride walk; a switch table or function pointer would not appear in it.
+
+## Where it stands (session transcripts, 2026-12-05)
+
+The session transcripts after 2026-09-29 hold no reachability measurement of 0x80012F10 and no user remark; `titles/crash1/render/block_pool.*` is unchanged at HEAD. Stays open.

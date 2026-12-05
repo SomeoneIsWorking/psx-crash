@@ -22,3 +22,7 @@ Not yet reproduced.
 
 Note (2026-12-05): this report was made on the stale 13 November binary the shortcut launched (issue 0046), not on what
 `main` held that day; it has to be reproduced on the current build.
+
+## Where it stands (session transcripts, 2026-12-05)
+
+Transcripts (2026-12-05): no user remark after the report and no reproduction on a current build. Its fullscreen half is issue 0046 (resolved by 7355d44, waiting on the user's check); "unplayable" stays open until reproduced on `main`.

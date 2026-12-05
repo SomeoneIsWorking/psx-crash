@@ -34,3 +34,7 @@ stamped the frame; the next frame then finds the counter already 2 past the stam
 (`FrameProgram::limiter`), and the one after waits once. Fixed by delivering each wait's fields and VBlanks at the
 wait: in `warp 5` 1,497 of the last 1,500 presents cover 2 fields; Crash 1's attract demo and Crash 2's `warp 15` stay at
 2, and a paced Crash 2 run advances 0.5 tick on 5,985 of 6,012 vblanks.
+
+## Where it stands (session transcripts, 2026-12-05)
+
+The session transcripts after f4082b3 (2026-11-15) hold no native GpuUpdate and no user remark on Crash's frame loop. Stays open.
