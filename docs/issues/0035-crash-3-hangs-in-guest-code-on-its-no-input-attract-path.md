@@ -1,12 +1,12 @@
 ---
 id: 35
 title: "Crash 3 hangs in guest code on its no-input attract path"
-status: fixed
+status: resolved
 symptom: left with no input, Crash 3 boots into a level scene and about 3770 presents later stops presenting; the watchdog finds the host inside JIT code
 state_items: S008
 tags: crash3,attract,picker
 created: 2026-11-03
-updated: 2026-11-03
+updated: 2026-12-05
 ---
 
 Reproduce: `crash_port scratch/bin/crash3/SCUS_942.44` hidden, unpaced, sink 3840x2160, ires 0, fps60 1, no input,
@@ -54,3 +54,6 @@ Proof (`crash_port` build/picker3, hidden, unpaced, sink 3840x2160, ires 0, fps6
 `scratch/picker3/c3solo/sheet.png`, no input, 9000 steps, clean exit: the DEMO level, then the title again
 (the old hang was at present 3768). `scratch/picker3/c3play/sheet.png`: start then cross on NEW GAME, the
 intro cutscene and its level loads, then Crash in the Time Twister hub at step 10548, clean exit.
+
+Resolved (2026-12-05): the loader poll fix is `eeb7359` (`FrameDriver::loaderPollEndsFrame` and the `loader poll`
+override in `game/frame/frame_driver.cpp` at HEAD).

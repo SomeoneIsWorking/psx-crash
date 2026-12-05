@@ -1,3 +1,14 @@
+---
+id: 15
+title: "Crash 1's projection is GTE OFX; widening it translates the picture"
+status: dead-end
+symptom: Moving OFX by the margin moved Crash 1's picture sideways instead of showing more world
+state_items: S006
+tags: crash1,projection,widescreen,re-census
+created: 2026-09-27
+updated: 2026-12-05
+---
+
 # 0015 — Crash 1's projection is GTE OFX; the widescreen owner is built
 
 **State:** owner built and gated; one framework defect blocks a wide-picture claim. **Opened:** 2026-09-27.
@@ -100,3 +111,8 @@ width is an open framework display/present-policy question. This repository does
 The OFX widening owner (`GuestProjectionPublication`, `Crash1Widescreen`, `Crash1HorizontalBound`) is
 deleted. On Record the canvas carries the margins and the retail centre stays, so moving OFX translated the
 picture. The measurements above stay as the record; culling widening is issue 0030.
+
+## Dead end (2026-12-05)
+
+Moving OFX translates the projection (`SX = OFX + H*IR1/SZ`), so no OFX widening can show more world; the owner is
+gone from HEAD and the widescreen work is issue 0030's culling.

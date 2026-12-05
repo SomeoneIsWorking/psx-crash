@@ -1,12 +1,12 @@
 ---
 id: 32
 title: "With fps60 on, Crash 1's in-betweens repeat the previous picture"
-status: open
+status: resolved
 symptom: the 60 fps option doubles every present but moves nothing between them; motion looks exactly as at 30 fps
 state_items: S005,S007,S017
 tags: crash1,crash2,crash3,fps60,interpolation
 created: 2026-10-28
-updated: 2026-11-15
+updated: 2026-12-05
 ---
 
 Reproduce: `crash_port` headless, `pick crash1`, idle into the Jungle Rollers attract demo, `pause`, `state save`; then
@@ -46,3 +46,12 @@ is now a declared cut, and so are `Cam_Update`'s prepared cut and zone walk, who
 blend through the morph reader Crash 2 uses (`game/render/morph_reader.*`, `game/replay/pose_blend.*` over each title's
 `PoseFacts`): Crash 3's pose fetch 0x8001B0BC and unlit reader 0x8003E0FC are Crash 2's routines, the reader's sum
 scaled 8x. Open: `Cam_Update`'s own cuts are not mapped.
+
+## Resolution (2026-12-05)
+
+Resolved: in-betweens no longer repeat the previous picture in any Crash title. Cause: no title rebuilt anything for an
+in-between, so the presenter drew the held record again. Fix: each title replays its draw section with the two ticks'
+state blended: Crash 2 `4c645ae`, Crash 1 `fb521ce` (with `586056c` poses, `42301da` shake and fade, `6aa50d4` CVTX),
+Crash 3 `e7f3163` (with `45731f2` poses, `7042632` camera cuts), over the shared `crash::DrawReplay`. Remaining gaps,
+not this symptom: Crash 1 declares only the scene cut, Crash 3's `Cam_Update` own cuts are not mapped, and Crash 1's
+walk order (issue 0038's question) is unchecked; a step seen at one of those is its own issue.
