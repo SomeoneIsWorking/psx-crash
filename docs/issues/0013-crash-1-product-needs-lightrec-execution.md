@@ -1,12 +1,12 @@
 ---
 id: 13
 title: Crash 1 product needs representative gameplay through Lightrec
-status: investigating
+status: resolved
 symptom: The disc-backed product runs 400 frames and presents a picture, but the level's camera path never runs and no representative gameplay is reached
 state_items: S011
 tags: crash1,dynarec,lightrec,migration,product
 created: 2026-09-04
-updated: 2026-10-16
+updated: 2026-12-05
 ---
 
 ## Root cause
@@ -45,3 +45,12 @@ live level for 75 s.
 
 Still open: independent state/device comparison, override/original-call coverage, executable-memory invalidation,
 and released-host qualification. The deleted static machinery must not return.
+
+## Resolution (2026-12-05)
+
+Resolved: the symptom, no gameplay reached, is gone. Two causes, both fixed: the frame driver took one finite executor
+budget for a whole field (now it resumes the returned guest PC across positive-progress slices), and it refused the
+scene loader's loading swap (`649e6fa`, `FrameProgram::loadingSwap` at HEAD). Crash 1 has since played its attract demo
+and live levels through `warp` (issue 0032's replays run in them). Lightrec itself was later replaced by psxport's own
+executor. The general items listed as still open (device comparison, override coverage, invalidation, host
+qualification) are not this symptom; file each as its own issue when one shows a defect.

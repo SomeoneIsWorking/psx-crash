@@ -1,12 +1,12 @@
 ---
 id: 36
 title: "Picker logos need each title menu's own state"
-status: open
+status: wontfix
 symptom: the selector has no Crash logo; a gate on the title scene id alone read the publisher intro instead of the wordmark
 state_items: S008
 tags: picker,logo
 created: 2026-11-03
-updated: 2026-11-04
+updated: 2026-12-05
 ---
 
 The picker rebuilds a title's logo from its title screen's own draws (psxport `psx::present::drawnLogo`), at a
@@ -57,3 +57,9 @@ Fourth pass (`scratch/picker4`, `ram2` dumps with sheets, `probe2`/`probe3` reco
 Next: attribute draws to the GOOL object that emitted them (the prim-buffer range written around an object's
 render, Crash 1 `0x8001DE78`, kept per `DrawPrimitive::sourceAddress`), take the sign and letter objects'
 primitives at the gate above, and land the gate with that logo selection.
+
+## Won't fix (2026-12-05)
+
+The picker no longer draws logos from each title's screen: psxport `7f0b2db9` replaced it with a static picker from
+each title's disc art and deleted `panel_logo`/`panel_sessions` (and `drawnLogo`). No title-menu logo gate has a
+consumer, so this issue's work is moot; the GOOL states above stay as the record.

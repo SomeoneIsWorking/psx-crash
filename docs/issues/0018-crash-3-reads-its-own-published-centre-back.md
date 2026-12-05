@@ -1,12 +1,12 @@
 ---
 id: 18
-title: "[quote removed]"
-status: closed
+title: "Crash 3 reads its own published centre back out of CR[24], so a retail+margin widening is not idempotent there and the owner needs a per-call-site policy"
+status: dead-end
 symptom: The owner and its per-call-site policy are built and gated, but Crash 3 refuses to boot, so the frame-ordering consequence of the read-back is unmeasured
 state_items: S006
 tags: crash3,projection,widescreen,re-census,near-plane,read-back,idempotence
 created: 2026-09-27
-updated: 2026-10-15
+updated: 2026-12-05
 ---
 
 ## What Crash 3's projection is, with the instruction words
@@ -62,7 +62,7 @@ and `FUN_8001cd80` [0x8001CD80,0x8001D170) hands the result straight back:
 ```
 
 **Consequence, and it is the whole reason this issue exists.** The Crash 1 widening's idempotence rests
-on the base being `$a0` "[quote removed]", which is sound only while the value arriving at the
+on the base being `$a0` "as it stands right now", which is sound only while the value arriving at the
 leaf does not already carry the margin. Crash 3's guest can hand this owner back a value that already
 carries it. A plain `retail + margin` owner would add the margin again on **every pass of that path**
 and walk the centre off the representable 16.16 range.
@@ -138,3 +138,5 @@ bodies are the same shape as the siblings' but were not separately decompiled fo
 The OFX widening owner and its per-call-site policy are deleted: Record keeps the retail centre, so nothing
 publishes a moved centre for the read-back to see. Crash 3 now boots (issue 0028); culling widening is
 issue 0030.
+
+Dead end (2026-12-05): with no OFX widening there is no moved centre to read back; widescreen work is issue 0030.

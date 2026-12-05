@@ -1,3 +1,14 @@
+---
+id: 45
+title: Crash is unplayable
+status: open
+symptom: "User report: \"[quote removed]""
+state_items:
+tags: crash1,user-report
+created: 2026-12-03
+updated: 2026-12-05
+---
+
 # 0045 — Crash is unplayable
 
 User, 2026-12-03, Fedora (feedback report `20261203-200917-crash-is-just-unplayable`, Crash Bandicoot): "[quote removed]"
@@ -7,7 +18,7 @@ User, 2026-12-03, Fedora (feedback report `20261203-200917-crash-is-just-unplaya
 The report folders (`~/.config/psxport/bug-reports/20261203-200917` and the others named) hold the screenshot the user marked (`screen.png`),
 the machine state at the report (`state.bin`, loaded with `PSXPORT_LOAD_STATE`) and the input up to it.
 
-Status: open, not yet reproduced.
+Not yet reproduced.
 
 Note (2026-12-05): this report was made on the stale 13 November binary the shortcut launched (issue 0046), not on what
 `main` held that day; it has to be reproduced on the current build.

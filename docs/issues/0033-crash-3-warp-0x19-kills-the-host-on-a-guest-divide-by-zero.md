@@ -1,12 +1,12 @@
 ---
 id: 33
 title: "Crash 3 `warp scene 0x19` kills the host with SIGFPE on a guest divide by zero"
-status: fixed
+status: resolved
 symptom: the product exits without a message a few frames after `warp scene 0x19`
 state_items: S008
 tags: crash3,warp,lightrec
 created: 2026-10-28
-updated: 2026-10-29
+updated: 2026-12-05
 ---
 
 Reproduce: `crash_port` headless, `pick crash3`, `warp scene 0x19`; the process dies with SIGFPE (core dump) while the scene
@@ -30,3 +30,7 @@ wrong` (guarded and bare DIV/DIVU by zero, `INT_MIN / -1`); the old pin died on 
 
 This fixes the host crash only. The jet-ski scene shown after the warp follows a guest state a console would not
 reach (its guarded divide would trap), and no console oracle checked it; the zero divisor is issue 0034.
+
+Resolved (2026-12-05): Lightrec is gone from psxport; its own executor keeps the divide host-safe in both paths
+(`runtime/cpu/guest_interpreter.cpp` DIVU answers LO = -1, HI = dividend on zero; the recompiler's
+`helperDiv`/`helperDivu` share `cpu_divide.h`). Issue 0034 holds the guest-state question.

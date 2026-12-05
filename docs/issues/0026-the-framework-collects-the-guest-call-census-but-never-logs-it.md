@@ -1,3 +1,14 @@
+---
+id: 26
+title: The framework collects the guest-call census but never logs it
+status: resolved
+symptom: A real run has no guest-call line, so "no resumable call made" and "none needed a resume" look identical
+state_items:
+tags: psxport,telemetry,guest-call
+created: 2026-10-03
+updated: 2026-12-05
+---
+
 # 0026 — the framework collects the guest-call census but never logs it
 
 - state: reported to the framework owner; not fixable from this repository
@@ -10,7 +21,7 @@
 `log()`: the only callers of the census are `ResumableGuestCall::advance`'s completion path
 (`recordCompleted`) and the accessors. A real 200-frame Crash 1 run at `scratch/struct-run4/leg4.log`
 therefore contains no `guest-call` line at all, while `psxport/docs/codemap.md` states the census is
-"[quote removed]".
+"reported once at run end".
 
 ## Why it matters
 
@@ -33,3 +44,8 @@ core->guestCallCensus().log("native boot");
 Nothing. `external/psxport` is not edited from this repository; Crash 1's own run-end reporting is
 the framework's default `reportRun` (the projection counters went with the deleted OFX owner); the
 Lightrec counters are the framework's `run complete` line.
+## Resolution (2026-12-05)
+
+Resolved in psxport `4d3c72e0` (one TitleSession run-end report): `runtime/psx/boot/run_end_report.cpp` calls
+`core.guestCallCensus().log("product loop ended")` at the end of every product run, so the census line is always
+printed with its denominators.

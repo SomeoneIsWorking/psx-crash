@@ -1,12 +1,12 @@
 ---
 id: 42
 title: "Crash 2: the real frame faults at 0x80014B74 after a scene 0x1D spawn warp with up held"
-status: closed
+status: resolved
 symptom: the product aborts (exit 139) right after `spawn 6` in scene 0x1D while up is held
 state_items: S007
 tags: crash2,crash,warp
 created: 2026-11-14
-updated: 2026-11-14
+updated: 2026-12-05
 ---
 Reproduce (deterministic): `scratch/cuts/rep42.py` (boot, `warp scene 0x15`, `warp scene 0x1D`, pause, then per spawn
 argument `hold FFEF`, `spawn N`, step 300 paused). From the paused state it saves in scene 0x1D
@@ -42,3 +42,5 @@ Fix: `SceneWarp::armSpawn` refuses the warp room (it picks its own spawn) and, e
 Proof, from `s1d.state` with up held (`rep42.py p42.log 6 1 0`): `spawn 6` replies "refused: the game starts level
 0x1D only at spawn points 0-1"; `spawn 1` and `spawn 0` each run 300 frames with no fault (frames 602 and 902), and
 the present after spawn 1 shows Crash on the level's ice path.
+
+Resolved (2026-12-05): the fix above is `3afc28d` (`SceneWarp::armSpawn` refusing spawns the game never starts a level at).

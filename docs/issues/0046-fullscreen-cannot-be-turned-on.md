@@ -1,3 +1,14 @@
+---
+id: 46
+title: Fullscreen cannot be turned on
+status: resolved
+symptom: "[quote removed]"can't be turned on\""
+state_items:
+tags: launcher,fullscreen,user-report
+created: 2026-12-03
+updated: 2026-12-05
+---
+
 # 0046 — Fullscreen cannot be turned on
 
 User, 2026-12-03, Fedora (feedback report `20261203-200917-crash-is-just-unplayable`, Crash Bandicoot): "[quote removed]"
@@ -7,7 +18,7 @@ User, 2026-12-03, Fedora (feedback report `20261203-200917-crash-is-just-unplaya
 The report folders (`~/.config/psxport/bug-reports/20261203-200917` and the others named) hold the screenshot the user marked (`screen.png`),
 the machine state at the report (`state.bin`, loaded with `PSXPORT_LOAD_STATE`) and the input up to it.
 
-Status: see below.
+
 
 ## Cause (2026-12-05)
 
@@ -29,4 +40,4 @@ user to confirm (F11, Alt+Enter, or the menu's Fullscreen row).
 C-12, Vagrant Story and Crash Team Racing's `tools/run.py` launch the same old path (`build / "<product>"`); they are
 other agents' repositories and are reported, not edited here.
 
-Status: fixed, waiting on the user's check.
+Status: resolved by `7355d44`; the toggle itself waits on the user's check in the shown window.

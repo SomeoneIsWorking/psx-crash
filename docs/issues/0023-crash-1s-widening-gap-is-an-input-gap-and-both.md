@@ -1,9 +1,20 @@
+---
+id: 23
+title: "Crash 1's centre leaf runs every frame; OFX + margin only translates the projection"
+status: dead-end
+symptom: The level's camera seemed to publish no centre; the widened frame showed the guest picture shifted with sky fill in the margin
+state_items: S006
+tags: crash1,projection,widescreen
+created: 2026-10-08
+updated: 2026-12-05
+---
+
 # 0023 — Crash 1's centre leaf runs every frame; the run was never entered, the `$r31 - 4` recovery was
 
 ## The question this held
 
-> [quote removed]
-> [quote removed]
+> Why does the level's camera publish no centre at all, in a live unpaused level, when the owner is
+> alive and the guest has only the two writers of `CR[24]`?
 
 ## Answer: the leaf is entered once per frame, with a retail centre of (0, 0)
 
@@ -82,3 +93,7 @@ HUD elements move to the widened edges" still applies to them separately.
 The OFX widening owner (`GuestProjectionPublication`, `Crash1Widescreen`, `Crash1HorizontalBound`) is
 deleted. On Record the canvas carries the margins and the retail centre stays, so moving OFX translated the
 picture. The measurements above stay as the record; culling widening is issue 0030.
+
+Dead end (2026-12-05): the centre question is answered (the leaf runs every frame with a shake centre of (0, 0)) and
+the `$r31 - 8` call-site recovery landed with the owner; the OFX widening itself is a ruled-out path. Widescreen work is
+issue 0030.

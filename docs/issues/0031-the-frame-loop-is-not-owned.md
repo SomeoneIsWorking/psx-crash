@@ -1,6 +1,17 @@
+---
+id: 31
+title: The frame loop is not owned
+status: open
+symptom: The guest's GpuUpdate VSync waits, not the frame driver, still decide each frame's cadence
+state_items:
+tags: crash1,crash2,crash3,frame-loop,cadence
+created: 2026-10-28
+updated: 2026-12-05
+---
+
 # 0031 — The frame loop is not owned
 
-Status: open (2026-10-28). Owner: `game/frame/frame_driver.cpp:FrameDriver::stepFrame`.
+Owner: `game/frame/frame_driver.cpp:FrameDriver::stepFrame`.
 
 ## What the code does
 Each step runs the core loop iteration (Crash 1 `0x80012030`, Crash 2 `0x80011848`, Crash 3 `0x800116D8`; `native_frame.iteration` in each `executable.json`) as guest code to GpuUpdate's two VSync waits and the loading swap's wait. Each wait delivers `Timing::vsyncFields(0)` fields on the guest clock (`Timing::advanceDisplayFields`), CNT2 and the VBlank callbacks run there, and the present only plans its deadline (`FramePacer::presentedFieldsDeadline`).

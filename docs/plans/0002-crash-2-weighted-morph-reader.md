@@ -1,7 +1,7 @@
 ---
 id: 2
 title: "Crash 2: a weighted morph vertex reader for half-rate animations"
-status: resolved
+status: done
 issues: 37
 state_items: S007
 created: 2026-11-13
