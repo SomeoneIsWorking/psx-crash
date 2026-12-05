@@ -19,11 +19,11 @@ def launch(disc: str | None, prepare_only: bool) -> None:
     discdump = launcher.build_discdump(ROOT, os.environ)
     launcher.run([sys.executable, "tools/provision_title.py", "--title", "crash1", "--discdump", discdump,
                   *([disc] if disc else [])], os.environ, cwd=ROOT)
-    build = launcher.build_product(ROOT, "crash_port", os.environ)
+    program = launcher.build_product(ROOT, "crash_port", os.environ)
     if prepare_only:
         launcher.say("Crash 1 is built and ready.")
         return
-    launcher.exec_product(build / "bin" / "crash_port", [], player_environment(os.environ, product="crash"), ROOT)
+    launcher.exec_product(program, [], player_environment(os.environ, product="crash"), ROOT)
 
 
 def main(argv: Sequence[str] | None = None) -> int:
