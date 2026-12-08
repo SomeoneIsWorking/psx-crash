@@ -1,5 +1,7 @@
 #include "crash1/render/object_cull.h"
 
+#include "crash1/render/draw_context.h"
+
 #include "core.h"
 #include "execution_control.h"
 #include "execution_services.h"
@@ -122,18 +124,6 @@ struct Caller {
   std::uint32_t savedRa = 0;
 };
 inline constexpr std::array<Caller, 2> kCallers{{{0x800189B4u, 0x3Cu}, {0x80018B08u, 0x44u}}};
-
-// The current draw context: its primitive buffer's head and tail and its 2048-slot ordering table.
-inline constexpr std::uint32_t kContext = 0x8005840Cu;
-inline constexpr std::uint32_t kPrimsHead = 0x74u;
-inline constexpr std::uint32_t kPrimsTail = 0x78u;
-inline constexpr std::uint32_t kOt = 0x88u;
-inline constexpr std::uint32_t kOtBytes = 0x800u * 4u;
-// Gpu_SetupPrims sizes the buffer by the level: 0x19 and 0x38 get more.
-inline constexpr std::uint32_t kLevel = 0x80056710u;
-inline constexpr std::uint32_t kPrimsBytes = 0x16000u;
-inline constexpr std::uint32_t kPrimsBytes19 = 0x1E000u;
-inline constexpr std::uint32_t kPrimsBytes38 = 0x1CC00u;
 
 enum class Verdict : std::uint8_t {
   Kept,
@@ -392,17 +382,6 @@ void Head::resume(std::uint32_t pc) {
                       resumeOriginal(c_, NativeKey{*image, kEntry}, pc, entry_[kRa], ExecutionBudget::currentTurn(c_)));
 }
 
-std::uint32_t primsBytes(Core &core) {
-  switch (core.mem_r32(kLevel)) {
-  case 0x19u:
-    return kPrimsBytes19;
-  case 0x38u:
-    return kPrimsBytes38;
-  default:
-    return kPrimsBytes;
-  }
-}
-
 // The object's matrices and its caller's draw, run as the retail keep would run them; only the packets, their
 // ordering-table links and the primitive tail outlive the run.
 void Head::drawMargin() {
@@ -418,12 +397,12 @@ void Head::drawMargin() {
     std::abort();
   }
   const std::uint32_t callerReturn = word(entry_[kSp] + caller->savedRa);
-  const std::uint32_t context = word(kContext);
-  const std::uint32_t tail = word(context + kPrimsTail);
-  const std::uint32_t end = word(context + kPrimsHead) + primsBytes(c_);
+  const DrawContext context(c_);
+  const std::uint32_t tail = context.tail();
+  const std::uint32_t end = context.end();
   psx::present::GuestRedraw redraw(c_);
-  redraw.keep(context + kOt, kOtBytes);
-  redraw.keep(context + kPrimsTail, 4u);
+  redraw.keep(context.ot(), DrawContext::kOtBytes);
+  redraw.keep(context.tailWord(), 4u);
   if (tail < end) {
     redraw.keep(tail, end - tail);
   }
@@ -432,7 +411,7 @@ void Head::drawMargin() {
     redraw.keepNothing();
     return;
   }
-  if (word(context + kPrimsTail) > end) {
+  if (context.tail() > end) {
     lucent::warn("crash1-object-cull", "object 0x{:08X} in the margin overflows the primitive buffer", object_);
     redraw.keepNothing();
   }

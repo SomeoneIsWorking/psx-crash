@@ -210,3 +210,10 @@ Crash 1 (2026-11-14, crash-bandicoot-decomp `docs/notes/screen-culls.md`):
 ## Where it stands (session transcripts, 2026-12-05)
 
 Transcripts (2026-12-05): after the 14 November margin fixes the user reported "[quote removed]" on 2026-11-21 (issue 0044) on build `7042632-dirty+psxport-17d669a1`, which carries them. So the margins still read as unfixed to the player; stays open.
+
+Crash 1 world margins (2026-12-09): `crash1::WorldMargins` (`titles/crash1/render/world_margins.*`) draws the polygons the
+sort list leaves out that reach the canvas (see S006). `warp 3` and `warp scene 0x1D` at 16:9, ires 0, sink 3840x2160,
+1,200 ticks after boot: both margins hold the world (`scratch/crash1ws/crash1_169_3.png`, `crash1_169_scene0x1D.png`), two
+16:9 runs byte-identical, the centre 512 columns equal to the 4:3 shot but for 64 and 140 of 7.9M pixels. Where the disc
+holds no geometry (the left edge of scene 0x6's wall, the dark of 0x1D) the clear colour stays. Guest memory restore is
+`GuestRedraw`'s; not compared byte for byte here.
