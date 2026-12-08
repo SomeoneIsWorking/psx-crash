@@ -111,6 +111,11 @@ constexpr psx::host::TitleIdentity kIdentity{
     .discExecutablePath = CRASH_EXE_NAME,
 };
 
+// Level_Restart, the checkpoint restore a death's GOOL op and a bonus round's return call: its Level_Update puts the
+// camera on the saved path in the tick it runs (crash-bandicoot-decomp src/main/level/checkpoint.c, update.c).
+// Cam_Update has no prepared cut or zone walk mode.
+constexpr crash::CameraCutFacts kCameraCuts{.loadCheckpoint = 0x80026650u};
+
 constexpr crash::TitleFacts kFacts{
     .crt0 = kCrt0,
     .staticConstructors = CRASH_STATIC_CONSTRUCTORS_ENTRY,
@@ -125,6 +130,9 @@ constexpr crash::TitleFacts kFacts{
     .vsyncQueryCounter = CRASH_TITLE_VSYNC_QUERY_COUNTER,
     .codeModuleArena = {},
     .padBuffers = std::nullopt,
+    .replay = std::nullopt,
+    .poses = std::nullopt,
+    .cameraCuts = kCameraCuts,
 };
 
 static_assert(crash::isCoherent(kFacts));

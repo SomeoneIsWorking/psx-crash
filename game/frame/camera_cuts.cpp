@@ -21,15 +21,15 @@ void declareAndRun(Core &core, std::uint32_t entry, const char *what) {
 void CameraCuts::preparedCutOverride(Core *core) {
   const CameraCutFacts &facts = session(*core).cameraCuts().facts_;
   // Without the go byte the handler only follows the current path.
-  if (core->mem_r8(facts.cutGo) == 0u) {
-    (void)psx::cpu::callOriginalOrPropagate(*core, facts.preparedCut);
+  if (core->mem_r8(facts.preparedCut->go) == 0u) {
+    (void)psx::cpu::callOriginalOrPropagate(*core, facts.preparedCut->handler);
     return;
   }
-  declareAndRun(*core, facts.preparedCut, "prepared camera cut");
+  declareAndRun(*core, facts.preparedCut->handler, "prepared camera cut");
 }
 
 void CameraCuts::zoneWalkOverride(Core *core) {
-  declareAndRun(*core, session(*core).cameraCuts().facts_.zoneWalk, "camera zone walk");
+  declareAndRun(*core, *session(*core).cameraCuts().facts_.zoneWalk, "camera zone walk");
 }
 
 void CameraCuts::loadCheckpointOverride(Core *core) {
@@ -37,8 +37,13 @@ void CameraCuts::loadCheckpointOverride(Core *core) {
 }
 
 void CameraCuts::registerOverrides(Core &core, const CameraCutFacts &facts) {
-  psx::cpu::installNativeOverride(core, facts.preparedCut, "Crash prepared camera cut", preparedCutOverride);
-  psx::cpu::installNativeOverride(core, facts.zoneWalk, "Crash camera zone walk", zoneWalkOverride);
+  if (facts.preparedCut) {
+    psx::cpu::installNativeOverride(
+        core, facts.preparedCut->handler, "Crash prepared camera cut", preparedCutOverride);
+  }
+  if (facts.zoneWalk) {
+    psx::cpu::installNativeOverride(core, *facts.zoneWalk, "Crash camera zone walk", zoneWalkOverride);
+  }
   psx::cpu::installNativeOverride(core, facts.loadCheckpoint, "Crash checkpoint camera", loadCheckpointOverride);
 }
 

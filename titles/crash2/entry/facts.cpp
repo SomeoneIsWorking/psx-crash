@@ -182,8 +182,7 @@ constexpr crash::PoseFacts kPoses{
 
 // Cam_Update's mode 7 and 9 handlers, its go byte and Sys_LoadCheckpoint (crash2-decomp docs/notes/camera-cuts.md).
 constexpr crash::CameraCutFacts kCameraCuts{
-    .preparedCut = 0x80022E74u,
-    .cutGo = 0x8005B99Bu,
+    .preparedCut = crash::CameraCutFacts::PreparedCut{.handler = 0x80022E74u, .go = 0x8005B99Bu},
     .zoneWalk = 0x80022F58u,
     .loadCheckpoint = 0x8002F6C8u,
 };
