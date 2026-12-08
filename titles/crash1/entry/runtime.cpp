@@ -17,8 +17,8 @@ void Runtime::registerOverrides(Game &game) {
   DrawReplay::registerOverrides(game.core);
 }
 
-std::unique_ptr<psx::game::TitleSessionState> Runtime::createSession(Game &) {
-  return std::make_unique<Session>(facts());
+std::unique_ptr<psx::game::TitleSessionState> Runtime::createSession(Game &game) {
+  return std::make_unique<Session>(facts(), game);
 }
 
 std::unique_ptr<psx::game::FrameDriver> Runtime::createFrameDriver(Game &game) {

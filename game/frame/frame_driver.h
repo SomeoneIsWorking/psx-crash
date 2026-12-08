@@ -44,6 +44,19 @@ public:
     return enteredCoreLoop_;
   }
 
+  // What the guest's next frames depend on outside guest RAM: the CNT2 clock and where the next frame resumes. A
+  // machine save state carries it (FrameState).
+  struct Clock {
+    std::uint64_t nextRootCounterTick{};
+    std::uint64_t rootCounterPeriod{};
+    bool rootCounterConfigured{};
+    bool rootCounterRunning{};
+    bool enteredCoreLoop{};
+    std::optional<std::uint32_t> resumePc;
+  };
+  [[nodiscard]] Clock clock() const;
+  void restoreClock(const Clock &clock);
+
   // What a guest frame boundary is: a VSync call in GpuUpdate or in the loading swap, the loader's VBlank-counter
   // poll, or the loop transition override (which stamps the VSync leaf entry). `Unmeasured` is refused.
   enum class Boundary : std::uint8_t { Unmeasured, GpuUpdateWait, LoadingSwapWait, LoaderPoll, Transition };
