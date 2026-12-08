@@ -43,7 +43,7 @@ struct TitleFacts {
   std::optional<ReplayFacts> replay;
   // The vertex-animated poses the replay blends through the morph reader; empty for a title without them.
   std::optional<PoseFacts> poses;
-  // Cam_Update's and Sys_LoadCheckpoint's camera cuts; empty for a title that declares its own (Crash 1).
+  // The camera cuts the title declares (CameraCuts).
   std::optional<CameraCutFacts> cameraCuts;
 };
 
