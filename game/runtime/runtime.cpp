@@ -64,8 +64,8 @@ void Runtime::registerOverrides(Game &game) {
   }
 }
 
-std::unique_ptr<psx::game::TitleSessionState> Runtime::createSession(Game &) {
-  return std::make_unique<Session>(facts_);
+std::unique_ptr<psx::game::TitleSessionState> Runtime::createSession(Game &game) {
+  return std::make_unique<Session>(facts_, game);
 }
 
 std::unique_ptr<psx::game::FrameDriver> Runtime::createFrameDriver(Game &game) {
@@ -93,6 +93,10 @@ std::optional<double> Runtime::presentDeadline(Core &core, psx::frame::FieldCade
 psx::present::ReplayFrame *Runtime::replayFrame(Core &core) {
   Session &owner = session(core);
   return owner.hasDrawReplay() ? &owner.drawReplay().frame() : nullptr;
+}
+
+psx::state::NativeStatePort *Runtime::nativeState(Core &core) const {
+  return &session(core).frameState;
 }
 
 bool Runtime::sealedFrameIsCut(Core &core) const {

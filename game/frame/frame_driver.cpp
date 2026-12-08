@@ -67,6 +67,24 @@ void FrameDriver::callOriginal(Core &core, std::uint32_t address) {
   psx::cpu::callOriginalToReturn(core, address, psx::cpu::ExecutionBudget::currentTurn(core), "original call");
 }
 
+FrameDriver::Clock FrameDriver::clock() const {
+  return {.nextRootCounterTick = nextRootCounterTick_,
+          .rootCounterPeriod = rootCounterPeriod_,
+          .rootCounterConfigured = rootCounterConfigured_,
+          .rootCounterRunning = rootCounterRunning_,
+          .enteredCoreLoop = enteredCoreLoop_,
+          .resumePc = resumePc_};
+}
+
+void FrameDriver::restoreClock(const Clock &clock) {
+  nextRootCounterTick_ = clock.nextRootCounterTick;
+  rootCounterPeriod_ = clock.rootCounterPeriod;
+  rootCounterConfigured_ = clock.rootCounterConfigured;
+  rootCounterRunning_ = clock.rootCounterRunning;
+  enteredCoreLoop_ = clock.enteredCoreLoop;
+  resumePc_ = clock.resumePc;
+}
+
 void FrameDriver::resetRootCounterClock(const Core &core) {
   nextRootCounterTick_ = core.game->timing.emulatedCpuTicks() + rootCounterPeriod_;
 }

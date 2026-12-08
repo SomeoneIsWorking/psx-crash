@@ -2,6 +2,7 @@
 
 #include "frame/camera_cuts.h"
 #include "frame/frame_cut.h"
+#include "frame/frame_state.h"
 #include "game_runtime.h"
 #include "replay/draw_replay.h"
 #include "replay/object_walk.h"
@@ -11,6 +12,7 @@
 #include <optional>
 
 class Core;
+class Game;
 
 namespace crash {
 
@@ -19,9 +21,10 @@ struct TitleFacts;
 // What one Core of a Crash title owns outside guest RAM, created with its Game.
 class Session : public psx::game::TitleSessionState {
 public:
-  explicit Session(const TitleFacts &facts);
+  Session(const TitleFacts &facts, Game &game);
 
   FrameCut frameCut;
+  FrameState frameState;
 
   // The shared draw replay; aborts for a title without its facts.
   [[nodiscard]] DrawReplay &drawReplay();
