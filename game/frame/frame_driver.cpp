@@ -18,6 +18,9 @@
 namespace crash {
 namespace {
 
+constexpr lucent::Channel kLoadChannel{"crashload"};
+// Frames traced after the scene or request word moves.
+constexpr std::uint32_t kTraceWindowFrames = 4;
 constexpr std::uint32_t kRootCounterSpec = 0xF2000002u;
 // CNT2 counts the system clock divided by eight.
 constexpr std::uint64_t kRootCounterClockDivider = 8u;
@@ -168,12 +171,14 @@ void FrameDriver::deliverField(Core &core) {
     std::abort();
   }
   ++deliveredFields_;
+  const bool displayed = !loadRemoval_.loading(core, program_);
+  displayedFields_ += displayed ? 1u : 0u;
   serviceRootCounter(core, game_.timing.emulatedCpuTicks());
   // The guest takes the VBlank in its wait, before the code after the wait reads what the callbacks counted.
   if (core.irqPendingEnabled(IRQ_BIT_VBLANK)) {
     game_.hle.irqPoll(&core);
   }
-  game_.spu_audio.frame();
+  game_.spu_audio.frame(displayed);
 }
 
 void FrameDriver::deliverWaitFields(Core &core) {
@@ -194,7 +199,13 @@ void FrameDriver::deliverDisplayWait(Core &core, Boundary wait) {
     std::abort();
   }
   ++waits;
+  const std::uint32_t before = deliveredFields_;
   deliverWaitFields(core);
+  lucent::debug(kLoadChannel,
+                "wait {} delivered {} fields, ra 0x{:08X}",
+                gpuUpdate ? "gpu" : "swap",
+                deliveredFields_ - before,
+                core.r[31]);
 }
 
 bool FrameDriver::limiterSkippedWaits(Core &core) const {
@@ -256,6 +267,50 @@ FrameDriver::runGuestToBoundary(Core &core, std::uint32_t entry, const ExecuteSl
   }
 }
 
+void FrameDriver::traceLoad(Core &core, std::uint32_t frame) {
+  if (!kLoadChannel) {
+    return;
+  }
+  totalFields_ += deliveredFields_;
+  shownTotal_ += shownFields_;
+  const std::uint32_t scene = core.mem_r32(program_.sceneIdAddress);
+  const std::uint32_t request = core.mem_r32(program_.sceneRequestAddress);
+  if (scene != tracedScene_ || request != tracedRequest_ || deliveredFields_ != tracedFields_) {
+    tracedWindow_ = kTraceWindowFrames;
+  } else if (tracedWindow_ == 0u) {
+    return;
+  } else {
+    --tracedWindow_;
+  }
+  tracedScene_ = scene;
+  tracedRequest_ = request;
+  tracedFields_ = deliveredFields_;
+  lucent::debug(kLoadChannel,
+                "frame {} fields {} shown {} total {} shown_total {} scene 0x{:X} request 0x{:X} waits gpu {} swap {}",
+                frame,
+                deliveredFields_,
+                shownFields_,
+                totalFields_,
+                shownTotal_,
+                scene,
+                request,
+                gpuUpdateWaits_,
+                loadingSwapWaits_);
+}
+
+void FrameDriver::presentFrame(Core &core, bool loaderPolled) {
+  const bool loadFrame = loadRemoval_.loading(core, program_);
+  shownFields_ = loadFrame ? (loaderPolled ? 0u : 1u) : deliveredFields_;
+  if (loadFrame && loaderPolled) {
+    game_.presentation.commitUnpresented();
+    return;
+  }
+  frameCut_.observe(core);
+  game_.perf.phaseBegin(GpuPerf::Phase::Present);
+  game_.presentation.commit(&core, static_cast<int>(shownFields_));
+  game_.perf.phaseEnd(GpuPerf::Phase::Present);
+}
+
 void FrameDriver::stepFrame(Core &core, std::uint32_t frame) {
   if (&core != &game_.core || core.game != &game_) {
     lucent::error("crash-frame", "the frame driver was asked to step a different Game/Core");
@@ -273,8 +328,11 @@ void FrameDriver::stepFrame(Core &core, std::uint32_t frame) {
   psx::frame::LogicFrame::begin(game_, completedFrames_);
   publishInput(core);
   warp_.apply(core, program_);
+  loadRemoval_.frameBegin(core, program_, resumePc_.has_value(), !enteredCoreLoop_);
   game_.perf.markPre();
   deliveredFields_ = 0;
+  displayedFields_ = 0;
+  loaderPolled_ = false;
   gpuUpdateWaits_ = 0;
   loadingSwapWaits_ = 0;
   frameCompleted_ = false;
@@ -297,6 +355,7 @@ void FrameDriver::stepFrame(Core &core, std::uint32_t frame) {
         deliverWaitFields(core);
       }
       resumePc_ = core.r[31];
+      loaderPolled_ = true;
       frameCompleted_ = true;
       break;
     }
@@ -342,10 +401,8 @@ void FrameDriver::stepFrame(Core &core, std::uint32_t frame) {
     deliverSkippedWaits(core, frame);
   }
   game_.perf.phaseEnd(GpuPerf::Phase::GameLogic);
-  frameCut_.observe(core);
-  game_.perf.phaseBegin(GpuPerf::Phase::Present);
-  game_.presentation.commit(&core, static_cast<int>(deliveredFields_));
-  game_.perf.phaseEnd(GpuPerf::Phase::Present);
+  presentFrame(core, loaderPolled_);
+  traceLoad(core, frame);
   ++completedFrames_;
   game_.perf.frameEnd();
 }

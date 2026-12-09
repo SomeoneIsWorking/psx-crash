@@ -143,6 +143,7 @@ add_library(
   "${CMAKE_CURRENT_SOURCE_DIR}/game/frame/frame_driver.cpp"
   "${CMAKE_CURRENT_SOURCE_DIR}/game/frame/frame_state.cpp"
   "${CMAKE_CURRENT_SOURCE_DIR}/game/frame/scene_warp.cpp"
+  "${CMAKE_CURRENT_SOURCE_DIR}/game/load/load_removal.cpp"
   "${CMAKE_CURRENT_SOURCE_DIR}/game/runtime/runtime.cpp"
   "${CMAKE_CURRENT_SOURCE_DIR}/game/runtime/session.cpp"
   "${CMAKE_CURRENT_SOURCE_DIR}/game/render/morph_reader.cpp"
