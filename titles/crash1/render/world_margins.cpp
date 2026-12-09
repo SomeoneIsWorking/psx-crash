@@ -1,5 +1,6 @@
 #include "crash1/render/world_margins.h"
 
+#include "crash1/frame/frame_facts.h"
 #include "crash1/render/draw_context.h"
 
 #include "core.h"
@@ -304,9 +305,17 @@ template <std::uint32_t Entry> void transformWorlds(Core *core) {
   Margins(*core, canvas).draw(call);
 }
 
+// Gpu_RResetOT(ot, entries) rebuilds a table, and the margin packets inserted into it go with its links: Gpu_Update
+// clears the table it just built without walking it while a load holds the swap (g_ns_load_done_flag).
+void resetOrderingTable(Core *core) {
+  core->hostPackets.discard(core->r[kA0]);
+  callOriginalToReturn(*core, frame_facts::kGpuRResetOt, ExecutionBudget::currentTurn(*core), kOwner);
+}
+
 } // namespace
 
 void WorldMargins::registerOverride(Core &core) {
+  installNativeOverride(core, frame_facts::kGpuRResetOt, kOwner, resetOrderingTable);
   installNativeOverride(core, kEntries[0], kOwner, transformWorlds<kEntries[0]>, NativeReturn::Void);
   installNativeOverride(core, kEntries[1], kOwner, transformWorlds<kEntries[1]>, NativeReturn::Void);
   installNativeOverride(core, kEntries[2], kOwner, transformWorlds<kEntries[2]>, NativeReturn::Void);

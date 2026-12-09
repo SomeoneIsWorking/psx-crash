@@ -183,6 +183,7 @@ add_crash_title(
   "${CMAKE_CURRENT_SOURCE_DIR}/titles/crash1/frame/draw_replay.cpp"
   "${CMAKE_CURRENT_SOURCE_DIR}/titles/crash1/frame/draw_section.cpp"
   "${CMAKE_CURRENT_SOURCE_DIR}/titles/crash1/frame/frame_driver.cpp"
+  "${CMAKE_CURRENT_SOURCE_DIR}/titles/crash1/frame/object_walk.cpp"
   "${CMAKE_CURRENT_SOURCE_DIR}/titles/crash1/frame/pose_blend.cpp"
   "${CMAKE_CURRENT_SOURCE_DIR}/titles/crash1/frame/screen_effects.cpp"
   "${CMAKE_CURRENT_SOURCE_DIR}/titles/crash1/input/bios_pad_input.cpp"

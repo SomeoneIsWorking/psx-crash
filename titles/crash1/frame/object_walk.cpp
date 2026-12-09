@@ -1,0 +1,93 @@
+#include "crash1/frame/object_walk.h"
+
+#include "core.h"
+#include "crash1/entry/session.h"
+#include "guest_call.h"
+#include "guest_redraw.h"
+#include "native_dispatch.h"
+#include "r3000.h"
+
+#include <span>
+#include <string_view>
+
+namespace crash1 {
+namespace {
+
+namespace facts = frame_facts;
+
+inline constexpr std::string_view kOwner = "Crash 1 object walk";
+
+bool treeLink(std::uint32_t word) {
+  const std::uint32_t offset = word * 4u;
+  return offset >= facts::object::kTreeLinks && offset < facts::object::kTreeLinks + facts::object::kTreeLinkBytes;
+}
+
+} // namespace
+
+void ObjectWalk::openPass() {
+  count_ = 0;
+}
+
+void ObjectWalk::putDrawn(Core &core, psx::present::GuestRedraw &redraw) const {
+  for (const Drawn &drawn : std::span(drawn_).first(count_)) {
+    for (std::uint32_t word = 0; word < kRecordWords; ++word) {
+      const std::uint32_t address = drawn.object + word * 4u;
+      if (!treeLink(word) && core.mem_r32(address) != drawn.record[word]) {
+        redraw.writeWord(address, drawn.record[word]);
+      }
+    }
+  }
+}
+
+void ObjectWalk::traverse(Core &core, bool replaying) {
+  const std::uint32_t list = core.r[psx::cpu::kA0];
+  if (core.r[psx::cpu::kA1] != facts::kGoolUpdateObject) {
+    psx::cpu::callOriginalToReturn(core, facts::kTraverseList, psx::cpu::ExecutionBudget::currentTurn(core), kOwner);
+    return;
+  }
+  if (replaying) {
+    const std::uint32_t argument = core.r[psx::cpu::kA2];
+    for (const Drawn &drawn : std::span(drawn_).first(count_)) {
+      if (drawn.list == list) {
+        psx::cpu::callGuestNow(core, kOwner, facts::kGoolUpdateObject, drawn.object, argument);
+      }
+    }
+    core.r[psx::cpu::kV0] = 0;
+    return;
+  }
+  list_ = list;
+  psx::cpu::callOriginalToReturn(core, facts::kTraverseList, psx::cpu::ExecutionBudget::currentTurn(core), kOwner);
+  list_.reset();
+}
+
+void ObjectWalk::transform(Core &core, bool replaying) {
+  if (!replaying && list_) {
+    if (count_ == drawn_.size()) {
+      drawn_.emplace_back();
+    }
+    Drawn &drawn = drawn_[count_++];
+    drawn.list = *list_;
+    drawn.object = core.r[psx::cpu::kA0];
+    for (std::uint32_t word = 0; word < kRecordWords; ++word) {
+      drawn.record[word] = core.mem_r32(drawn.object + word * 4u);
+    }
+  }
+  psx::cpu::callOriginalToReturn(core, facts::kObjectTransform, psx::cpu::ExecutionBudget::currentTurn(core), kOwner);
+}
+
+void ObjectWalk::traverseOverride(Core *core) {
+  DrawReplay &replay = session(*core).drawReplay;
+  replay.walk().traverse(*core, replay.frame().replaying().has_value());
+}
+
+void ObjectWalk::transformOverride(Core *core) {
+  DrawReplay &replay = session(*core).drawReplay;
+  replay.walk().transform(*core, replay.frame().replaying().has_value());
+}
+
+void ObjectWalk::registerOverrides(Core &core) {
+  psx::cpu::installNativeOverride(core, facts::kTraverseList, kOwner, traverseOverride);
+  psx::cpu::installNativeOverride(core, facts::kObjectTransform, "Crash 1 object draw", transformOverride);
+}
+
+} // namespace crash1

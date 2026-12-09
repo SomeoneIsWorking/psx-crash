@@ -3,6 +3,7 @@
 #include "core.h"
 #include "crash1/entry/session.h"
 #include "crash1/frame/frame_facts.h"
+#include "guest_redraw.h"
 #include "native_dispatch.h"
 
 namespace crash1 {
@@ -28,6 +29,7 @@ void updateObjectsOverride(Core *core) {
   DrawReplay &replay = session(*core).drawReplay;
   const bool real = returnAddress == facts::kObjectsReturn && !replay.frame().replaying();
   if (real) {
+    replay.walk().openPass();
     replay.poses().openPass();
     replay.screen().openPass();
   }
@@ -35,6 +37,9 @@ void updateObjectsOverride(Core *core) {
       *core, facts::kGoolUpdateObjects, psx::cpu::ExecutionBudget::currentTurn(*core), "Crash 1 object update");
   if (real) {
     replay.poses().closePass();
+    // The sample and the replays read the objects as they were drawn; the frame goes on from the walk's end.
+    psx::present::GuestRedraw drawn(*core);
+    replay.walk().putDrawn(*core, drawn);
     replay.frame().beforeDraw(*core);
   }
 }
@@ -55,6 +60,7 @@ DrawReplay::DrawReplay() : tracks_(kTracks), frame_(section_, tracks_.tracks()) 
 void DrawReplay::registerOverrides(Core &core) {
   psx::cpu::installNativeOverride(core, facts::kGoolUpdateObjects, "Crash 1 draw replay sample", updateObjectsOverride);
   psx::cpu::installNativeOverride(core, facts::kPadUpdate, "Crash 1 pad update", padUpdateOverride);
+  ObjectWalk::registerOverrides(core);
   PoseBlend::registerOverrides(core);
   ScreenEffects::registerOverrides(core);
 }
