@@ -24,7 +24,7 @@ Decomps).
 | S013 | Windows x86-64 host qualification | missing | psxport refuses the Windows product target |
 | S014 | Apple Silicon macOS host qualification | missing | psxport refuses AArch64; executable memory, ABI, packaging and gameplay unqualified |
 | S015 | Android arm64-v8a host qualification | missing | no package, shared Android-port integration, touch layer or AArch64 gameplay run |
-| S016 | Loading removal for all three titles | missing | no load operation enumerated or classified yet |
+| S016 | Loading removal for all three titles | partial | `crash::LoadRemoval` (`game/load/`, `PSXPORT_CRASH_LOAD_REMOVAL`, on by default): a host frame carrying a level load (scene request pending at its start, scene id moved, or Crash 3's loader still polling its loading screen) delivers its fields undisplayed (`SpuAudio::frame(false)`, one shown field, a polling frame unpresented). Warp loads shown fields, 7-frame window, off to on: Crash 1 38 to 12, 32 to 12, 29 to 12, 37 to 12 (boot 22 to 11); Crash 2 13 to 12 (its loads already cost one field: stock libcd reads land at once); Crash 3 15 to 13, 16 to 13. Scene, request and Crash's record identical across two runs each with the setting off and on (`scratch/load/results.txt`). Open: the title screens, logos and the warp room portal are authored transitions (start-skip, not this row); no natural death, portal or level-complete route was driven, only warp and the guest's own request word (-2) |
 | S017 | The trilogy on psxport's Record path at 4:3 | partial | All three titles present on `RenderPath::Record` with no producers; Crash 2's in-betweens are replayed (S007); Crash 1's and Crash 3's in-betweens are replayed too (S007). Headless 1x 4:3 recordcheck, 0 mismatched: Crash 1 3,007 presents to the N. Sanity Beach map; Crash 2 3,012 through `warp scene 0x15`; Crash 3 3,003 through the title menu and `warp 5`, and 2,508 at 16:9 through `warp 3`. Scene cuts come from the guest scene words (`crash::FrameCut`). Real-window play check (2026-10-16, vsynced, 16:9, fps60 on Crash 1 and 2, 75 s after the warp): Crash 1 `warp 3` missed 1 of 4,510, Crash 2 `warp scene 0x15` 2 of 4,507, Crash 3 `warp 5` 1 of 2,258, none in a row; 0 reprimes and 0 drops; 0 repeats and 0 steps back. The 5 and 4 presents without an in-between are the session's first, where no earlier record is shown (boot and the warp's load frames). That check predates Crash 3's replay, so its in-betweens are not counted there. Gap: recordcheck of a Crash 1 level |
 
 ## Comparison baseline
@@ -35,7 +35,7 @@ Vanilla PlayStation emulation of each North American retail disc.
 |---|---|---|
 | Widescreen | partial | Record widens the canvas at 16:9 for all three titles with the retail centre kept; Crash 2's and Crash 3's worlds, Crash 3's water grid and Crash 1's object cull test against the widened canvas; the margins still show gaps where the disc sort lists name no polygon (S006, issue 0030) |
 | 60 fps interpolation | partial | S007 |
-| Loading removal | missing | S016 |
+| Loading removal | partial | S016 |
 | Setup | partial | `run.sh` provisions, identity-checks and launches into psxport's in-window picker over `crash::Catalog` (Crash 1, 2, 3); headless `pick crash1`, `pick crash2`, `pick crash3` each boot; no packaged first-run disc picker yet |
 | Platforms | partial | Linux x86-64 only; S013–S015 |
 

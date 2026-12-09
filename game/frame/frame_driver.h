@@ -5,6 +5,7 @@
 #include "frame/frame_program.h"
 #include "frame/scene_warp.h"
 #include "game_runtime.h"
+#include "load/load_removal.h"
 
 #include <cstdint>
 #include <functional>
@@ -106,12 +107,16 @@ private:
   // A VSync(0) wait: the next VBlank, past any field edges the guest clock already crossed.
   void deliverWaitFields(Core &core);
   void deliverField(Core &core);
+  // The frame ends with its load frame's one displayed field, or none while the loader polls its loading screen.
+  void presentFrame(Core &core, bool loaderPolled);
   void deliverDisplayWait(Core &core, Boundary wait);
   [[nodiscard]] bool limiterSkippedWaits(Core &core) const;
   void deliverSkippedWaits(Core &core, std::uint32_t frame);
   void serviceRootCounter(Core &core, std::uint64_t throughCpuTick);
   void resetRootCounterClock(const Core &core);
   void callOriginal(Core &core, std::uint32_t address);
+  // The load census readout (PSXPORT_DEBUG=crashload): a line per host frame whose scene, request or fields moved.
+  void traceLoad(Core &core, std::uint32_t frame);
 
   Game &game_;
   FrameCut &frameCut_;
@@ -122,9 +127,19 @@ private:
   // The host numbers steps from its own base (the title host starts at 1), so only consecutiveness is checked.
   std::uint32_t lastHostFrame_{};
   std::uint32_t deliveredFields_{};
+  std::uint32_t displayedFields_{};
+  std::uint32_t shownFields_{};
+  std::uint64_t shownTotal_{};
+  bool loaderPolled_{};
+  LoadRemoval loadRemoval_;
   // Display waits each source made this frame.
   std::uint32_t gpuUpdateWaits_{};
   std::uint32_t loadingSwapWaits_{};
+  std::uint64_t totalFields_{};
+  std::uint32_t tracedScene_{0xDEADu};
+  std::uint32_t tracedRequest_{0xDEADu};
+  std::uint32_t tracedWindow_{};
+  std::uint32_t tracedFields_{0xDEADu};
   std::uint64_t nextRootCounterTick_{};
   // CPU ticks between CNT2 targets, from the title's SetRCnt.
   std::uint64_t rootCounterPeriod_{};
