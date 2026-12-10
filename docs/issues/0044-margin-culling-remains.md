@@ -11,7 +11,7 @@ updated: 2026-12-05
 
 # 0044 — Culling not fixed
 
-User, 2026-11-21, Fedora (feedback report `20261121-104821-no-culling-fix`, Crash Bandicoot): the culling was not fixed
+User, 2026-11-21, Fedora (feedback report `20261121-104821`, Crash Bandicoot): the culling was not fixed
 
 ## Reproduction
 

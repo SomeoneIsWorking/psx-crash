@@ -11,7 +11,7 @@ updated: 2026-12-05
 
 # 0045 — Crash is unplayable
 
-User, 2026-12-03, Fedora (feedback report `20261203-200917-crash-is-just-unplayable`, Crash Bandicoot): Crash is unplayable, and fullscreen cannot be turned on
+User, 2026-12-03, Fedora (feedback report `20261203-200917`, Crash Bandicoot): Crash is unplayable, and fullscreen cannot be turned on
 
 ## Reproduction
 
