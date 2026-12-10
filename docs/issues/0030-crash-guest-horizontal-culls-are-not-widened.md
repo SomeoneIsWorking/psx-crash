@@ -209,7 +209,7 @@ Crash 1 (2026-11-14, crash-bandicoot-decomp `docs/notes/screen-culls.md`):
 
 ## Where it stands (session transcripts, 2026-12-05)
 
-Transcripts (2026-12-05): after the 14 November margin fixes the user reported that the culling was not fixed on 2026-11-21 (issue 0044) on build `7042632-dirty+psxport-17d669a1`, which carries them. So the margins still read as unfixed to the player; stays open.
+Transcripts (2026-12-05): after the 14 November margin fixes the user reported the culling was not fixed on 2026-11-21 (issue 0044) on build `7042632-dirty+psxport-17d669a1`, which carries them. So the margins still read as unfixed to the player; stays open.
 
 Crash 1 world margins (2026-12-09): `crash1::WorldMargins` (`titles/crash1/render/world_margins.*`) draws the polygons the
 sort list leaves out that reach the canvas (see S006). `warp 3` and `warp scene 0x1D` at 16:9, ires 0, sink 3840x2160,
