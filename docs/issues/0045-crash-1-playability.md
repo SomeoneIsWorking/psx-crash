@@ -1,15 +1,15 @@
 ---
 id: 45
-title: Crash is unplayable
+title: Crash 1 playability
 status: open
-symptom: "[quote removed]"
+symptom: "User report: Crash is unplayable"
 state_items:
 tags: crash1,user-report
 created: 2026-12-03
 updated: 2026-12-05
 ---
 
-# 0045 — Crash is unplayable
+# 0045 — Crash 1 playability
 
 User, 2026-12-03, Fedora (feedback report `20261203-200917`, Crash Bandicoot): Crash is unplayable, and fullscreen cannot be turned on
 
