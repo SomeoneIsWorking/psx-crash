@@ -11,11 +11,11 @@ updated: 2026-12-05
 
 # 0044 — Culling not fixed
 
-User, 2026-11-21, Fedora (feedback report `20261121-104821-no-culling-fix`, Crash Bandicoot): the culling was not fixed
+User, 2026-11-21, Fedora (feedback report `20261121-104821`, Crash Bandicoot): the culling was not fixed
 
 ## Reproduction
 
-The report folders (`~/.config/psxport/bug-reports/20261121-104821-no-culling-fix` and the others named) hold the screenshot the user marked (`screen.png`),
+The report folders (`~/.config/psxport/bug-reports/20261121-104821` and the others named) hold the screenshot the user marked (`screen.png`),
 the machine state at the report (`state.bin`, loaded with `PSXPORT_LOAD_STATE`) and the input up to it.
 
 Not yet reproduced.
