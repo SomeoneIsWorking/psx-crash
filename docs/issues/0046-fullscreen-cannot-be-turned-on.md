@@ -2,7 +2,7 @@
 id: 46
 title: Fullscreen cannot be turned on
 status: resolved
-symptom: "[quote removed]"can't be turned on\""
+symptom: "[quote removed]"
 state_items:
 tags: launcher,fullscreen,user-report
 created: 2026-12-03
@@ -11,7 +11,7 @@ updated: 2026-12-05
 
 # 0046 — Fullscreen cannot be turned on
 
-User, 2026-12-03, Fedora (feedback report `20261203-200917-crash-is-just-unplayable`, Crash Bandicoot): "[quote removed]"
+User, 2026-12-03, Fedora (feedback report `20261203-200917-crash-is-just-unplayable`, Crash Bandicoot): Crash is unplayable, and fullscreen cannot be turned on
 
 ## Reproduction
 

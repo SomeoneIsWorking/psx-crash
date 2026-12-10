@@ -50,11 +50,11 @@ keeps is charged to the guest clock as the retail cull left it, so the margins c
 - 4:3 differential (`PSXPORT_OVERRIDE_DIFF=0x80041E5C`, every reachable scene by `warp scene`, 6-8 s each): 10284
   sampled calls of 40946, all equal (memory, scratchpad, GTE, callee-saved registers); default, depth fog, tint,
   pulse, lamps, glow, waves and sway were reached.
-- Fog (crash2-decomp `docs/notes/world-renderer.md`, "[quote removed]"): only level 0xF's zones carry the flag,
+- Fog (crash2-decomp `docs/notes/world-renderer.md`, "Where fog is selected"): only level 0xF's zones carry the flag,
   and `LighC`'s lightning sets the global it also needs. `warp scene 0xF` then `spawn 1` (a spawn the game uses) reaches
   it with no input. 4:3 differential there, every call compared (`PSXPORT_OVERRIDE_DIFF_EVERY=1`, 40 s): 5422 calls,
   5422 equal; a store watch on the scene's setup word puts 895 of those frames in fog, the rest depth fog.
-- Light ("[quote removed]"): the player's dark-level code `WilnC` sets `g_FrameFlags` 0x1000000 only while the
+- Light ("Where light is selected"): the player's dark-level code `WilnC` sets `g_FrameFlags` 0x1000000 only while the
   player stands on floor type 15 of levels 0x15 and 0x24; no spawn the game uses stands there, so no warp reaches it
   and it was not added. With the flag's GOOL word and global 144 set through the debug server (`w32`), 4:3, every call
   compared, 30 s: scene 0x15 4476 of 4476 equal, scene 0x24 4462 of 4462, light's setup in all but 3 frames each. No
@@ -209,7 +209,7 @@ Crash 1 (2026-11-14, crash-bandicoot-decomp `docs/notes/screen-culls.md`):
 
 ## Where it stands (session transcripts, 2026-12-05)
 
-Transcripts (2026-12-05): after the 14 November margin fixes the user reported "[quote removed]" on 2026-11-21 (issue 0044) on build `7042632-dirty+psxport-17d669a1`, which carries them. So the margins still read as unfixed to the player; stays open.
+Transcripts (2026-12-05): after the 14 November margin fixes the user reported the culling was not fixed on 2026-11-21 (issue 0044) on build `7042632-dirty+psxport-17d669a1`, which carries them. So the margins still read as unfixed to the player; stays open.
 
 Crash 1 world margins (2026-12-09): `crash1::WorldMargins` (`titles/crash1/render/world_margins.*`) draws the polygons the
 sort list leaves out that reach the canvas (see S006). `warp 3` and `warp scene 0x1D` at 16:9, ires 0, sink 3840x2160,

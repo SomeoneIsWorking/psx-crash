@@ -2,7 +2,7 @@
 id: 44
 title: Culling not fixed
 status: open
-symptom: "User report: \"[quote removed]" (Crash Bandicoot, 16:9)"
+symptom: "[quote removed]"
 state_items: S006
 tags: crash1,widescreen,culling,user-report
 created: 2026-11-21
@@ -11,7 +11,7 @@ updated: 2026-12-05
 
 # 0044 — Culling not fixed
 
-User, 2026-11-21, Fedora (feedback report `20261121-104821-no-culling-fix`, Crash Bandicoot): "[quote removed]"
+User, 2026-11-21, Fedora (feedback report `20261121-104821-no-culling-fix`, Crash Bandicoot): the culling was not fixed
 
 ## Reproduction
 
