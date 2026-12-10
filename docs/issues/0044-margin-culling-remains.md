@@ -1,6 +1,6 @@
 ---
 id: 44
-title: Culling not fixed
+title: Margin culling remains
 status: open
 symptom: "User report: the culling was not fixed (Crash Bandicoot, 16:9)"
 state_items: S006
@@ -9,7 +9,7 @@ created: 2026-11-21
 updated: 2026-12-05
 ---
 
-# 0044 — Culling not fixed
+# 0044 — Margin culling remains
 
 User, 2026-11-21, Fedora (feedback report `20261121-104821`, Crash Bandicoot): the culling was not fixed
 
