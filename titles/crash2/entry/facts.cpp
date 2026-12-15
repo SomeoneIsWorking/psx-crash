@@ -201,6 +201,8 @@ constexpr crash::TitleFacts kFacts{
     .vsyncQueryCounter = CRASH_TITLE_VSYNC_QUERY_COUNTER,
     .codeModuleArena = {0x0006F1F0u, 0x00200000u},
     .padBuffers = kPadBuffers,
+    // The pad routine 0x800158E0 takes ID 0x73 (and 0x53) as analog and reads the sticks.
+    .analogPad = true,
     .replay = kReplay,
     .poses = kPoses,
     .cameraCuts = kCameraCuts,

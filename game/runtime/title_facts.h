@@ -39,6 +39,8 @@ struct TitleFacts {
   GuestAddressRange codeModuleArena;
   // libpad InitPAD receive buffers; empty when the title reads the pad another way.
   std::optional<psx::input::StockPadBuffers::Layout> padBuffers;
+  // The title's pad routine reads the DualShock analog packet (GameRuntime::analogPad).
+  bool analogPad = false;
   // The shared draw replay's facts; empty for a title with a replay of its own (Crash 1).
   std::optional<ReplayFacts> replay;
   // The vertex-animated poses the replay blends through the morph reader; empty for a title without them.

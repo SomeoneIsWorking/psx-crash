@@ -190,6 +190,9 @@ constexpr crash::TitleFacts kFacts{
     .vsyncQueryCounter = CRASH_TITLE_VSYNC_QUERY_COUNTER,
     .codeModuleArena = {0x0006EA78u, 0x00200000u},
     .padBuffers = std::nullopt,
+    // Its pad routine (0x8001587C) reads ID 0x73 and the sticks, from its own SIO exchange: libpad switches the
+    // controller port's DualShock to analog itself.
+    .analogPad = false,
     .replay = kReplay,
     .poses = kPoses,
     .cameraCuts = kCameraCuts,

@@ -130,6 +130,8 @@ constexpr crash::TitleFacts kFacts{
     .vsyncQueryCounter = CRASH_TITLE_VSYNC_QUERY_COUNTER,
     .codeModuleArena = {},
     .padBuffers = std::nullopt,
+    // Crash 1 predates the DualShock: its pad routine reads the digital packet.
+    .analogPad = false,
     .replay = std::nullopt,
     .poses = std::nullopt,
     .cameraCuts = kCameraCuts,
