@@ -16,7 +16,6 @@
 
 #include <algorithm>
 #include <array>
-#include <bitset>
 #include <cstdint>
 #include <cstdlib>
 #include <span>
@@ -71,8 +70,20 @@ inline constexpr std::int32_t kHalfHeight = 120;
 // RTPT FLAG: SZ3/OTZ saturated (a corner behind the eye) or divide overflow (a corner nearer than H / 2).
 inline constexpr std::uint32_t kUnprojectable = (1u << 18) | (1u << 17);
 
+// The table's slot for a polygon nearer than the list's base; a farther one wraps, and is linked at the farthest.
+inline constexpr std::uint32_t kSlotMask = DrawContext::kOtEntries - 1u;
+inline constexpr std::uint32_t kDepthShift = 5u;
+inline constexpr std::uint16_t kNoSlot = 0xFFFFu;
+
+std::uint32_t slotOf(std::uint32_t depth, std::uint32_t slotBase) {
+  const std::uint32_t step = depth >> kDepthShift;
+  return step < slotBase ? slotBase - step : 0u;
+}
+
+// A margin polygon and the slot it is linked at.
 struct Candidate {
   std::uint32_t depth = 0;
+  std::uint32_t slot = 0;
   std::uint16_t entry = 0;
 };
 
@@ -104,9 +115,9 @@ struct Call {
   std::uint32_t end = 0;
 };
 
-// A margin packet, drawn just before `anchor`: the first node older than the batch in its slot.
+// A margin packet, drawn before the retail packets of its slot.
 struct Packet {
-  std::uint32_t anchor = 0;
+  std::uint32_t slot = 0;
   std::array<std::uint32_t, kPacketBytes / 4u> words{};
   std::array<psx::gte::WordPlace, kPacketBytes / 4u> places{};
   std::uint32_t count = 0;
@@ -119,35 +130,26 @@ std::uint32_t linkOf(std::uint32_t tag) {
 
 class Margins {
 public:
-  Margins(Core &core, psx::present::CullWindow canvas) : c_(core), canvas_(canvas) {}
+  Margins(Core &core, psx::present::CullWindow canvas)
+      : c_(core), canvas_(canvas), listedSlots_(kMaxWorlds * kMaxPolygons, kNoSlot) {}
 
   void draw(const Call &call);
 
 private:
-  void markListed(std::uint32_t list);
   void collect(std::uint32_t world, std::uint32_t slotBase);
+  void placeAsListed(const Call &call);
   void drawBatch(std::span<const Candidate> batch, const Call &call);
 
   Core &c_;
   psx::present::CullWindow canvas_;
-  std::array<std::bitset<kMaxPolygons>, kMaxWorlds> listed_{};
+  // Each listed polygon's own slot, by world and polygon.
+  std::vector<std::uint16_t> listedSlots_;
   std::vector<Candidate> candidates_;
   std::vector<Packet> packets_;
 };
 
-void Margins::markListed(std::uint32_t list) {
-  const std::uint32_t count = c_.mem_r32(list);
-  for (std::uint32_t i = 0; i < count; ++i) {
-    const std::uint32_t entry = c_.mem_r16(list + kListEntries + i * 2u);
-    const std::uint32_t world = entry >> kWorldShift;
-    if (world < kMaxWorlds) {
-      listed_[world].set(entry & kPolygonMask);
-    }
-  }
-}
-
-// The world's unlisted polygons that reach the canvas but not only the retail columns, projected as the routine
-// projects them.
+// The world's polygons projected as the routine projects them: a listed one keeps its own slot; an unlisted one that
+// reaches the canvas but not only the retail columns is a candidate.
 void Margins::collect(std::uint32_t world, std::uint32_t slotBase) {
   const std::uint32_t table = kWorldTable + world * kWorldBytes;
   const std::uint32_t polygons = c_.mem_r32(table + kWorldPolygons);
@@ -161,23 +163,21 @@ void Margins::collect(std::uint32_t world, std::uint32_t slotBase) {
   for (std::uint32_t axis = 0; axis < psx::gte::kTranslationWords; ++axis) {
     gte.writeControl(psx::gte::kTranslationX + axis, c_.mem_r32(table + kWorldTranslation + axis * 4u));
   }
+  std::uint16_t *const listed = &listedSlots_[world * kMaxPolygons];
   for (std::uint32_t polygon = 0; polygon < count; ++polygon) {
-    if (listed_[world].test(polygon)) {
-      continue;
-    }
     const std::uint32_t first = c_.mem_r32(polygons + polygon * 8u);
     const std::uint32_t second = c_.mem_r32(polygons + polygon * 8u + 4u);
     loadVertex(c_, gte, vertices + ((second >> 17) & 0x7FF8u), psx::gte::kVxy0, psx::gte::kVz0);
     loadVertex(c_, gte, vertices + ((second >> 5) & 0x7FF8u), psx::gte::kVxy1, psx::gte::kVz1);
     loadVertex(c_, gte, vertices + ((first >> 17) & 0x7FF8u), psx::gte::kVxy2, psx::gte::kVz2);
     gte.execute(psx::gte::kRtpt);
-    if ((gte.readControl(psx::gte::kFlag) & kUnprojectable) != 0u) {
-      continue;
-    }
     const std::uint32_t depth =
         gte.readData(psx::gte::kSz1) + gte.readData(psx::gte::kSz2) + gte.readData(psx::gte::kSz3);
-    // The routine's slot would wrap past the table's far end.
-    if ((depth >> 5) >= slotBase) {
+    if (listed[polygon] != kNoSlot) {
+      listed[polygon] = static_cast<std::uint16_t>((slotBase - (depth >> kDepthShift)) & kSlotMask);
+      continue;
+    }
+    if ((gte.readControl(psx::gte::kFlag) & kUnprojectable) != 0u) {
       continue;
     }
     std::int32_t left = INT32_MAX;
@@ -195,51 +195,81 @@ void Margins::collect(std::uint32_t world, std::uint32_t slotBase) {
                           bottom >= -kHalfHeight && top < kHalfHeight;
     const bool retailOnly = left >= -kHalfWidth && right < kHalfWidth;
     if (onCanvas && !retailOnly) {
-      candidates_.push_back({depth, static_cast<std::uint16_t>((world << kWorldShift) | polygon)});
+      candidates_.push_back(
+          {depth, slotOf(depth, slotBase), static_cast<std::uint16_t>((world << kWorldShift) | polygon)});
     }
   }
 }
 
-// One batch of candidates drawn by the routine with every store put back; the packets it linked are read out with
-// the node each was linked before.
+// The routine's walk over the sort list links each polygon at the nearer of its own slot and the walk's farthest so
+// far (0x800357E8): the list's order, not depth alone, decides. A world the list puts first, as the sky, ends at the
+// farthest slot whatever its depth. A candidate is linked no nearer than its world's listed polygons end.
+void Margins::placeAsListed(const Call &call) {
+  std::array<std::uint32_t, kMaxWorlds> nearest{};
+  std::array<bool, kMaxWorlds> listed{};
+  const std::uint32_t count = c_.mem_r32(call.list);
+  std::uint32_t walk = kSlotMask;
+  for (std::uint32_t i = count; i-- > 0;) {
+    const std::uint32_t entry = c_.mem_r16(call.list + kListEntries + i * 2u);
+    const std::uint32_t world = entry >> kWorldShift;
+    if (world >= kMaxWorlds) {
+      continue;
+    }
+    walk = std::min<std::uint32_t>(walk, listedSlots_[world * kMaxPolygons + (entry & kPolygonMask)]);
+    nearest[world] = std::max(nearest[world], walk);
+    listed[world] = true;
+  }
+  for (Candidate &candidate : candidates_) {
+    const std::uint32_t world = candidate.entry >> kWorldShift;
+    if (listed[world]) {
+      candidate.slot = std::min(candidate.slot, nearest[world]);
+    }
+  }
+}
+
+// One batch drawn by the routine with every store put back; its packets are read out in the order it built them.
 void Margins::drawBatch(std::span<const Candidate> batch, const Call &call) {
   const psx::present::EmitMemory mem(c_);
-  {
-    psx::present::GuestRedraw redraw(c_);
-    const auto n = static_cast<std::uint32_t>(batch.size());
-    const std::uint32_t list = (call.end - (kListEntries + n * 2u)) & ~3u;
-    redraw.writeWord(list, n);
-    // Walked from the last entry: the farthest is linked first.
-    for (std::uint32_t i = 0; i < n; ++i) {
-      redraw.writeHalf(list + kListEntries + i * 2u, batch[i].entry);
-    }
-    const std::array<std::uint32_t, 4> arguments{list, call.ot, call.slotBase, call.animFrame};
-    if (!redraw.run(call.entry, arguments)) {
-      return;
-    }
-    const std::uint32_t end = c_.mem_r32(call.tailWord);
-    if (end > list) {
-      lucent::error("crash1-world-margins", "a batch of {} margin polygons ran into its list", n);
+  psx::present::GuestRedraw redraw(c_);
+  const auto n = static_cast<std::uint32_t>(batch.size());
+  const std::uint32_t list = (call.end - (kListEntries + n * 2u)) & ~3u;
+  redraw.writeWord(list, n);
+  // Walked from the last entry, so the batch's first is built first.
+  for (std::uint32_t i = 0; i < n; ++i) {
+    redraw.writeHalf(list + kListEntries + (n - 1u - i) * 2u, batch[i].entry);
+  }
+  const std::array<std::uint32_t, 4> arguments{list, call.ot, call.slotBase, call.animFrame};
+  if (!redraw.run(call.entry, arguments)) {
+    return;
+  }
+  const std::uint32_t end = c_.mem_r32(call.tailWord);
+  if (end > list) {
+    lucent::error("crash1-world-margins", "a batch of {} margin polygons ran into its list", n);
+    std::abort();
+  }
+  std::uint32_t node = call.tail;
+  for (const Candidate &candidate : batch) {
+    Packet packet;
+    packet.slot = candidate.slot;
+    packet.count = c_.mem_r32(node) >> 24;
+    if (packet.count + 1u > kPacketBytes / 4u) {
+      lucent::error("crash1-world-margins", "a margin packet at 0x{:08X} holds {} words", node, packet.count);
       std::abort();
     }
-    for (std::uint32_t slot = 0; slot < DrawContext::kOtEntries; ++slot) {
-      const std::size_t slotStart = packets_.size();
-      std::uint32_t node = linkOf(c_.mem_r32(call.ot + slot * 4u));
-      while (node >= call.tail && node < end) {
-        const std::uint32_t tag = c_.mem_r32(node);
-        Packet packet;
-        packet.count = tag >> 24;
-        const auto words = std::span(packet.words.data(), packet.count);
-        mem.readWords(node + 4u, words);
-        mem.readPlaces(node + 4u, std::span(packet.places.data(), packet.count));
-        packet.site = mem.placingSite(node + 4u, words);
-        packets_.push_back(packet);
-        node = linkOf(tag);
-      }
-      for (std::size_t i = slotStart; i < packets_.size(); ++i) {
-        packets_[i].anchor = node;
-      }
-    }
+    const auto words = std::span(packet.words.data(), packet.count);
+    mem.readWords(node + 4u, words);
+    mem.readPlaces(node + 4u, std::span(packet.places.data(), packet.count));
+    packet.site = mem.placingSite(node + 4u, words);
+    packets_.push_back(packet);
+    node += 4u + packet.count * 4u;
+  }
+  if (node != end) {
+    lucent::error("crash1-world-margins",
+                  "a batch of {} margin polygons built 0x{:X} bytes, read 0x{:X}",
+                  n,
+                  end - call.tail,
+                  node - call.tail);
+    std::abort();
   }
 }
 
@@ -252,15 +282,23 @@ void Margins::draw(const Call &call) {
     std::abort();
   }
   {
-    // The candidates are projected on the routine's GTE, which goes back with everything else.
+    // The polygons are projected on the routine's GTE, which goes back with everything else.
     psx::present::GuestRedraw redraw(c_);
-    markListed(call.list);
+    const std::uint32_t listed = c_.mem_r32(call.list);
+    for (std::uint32_t i = 0; i < listed; ++i) {
+      const std::uint32_t entry = c_.mem_r16(call.list + kListEntries + i * 2u);
+      if ((entry >> kWorldShift) < kMaxWorlds) {
+        listedSlots_[(entry >> kWorldShift) * kMaxPolygons + (entry & kPolygonMask)] = 0u;
+      }
+    }
     for (std::uint32_t world = 0; world < worlds; ++world) {
       collect(world, call.slotBase);
     }
   }
+  placeAsListed(call);
+  // Farthest slot first, and the farthest first within a slot: each slot's packets are linked in drawing order.
   std::sort(candidates_.begin(), candidates_.end(), [](const Candidate &a, const Candidate &b) {
-    return a.depth < b.depth;
+    return a.slot != b.slot ? a.slot < b.slot : a.depth > b.depth;
   });
   // The packets and the batch's list share the room the retail world left in the primitive buffer.
   const std::uint32_t room = call.end - call.tail;
@@ -268,17 +306,14 @@ void Margins::draw(const Call &call) {
   if (perBatch == 0u) {
     return;
   }
-  // Nearest first in each batch; the batches from the farthest down, so each slot's packets keep their order.
   const std::span<const Candidate> all(candidates_);
-  for (std::size_t end = all.size(); end > 0;) {
-    const std::size_t begin = end > perBatch ? end - perBatch : 0;
-    drawBatch(all.subspan(begin, end - begin), call);
-    end = begin;
+  for (std::size_t begin = 0; begin < all.size(); begin += perBatch) {
+    drawBatch(all.subspan(begin, std::min<std::size_t>(perBatch, all.size() - begin)), call);
   }
   for (const Packet &packet : packets_) {
     c_.hostPackets.insertBefore(c_,
                                 call.ot,
-                                packet.anchor,
+                                linkOf(c_.mem_r32(call.ot + packet.slot * 4u)),
                                 {.words = std::span(packet.words.data(), packet.count),
                                  .places = std::span(packet.places.data(), packet.count)},
                                 packet.site);
