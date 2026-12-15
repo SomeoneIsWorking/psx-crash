@@ -51,12 +51,13 @@ inline constexpr std::uint32_t kPacketBytes = 0x28u;
 // The fifth argument: the word holding the primitive buffer's tail.
 inline constexpr std::uint32_t kTailWordArgument = 0x10u;
 
-// The caller copies the camera zone's world table (zone header + 4) to the scratchpad: 0x40 bytes a world.
+// The caller copies the camera zone's world table (zone header + 4) to the scratchpad: 0x40 bytes a world, 0x100
+// halfwords (RMemcpy 0x80033FBC counts halfwords), the zone's 8 worlds.
 inline constexpr std::uint32_t kCameraZone = 0x80057914u;
 inline constexpr std::uint32_t kZoneHeader = 0x10u;
 inline constexpr std::uint32_t kWorldTable = 0x1F800100u;
 inline constexpr std::uint32_t kWorldBytes = 0x40u;
-inline constexpr std::uint32_t kMaxWorlds = 4u;
+inline constexpr std::uint32_t kMaxWorlds = 8u;
 inline constexpr std::uint32_t kWorldTranslation = 0x04u;
 inline constexpr std::uint32_t kWorldHeader = 0x10u;
 inline constexpr std::uint32_t kWorldPolygons = 0x14u;
