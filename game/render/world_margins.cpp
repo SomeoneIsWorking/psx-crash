@@ -219,8 +219,8 @@ private:
   std::vector<bool> done_;
 };
 
-// Whether the current record may be kept by the canvas and rejected by the retail columns and rows: every corner
-// past one retail column edge, not every corner past one canvas edge or row edge, and none behind the eye.
+// Whether the current record may reach a margin: some corner past a retail column edge, not every corner past one
+// canvas edge or row edge, and none behind the eye.
 bool mayReachMargin(Pass &pass, VertexSides &sides) {
   std::array<std::uint32_t, 4> indices{};
   const int corners = cornerIndices(pass.current, indices);
@@ -237,7 +237,7 @@ bool mayReachMargin(Pass &pass, VertexSides &sides) {
   if ((some & kUncertain) != 0u) {
     return true;
   }
-  return (every & (kMayLeft | kMayRight)) != 0u &&
+  return (some & (kMayLeft | kMayRight)) != 0u &&
          (every & (kPastCanvasLeft | kPastCanvasRight | kAbove | kBelow)) == 0u;
 }
 
@@ -353,7 +353,8 @@ void drawMargins(Pass &pass, const Mode &mode, std::uint32_t list) {
                                pass.ot,
                                linkOf(c.mem_r32(packet.slot)),
                                {.words = std::span(packet.words.data(), packet.count),
-                                .places = std::span(packet.places.data(), packet.count)},
+                                .places = std::span(packet.places.data(), packet.count),
+                                .marginsOnly = true},
                                packet.site);
   }
 }

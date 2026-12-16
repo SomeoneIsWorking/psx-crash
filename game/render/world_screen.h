@@ -25,6 +25,8 @@ struct ScreenVerdict {
   Cull cull = Cull::Visible;
   // Kept only because the canvas is wider than the retail screen.
   bool margin = false;
+  // Some corner lies outside the retail columns, so it may reach a margin.
+  bool outside = false;
 };
 
 // Off the screen: every corner left of the first column, right of the last, or past the last row. The rows and the

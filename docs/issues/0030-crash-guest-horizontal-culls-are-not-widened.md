@@ -241,3 +241,19 @@ Crash 2's warp room and Crash 3's underwater level; it now names the block direc
   Crash 3 hub 80.7 against 73.4, underwater 53.5 against 44.0; 4:3 unchanged (34.6, 73.4, 41.9). 50, 101 and 106
   polygons a frame go through the mode (`PSXPORT_DEBUG=crashmargins`), 44, 93 and 71 drawn.
 - Still empty: the underwater level's top-left corner above the reef.
+
+Edge-crossing polygons (2026-12-16): the margin packets are now margins-only host packets (psxport
+`PacketView::marginsOnly`): the record planner draws them in the margin canvases' margins and never into VRAM, so a
+left-out polygon that crosses the 4:3 edge is drawn and cut there. The pre-filter and the mode's screen test now keep
+any polygon with a corner outside the retail columns. Drawn that way they still changed 650 centre pixels of Crash 3's
+hub: psxport's `PlaceWeld` averaged their vertex places into the guest polygons' that share a word. A margins-only
+vertex now takes the guest vertices' mean place and adds nothing to it.
+- Crash 3 hub (0x02) and underwater (0x0E), 16:9, ires 0, sink 3840x2160, 240 and 360 ticks after `warp scene`:
+  the centre 512 columns equal the 4:3 shot pixel for pixel and two runs are byte-identical (`scratch/wide2/`).
+- The underwater top-left wedge is not a cull. No polygon of the zone's loaded worlds covers it, listed or not, near
+  the eye or not (each polygon tested against two wedge points at its unmoved projection). World 0, the backdrop the
+  underwater mode links first (5 triangles, 20 quads), ends on the wedge's diagonal, and the frame's clear is a black
+  fill. The disc holds nothing to draw there.
+- Not done: Crash 1's margin drawer keeps edge-crossers and still draws them into the 4:3 picture (the 64 and 140
+  centre pixels above). Marking its packets margins-only is the same one-line fix, not yet run. Crash 2 was not run
+  with this change. The survey of every level at 16:9 and the cost pass were not done.

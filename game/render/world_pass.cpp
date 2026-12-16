@@ -43,8 +43,8 @@ Cull Pass::offScreen(const std::uint32_t *screens, int corners) {
   }
   const ScreenVerdict verdict = screen_.test(screens, corners);
   if (captured_ != nullptr) {
-    // Only the margins: a left-out polygon that reaches the retail columns would change the 4:3 picture.
-    return verdict.cull == Cull::Visible && !verdict.margin ? Cull::Columns : verdict.cull;
+    // Drawn only in the margins (world_margins.h), so one wholly within the retail columns draws nothing.
+    return verdict.cull == Cull::Visible && !verdict.outside ? Cull::Columns : verdict.cull;
   }
   if (verdict.cull == Cull::Rows) {
     return Cull::Rows;

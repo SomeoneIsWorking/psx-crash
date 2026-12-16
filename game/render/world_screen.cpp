@@ -20,6 +20,8 @@ ScreenVerdict ScreenTest::test(const std::uint32_t *screens, int corners) const 
   std::uint32_t left = kLaneSign;
   std::uint32_t retailRight = 0;
   std::uint32_t retailLeft = kLaneSign;
+  std::uint32_t someRight = kLaneSign;
+  std::uint32_t someLeft = 0;
   const auto lastColumn = static_cast<std::uint32_t>(columns_.right);
   const auto firstColumn = static_cast<std::uint32_t>(columns_.left);
   for (int corner = 0; corner < corners; ++corner) {
@@ -30,6 +32,8 @@ ScreenVerdict ScreenTest::test(const std::uint32_t *screens, int corners) const 
     left &= (point - firstColumn) & kLaneSign;
     retailRight |= (point - static_cast<std::uint32_t>(kScreenColumns)) & kLaneSign;
     retailLeft &= point & kLaneSign;
+    someRight &= (point - static_cast<std::uint32_t>(kScreenColumns)) & kLaneSign;
+    someLeft |= point & kLaneSign;
   }
   if (static_cast<std::int32_t>(~past | all) < 0) {
     return {.cull = Cull::Rows};
@@ -37,7 +41,9 @@ ScreenVerdict ScreenTest::test(const std::uint32_t *screens, int corners) const 
   if (right == 0u || left != 0u) {
     return {.cull = Cull::Columns};
   }
-  return {.cull = Cull::Visible, .margin = retailRight == 0u || retailLeft != 0u};
+  return {.cull = Cull::Visible,
+          .margin = retailRight == 0u || retailLeft != 0u,
+          .outside = someRight == 0u || someLeft != 0u};
 }
 
 void linkAtHead(Core &core, std::uint32_t slot, std::uint32_t &next, std::uint32_t words) {
