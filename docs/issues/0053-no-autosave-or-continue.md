@@ -68,4 +68,6 @@ progress word the menu opens on CONTINUE, NEW GAME, LOAD GAME; Start opens the w
 `D_8006CBCC`; NEW GAME opens scene 0x1C, LOAD GAME the card's load screen, the idle timeout a demo (0x1E); a warp
 from level 3 to the warp room keeps a copy and the `autosave` verb a second (`card.autosave.1.sav`).
 
-Crash 3 remains.
+Crash 3 remains. Its decomp names no save, spawn or level-open functions yet (`docs/notes/scene-loads.md` has the
+level load 0x80014BC8 and the scene request 0x80060AC0), and its GOOL opcodes from 29 up sit one higher than
+Crash 2's (global read 0x20, clock modulo 0x1F), so the Crash 2 reading of TitOC and CardC does not carry over as is.
