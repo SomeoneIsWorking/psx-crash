@@ -3,6 +3,7 @@
 #include "core.h"
 #include "crash2/render/world_steps.h"
 #include "native_dispatch.h"
+#include "render/world_margins.h"
 #include "render/world_renderer.h"
 
 #include <array>
@@ -88,7 +89,8 @@ inline constexpr std::array<Mode, 10> kModes{{
      world::projectWaveTriangle,
      world::projectWaveQuad,
      world::drawWaveTriangle,
-     world::drawWaveQuad},
+     world::drawWaveQuad,
+     crash::world::Moves::Waved},
     {0x8004299Cu,
      0x80042AB8u,
      0x80042B7Cu,
@@ -97,7 +99,8 @@ inline constexpr std::array<Mode, 10> kModes{{
      world::projectSwayTriangle,
      world::projectSwayQuad,
      world::drawSwayTriangle,
-     world::drawSwayQuad},
+     world::drawSwayQuad,
+     crash::world::Moves::Swayed},
     {0x80045C18u,
      0x80045D88u,
      0x80045F40u,
@@ -106,7 +109,8 @@ inline constexpr std::array<Mode, 10> kModes{{
      world::projectLightTriangle,
      world::projectLightQuad,
      crash::world::drawTriangle,
-     crash::world::drawQuad},
+     crash::world::drawQuad,
+     crash::world::Moves::Any},
 }};
 
 constexpr Costs kCosts{
@@ -172,6 +176,7 @@ inline constexpr crash::world::Title kTitle{
     .setupReturn = 0x80041F3Cu,
     .depthShiftTable = 0x8005C724u,
     .frameOt = 0x18u,
+    .currentZone = 0x800608CCu,
     .sceneModes = 0x10u,
     .modes = kModes,
     .costs = kCosts,
@@ -188,11 +193,15 @@ inline constexpr crash::world::Title kTitle{
 void draw(Core *core) {
   crash::world::drawWorlds(*core, kTitle);
 }
+void resetOt(Core *core) {
+  crash::world::resetOrderingTable(*core, kTitle);
+}
 
 } // namespace
 
 void WorldRenderer::registerOverrides(Core &core) {
   installNativeOverride(core, kTitle.drawWorlds, kTitle.owner, draw, NativeReturn::Void);
+  installNativeOverride(core, kTitle.resetOt, kTitle.owner, resetOt, NativeReturn::Void);
 }
 
 } // namespace crash2

@@ -34,6 +34,9 @@ public:
   explicit ScreenTest(psx::present::CullWindow columns) : columns_(columns) {}
 
   ScreenVerdict test(const std::uint32_t *screens, int corners) const;
+  psx::present::CullWindow columns() const {
+    return columns_;
+  }
   bool widened() const {
     return columns_.left != 0 || columns_.right != kScreenColumns;
   }

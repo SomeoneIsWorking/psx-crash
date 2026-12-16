@@ -12,6 +12,7 @@
 #include <array>
 #include <cstdint>
 #include <span>
+#include <vector>
 
 namespace crash::world {
 
@@ -119,11 +120,43 @@ struct Record {
   std::uint32_t second = 0;
 };
 
+// The scratchpad's world blocks (scratch::kWorlds), one per world of the zone, in the order of its world records.
+inline constexpr std::uint32_t kWorldBlockBytes = 0x20u;
+inline constexpr std::uint32_t kMaxWorlds = 8u;
+
+// The largest primitive a drawer builds (GT4: tag and 12 words).
+inline constexpr std::uint32_t kMaxPacketWords = 13u;
+
+// A polygon the sort list leaves out, built by the scene's mode for the margins (world_margins.h): its words after the
+// tag, their places, its world, depth and slot.
+struct MarginPacket {
+  std::uint32_t world = 0;
+  std::uint32_t depth = 0;
+  std::uint32_t slot = 0;
+  std::uint32_t count = 0;
+  std::uint32_t site = 0;
+  std::array<std::uint32_t, kMaxPacketWords - 1u> words{};
+  std::array<psx::gte::WordPlace, kMaxPacketWords - 1u> places{};
+};
+
 class Pass;
 using Step = void (*)(Pass &);
 
 // A scene mode: the setup and the four steps the scene stores, and the host steps standing for them. The setup runs
 // as guest code.
+// Which loaded corners a mode's projectors move before they project them.
+enum class Moves : std::uint8_t {
+  // None: the default projectors project the corners as loaded.
+  None,
+  // Vertices with bit 18 set, by the sway (sway, Crash 3's underwater): each axis by at most the sine table's
+  // reach, 2^31 >> the scratchpad's sway scale (`sway`, world_modes.cpp).
+  Swayed,
+  // Vertices with bit 18 set, along y by the scratchpad's wave table: at most 255 (Crash 2's waves).
+  Waved,
+  // Not read for this (Crash 2's light): take any corner as moved.
+  Any,
+};
+
 struct Mode {
   std::uint32_t setup = 0;
   std::uint32_t projectTriangle = 0;
@@ -134,6 +167,7 @@ struct Mode {
   Step projectQuadStep = nullptr;
   Step drawTriangleStep = nullptr;
   Step drawQuadStep = nullptr;
+  Moves moves = Moves::None;
 };
 
 // How a drawn polygon joins the ordering table.
@@ -259,6 +293,8 @@ struct Title {
   std::uint32_t depthShiftTable = 0;
   // The frame's ordering table, from the frame argument.
   std::uint32_t frameOt = 0;
+  // The word holding the current zone, whose + 0x10 points to its world records (copied to scratch::kWorlds).
+  std::uint32_t currentZone = 0;
   // The scene's setup word; the four steps follow it.
   std::uint32_t sceneModes = 0;
   // Crash 3: the scene's link tail (copied to scratchpad 0x70) and texture level shift (0x22C).
@@ -364,7 +400,7 @@ public:
   void setFarColour(std::uint32_t red, std::uint32_t green, std::uint32_t blue);
 
   void charge(std::uint32_t instructions) {
-    if (!margin_) {
+    if (!margin_ && captured_ == nullptr) {
       instructions_ += instructions;
     }
   }
@@ -375,6 +411,17 @@ public:
   // The screen test (`ScreenTest`), charging the column test's branch when the rows pass. Crash 3 averages the depth
   // first (AVSZ3 or AVSZ4).
   Cull offScreen(const std::uint32_t *screens, int corners);
+  // Whether every corner has a depth the GTE divides by (SZ above H / 2): a left-out polygon can lie behind the eye.
+  // A triangle's corners are SZ1..SZ3 after its RTPT; a quad's SZ0..SZ3 after the RTPS of its fourth.
+  bool projectable(int corners);
+  // Kept by the canvas's columns and rejected by the retail ones: wholly in a margin.
+  psx::present::CullWindow columns() const {
+    return screen_.columns();
+  }
+  bool marginOnly(const std::uint32_t *screens, int corners) const {
+    const ScreenVerdict verdict = screen_.test(screens, corners);
+    return verdict.cull == Cull::Visible && verdict.margin;
+  }
   // A polygon only the wider canvas keeps: the guest clock is charged as the retail cull left it.
   bool margin() const {
     return margin_;
@@ -382,6 +429,21 @@ public:
   void endPolygon() {
     margin_ = false;
   }
+  bool widened() const {
+    return screen_.widened();
+  }
+
+  // From here the polygons are the sort list's left-outs (world_margins.h): off the guest clock, kept only when they
+  // can be projected and reach the margins, and built into `packets` instead of linked; null ends it.
+  void captureInto(std::vector<MarginPacket> *packets) {
+    captured_ = packets;
+  }
+  // The nearest slot the walk linked a polygon of world block `world` at; 0 when it linked none.
+  std::uint32_t nearestLinked(std::uint32_t world) const {
+    return nearest_[worldIndex(world)];
+  }
+  // The current world block's tables into the registers the loop keeps them in.
+  void enterWorld();
 
   // The vertex's colour from the current world's table (word and halfword of its vertex).
   std::uint32_t vertexColour(int corner);
@@ -389,6 +451,8 @@ public:
   // The next entry's record, decoded while the GTE projects ($s4, $s3, $gp and the kind in $t3).
   void decodeNext();
   void decode(std::uint32_t entry, Record &record);
+  // The entry's record alone: no store, no charge.
+  void read(std::uint32_t entry, Record &record);
 
   // The ordering table slot of the polygon's depth, slot 0 farthest; returns 1 when clamped.
   std::uint32_t depthSlot();
@@ -453,7 +517,14 @@ private:
   const Title &title_;
   psx::cpu::Gte &gte_;
   psx::present::EmitMemory memory_;
+  static std::uint32_t worldIndex(std::uint32_t world) {
+    return (world - scratch::kBase - scratch::kWorlds) / kWorldBlockBytes;
+  }
+  void capture(std::uint32_t words);
+
   ScreenTest screen_;
+  std::vector<MarginPacket> *captured_ = nullptr;
+  std::array<std::uint32_t, kMaxWorlds> nearest_{};
   std::uint32_t instructions_ = 0;
   bool margin_ = false;
 };

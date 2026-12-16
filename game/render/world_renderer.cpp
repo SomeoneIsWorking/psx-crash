@@ -1,5 +1,7 @@
 #include "render/world_renderer.h"
 
+#include "render/world_margins.h"
+
 #include "core.h"
 #include "execution_services.h"
 #include "game.h"
@@ -68,56 +70,62 @@ Link sceneLink(Core &core, const Title &title, std::uint32_t scene) {
   std::abort();
 }
 
-// One corner of the record: its vertex's words (kept for the modes) and its GTE vector, offset by the world's.
-struct Corner {
-  std::uint32_t xy = 0;
-  std::uint32_t z = 0;
-};
+} // namespace
 
-Corner loadCorner(Pass &pass, int corner, const std::array<std::uint32_t, 4> &indices) {
-  const std::uint32_t index = indices[corner];
-  const std::uint32_t word = pass.word(pass.vertices - index * 4u - 4u);
-  const std::uint32_t half = pass.core().mem_r16(pass.vertices + index * 2u);
-  pass.words[corner] = word;
-  pass.halves[corner] = half;
-  const std::uint32_t shift = pass.title().vertexShift;
-  return {.xy = (((word & kVertexMask) >> shift) + pass.offsetXy) & kPairMask,
-          .z = ((half & kVertexZMask) >> shift) + pass.offsetZ};
+int cornerIndices(const Record &record, std::array<std::uint32_t, 4> &indices) {
+  switch (record.kind) {
+  case kKindTriangle:
+    indices = {record.first >> 20, (record.first >> 8) & kCornerMask, (record.second >> 4) & kCornerMask, 0};
+    return 3;
+  case kKindQuadFirst:
+    indices = {record.first >> 20, (record.first >> 8) & kCornerMask, record.second >> 20, 0};
+    return 3;
+  case kKindQuadLast:
+    indices = {(record.first >> 8) & kCornerMask, record.second >> 20, (record.second >> 8) & kCornerMask, 0};
+    return 3;
+  default:
+    indices = {
+        record.first >> 20, (record.first >> 8) & kCornerMask, record.second >> 20, (record.second >> 8) & kCornerMask};
+    return 4;
+  }
 }
 
-// The polygon's corners into the GTE (a quad's fourth kept), then its mode's projector.
-void loadPolygon(Pass &pass, const Mode &mode, std::uint32_t pointer) {
+Vertex vertexAt(Pass &pass, std::uint32_t index) {
+  Vertex vertex{.word = pass.word(pass.vertices - index * 4u - 4u),
+                .half = pass.core().mem_r16(pass.vertices + index * 2u)};
+  const std::uint32_t shift = pass.title().vertexShift;
+  vertex.xy = (((vertex.word & kVertexMask) >> shift) + pass.offsetXy) & kPairMask;
+  vertex.z = ((vertex.half & kVertexZMask) >> shift) + pass.offsetZ;
+  return vertex;
+}
+
+int loadCorners(Pass &pass, std::uint32_t &rotated) {
   const Record &record = pass.current;
   const Costs &costs = pass.costs();
   pass.material = (record.first << kMaterialShift) | (record.second & kMaterialLow);
   std::array<std::uint32_t, 4> indices{};
-  int corners = 3;
-  std::uint32_t rotated = 0;
+  const int corners = cornerIndices(record, indices);
+  rotated = record.kind == kKindQuadLast ? kVertexMask : 0u;
   switch (record.kind) {
   case kKindTriangle:
-    indices = {record.first >> 20, (record.first >> 8) & kCornerMask, (record.second >> 4) & kCornerMask, 0};
     pass.charge(costs.loadTriangle);
     break;
   case kKindQuadFirst:
-    indices = {record.first >> 20, (record.first >> 8) & kCornerMask, record.second >> 20, 0};
     pass.charge(costs.loadQuadFirst);
     break;
   case kKindQuadLast:
-    indices = {(record.first >> 8) & kCornerMask, record.second >> 20, (record.second >> 8) & kCornerMask, 0};
-    rotated = kVertexMask;
     pass.charge(costs.loadQuadLast);
     break;
   default:
-    indices = {
-        record.first >> 20, (record.first >> 8) & kCornerMask, record.second >> 20, (record.second >> 8) & kCornerMask};
-    corners = 4;
     pass.charge(costs.loadQuad);
     break;
   }
   static constexpr std::array<std::uint32_t, 3> kVectors{psx::gte::kVxy0, psx::gte::kVxy1, psx::gte::kVxy2};
-  Corner last;
+  Vertex last;
   for (int corner = 0; corner < corners; ++corner) {
-    last = loadCorner(pass, corner, indices);
+    last = vertexAt(pass, indices[corner]);
+    pass.words[corner] = last.word;
+    pass.halves[corner] = last.half;
     if (corner < 3) {
       pass.setGteData(kVectors[corner], last.xy);
       pass.setGteData(kVectors[corner] + 1u, last.z);
@@ -125,6 +133,12 @@ void loadPolygon(Pass &pass, const Mode &mode, std::uint32_t pointer) {
   }
   pass.lastXy = last.xy;
   pass.lastZ = last.z;
+  return corners;
+}
+
+void loadPolygon(Pass &pass, const Mode &mode, std::uint32_t pointer) {
+  std::uint32_t rotated = 0;
+  const int corners = loadCorners(pass, rotated);
   if (corners == 3) {
     pass.storeScratch(scratch::kRotated, rotated);
   }
@@ -136,8 +150,6 @@ void loadPolygon(Pass &pass, const Mode &mode, std::uint32_t pointer) {
     mode.projectTriangleStep(pass);
   }
 }
-
-} // namespace
 
 void drawWorlds(Core &c, const Title &title) {
   const std::uint32_t list = c.r[kA0];
@@ -164,6 +176,7 @@ void drawWorlds(Core &c, const Title &title) {
   const std::uint32_t first = list + kListFirst;
   pass.storeScratch(scratch::kFirst, first);
   pass.ot = frame + title.frameOt;
+  c.hostPackets.discard(pass.ot);
   if (pointer == first) {
     pass.charge(costs.emptyList);
     callGuestNow(c, title.owner, GuestCallSite{title.resetOt, title.resetOtReturn}, pass.ot, kOtSlots);
@@ -214,12 +227,7 @@ void drawWorlds(Core &c, const Title &title) {
   while (true) {
     pass.current = pass.upcoming;
     pass.charge(costs.loopTop);
-    const std::uint32_t world = pass.current.world;
-    pass.offsetXy = pass.word(world + block::kOffsetXy);
-    pass.offsetZ = pass.word(world + block::kOffsetZ);
-    pass.vertices = pass.word(world + block::kVertices);
-    pass.animations = pass.word(world + block::kAnimations);
-    pass.textures = pass.word(world + block::kTextures);
+    pass.enterWorld();
     loadPolygon(pass, mode, pointer);
     // A margin polygon ends as the retail cull ended it.
     const bool linked = pass.ending == Ending::Linked && !pass.margin();
@@ -256,6 +264,9 @@ void drawWorlds(Core &c, const Title &title) {
   pass.charge(costs.epilogue);
   pass.store(frame + kFrameNext, pass.next);
   accountGuestInstructions(c, pass.charged());
+  if (pass.widened()) {
+    drawMargins(pass, mode, list);
+  }
 }
 
 } // namespace crash::world

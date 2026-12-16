@@ -2,6 +2,10 @@
 
 #include "gte_registers.h"
 
+#include <algorithm>
+#include <cstdlib>
+#include <lucent/log.h>
+
 namespace crash::world {
 namespace {
 
@@ -31,10 +35,17 @@ void Pass::setFarColour(std::uint32_t red, std::uint32_t green, std::uint32_t bl
 }
 
 Cull Pass::offScreen(const std::uint32_t *screens, int corners) {
+  if (captured_ != nullptr && !projectable(corners)) {
+    return Cull::Columns;
+  }
   if (title_.averageDepth) {
     gte_.execute(corners == 3 ? psx::gte::kAvsz3 : psx::gte::kAvsz4);
   }
   const ScreenVerdict verdict = screen_.test(screens, corners);
+  if (captured_ != nullptr) {
+    // Only the margins: a left-out polygon that reaches the retail columns would change the 4:3 picture.
+    return verdict.cull == Cull::Visible && !verdict.margin ? Cull::Columns : verdict.cull;
+  }
   if (verdict.cull == Cull::Rows) {
     return Cull::Rows;
   }
@@ -43,16 +54,39 @@ Cull Pass::offScreen(const std::uint32_t *screens, int corners) {
   return verdict.cull;
 }
 
+bool Pass::projectable(int corners) {
+  const std::uint32_t half = (gte_.readControl(psx::gte::kH) & kHalfLow) / 2u;
+  for (std::uint32_t reg = psx::gte::kSz3 + 1u - static_cast<std::uint32_t>(corners); reg <= psx::gte::kSz3; ++reg) {
+    if (gte_.readData(reg) <= half) {
+      return false;
+    }
+  }
+  return true;
+}
+
+void Pass::enterWorld() {
+  offsetXy = word(current.world + block::kOffsetXy);
+  offsetZ = word(current.world + block::kOffsetZ);
+  vertices = word(current.world + block::kVertices);
+  animations = word(current.world + block::kAnimations);
+  textures = word(current.world + block::kTextures);
+}
+
 std::uint32_t Pass::vertexColour(int corner) {
   const std::uint32_t vertex = words[corner];
   const std::uint32_t offset = ((halves[corner] << 2) & 0x3Cu) | ((vertex >> 6) & 0xC00u) | ((vertex << 6) & 0x3C0u);
   return core_.mem_r32(colours + offset);
 }
 void Pass::decode(std::uint32_t entry, Record &record) {
-  const std::uint32_t world = entry & kEntryWorldMask;
   if (title_.storesEntryWorld) {
-    storeScratch(scratch::kEntryWorld, world);
+    storeScratch(scratch::kEntryWorld, entry & kEntryWorldMask);
   }
+  read(entry, record);
+  charge(record.kind != kKindTriangle ? costs().decodeQuad : costs().decodeTriangle);
+}
+
+void Pass::read(std::uint32_t entry, Record &record) {
+  const std::uint32_t world = entry & kEntryWorldMask;
   record.world = scratch::kBase + scratch::kWorlds + (world >> kEntryWorldShift);
   record.kind = entry & kKindMask;
   const std::uint32_t index = entry & kEntryIndexMask;
@@ -60,13 +94,11 @@ void Pass::decode(std::uint32_t entry, Record &record) {
     const std::uint32_t quad = core_.mem_r32(record.world + block::kQuads) + index * kQuadRecordBytes;
     record.first = core_.mem_r32(quad);
     record.second = core_.mem_r32(quad + 4u);
-    charge(costs().decodeQuad);
     return;
   }
   const std::uint32_t triangles = core_.mem_r32(record.world + block::kTriangles);
   record.second = core_.mem_r16(triangles + index * 2u);
   record.first = core_.mem_r32(triangles - index * 4u - 4u);
-  charge(costs().decodeTriangle);
 }
 
 void Pass::decodeNext() {
@@ -152,18 +184,42 @@ std::array<std::uint32_t, 3> Pass::triangleTexture() {
 }
 
 void Pass::linkPrimitive(std::uint32_t words) {
+  ending = Ending::Linked;
+  if (captured_ != nullptr) {
+    capture(words);
+    return;
+  }
+  std::uint32_t linked = lowest;
   switch (link) {
   case Link::Sorted:
     linkSorted(words);
+    linked = lowest;
     break;
   case Link::Bucket:
     linkBucket(words);
+    linked = scratchWord(scratch::kEntryWorld) == 0u ? ot : lowest;
     break;
   case Link::OwnSlot:
     linkOwnSlot(words);
+    linked = slot;
     break;
   }
-  ending = Ending::Linked;
+  std::uint32_t &nearest = nearest_[worldIndex(current.world)];
+  nearest = std::max(nearest, linked);
+}
+
+// The primitive the mode built at `next`, read back before the redraw puts its words back; `next` stays.
+void Pass::capture(std::uint32_t words) {
+  if (words > kMaxPacketWords) {
+    lucent::error("crash-world", "{}: a margin primitive of {} words", title_.owner, words);
+    std::abort();
+  }
+  MarginPacket packet{.world = current.world, .depth = depth, .slot = slot, .count = words - 1u};
+  const std::span<std::uint32_t> body(packet.words.data(), packet.count);
+  memory_.readWords(next + 4u, body);
+  memory_.readPlaces(next + 4u, std::span(packet.places.data(), packet.count));
+  packet.site = memory_.placingSite(next + 4u, body);
+  captured_->push_back(packet);
 }
 
 void Pass::linkSorted(std::uint32_t words) {

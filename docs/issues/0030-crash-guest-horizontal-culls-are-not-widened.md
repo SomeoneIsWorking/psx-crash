@@ -6,7 +6,7 @@ symptom: Crash 3 at 16:9 (Dingodile, `warp 3`) draws geometry into the margins, 
 state_items: S006
 tags: crash1,crash2,crash3,widescreen,culling
 created: 2026-10-15
-updated: 2026-12-05
+updated: 2026-12-16
 ---
 
 Reproduce: `crash_port` headless with `aspect=1`, `pick crash3`, `warp 3` at frame 1200, shot at frame 2400.
@@ -217,3 +217,27 @@ sort list leaves out that reach the canvas (see S006). `warp 3` and `warp scene 
 16:9 runs byte-identical, the centre 512 columns equal to the 4:3 shot but for 64 and 140 of 7.9M pixels. Where the disc
 holds no geometry (the left edge of scene 0x6's wall, the dark of 0x1D) the clear colour stays. Guest memory restore is
 `GuestRedraw`'s; not compared byte for byte here.
+
+Crash 2 and Crash 3 world margins (2026-12-16): `crash::world::drawMargins` (`game/render/world_margins.*`) runs after
+`Gfx_DrawWorlds`' walk at 16:9. The zone's world records (`*(g_CurrentZone) + 0x10`, Crash 3 `*(0x80065D5C) + 0x10`:
+a count, then 0x30 bytes a world whose word 0x10 is the WGEO header with vertex, triangle and quad counts at 0x10,
+0x14, 0x18; the core loop's copy into scratchpad 0x280 moves the vertex and triangle bases by the first two) give
+every polygon the list could name; those it does not are pre-filtered on the host (each vertex projected once in
+double arithmetic, spread by how far the mode can move it: sway and underwater 2^(31 - scale) per axis for bit 18's
+vertices, waves 255, Crash 2's light unbounded), and only those that may lie wholly in a margin go through the scene's
+own mode steps in a `GuestRedraw`, off the guest clock, which keeps those the canvas keeps and the retail columns
+reject. A straddling polygon is left out: drawn, it covered retail centre pixels (Crash 3's hub, 0.55% of the centre).
+Packets go in as host packets before their depth slot's head, no nearer than the nearest slot the walk linked a
+listed polygon of their world at; `Gfx_ResetOt` discards them with the table. The first pre-filter read triangle 0 of
+each world to pick its block and so read 0xFFFFFFFC for a world with no triangles, which refused every in-between in
+Crash 2's warp room and Crash 3's underwater level; it now names the block directly.
+- 16:9, ires 0, sink 3840x2160, 240 and 360 ticks after `warp scene` (Crash 2 0x02, 0x15; Crash 3 0x02, 0x03, 0x0E):
+  the centre 512 columns equal the 4:3 shot pixel for pixel, two runs byte-identical, and the pre-filtered build's
+  pictures equal those of the build that sent every left-out polygon through the mode. The Crash 3 hub's lower
+  corners, Dingodile's right edge and the underwater side wedges fill (`scratch/ws/det_sheet2.png`); in-betweens carry
+  the margins (`scratch/ws/inbetween.png`), 0 refused.
+- Cost (`PSXPORT_DEBUG=perf`, from a saved state 200 ticks into the scene, 600 ticks, two runs, spread 0), frame p50
+  in M instructions per logic frame, 16:9 against 16:9 without the margin pass: Crash 2 0x15 39.3 against 35.1,
+  Crash 3 hub 80.7 against 73.4, underwater 53.5 against 44.0; 4:3 unchanged (34.6, 73.4, 41.9). 50, 101 and 106
+  polygons a frame go through the mode (`PSXPORT_DEBUG=crashmargins`), 44, 93 and 71 drawn.
+- Still empty: the underwater level's top-left corner above the reef.

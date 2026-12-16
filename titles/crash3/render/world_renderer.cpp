@@ -4,6 +4,7 @@
 #include "crash3/render/world_underwater.h"
 #include "native_dispatch.h"
 #include "render/world_default.h"
+#include "render/world_margins.h"
 #include "render/world_modes.h"
 #include "render/world_renderer.h"
 
@@ -35,7 +36,8 @@ inline constexpr std::array<Mode, 5> kModes{{
      projectSwayTriangle,
      projectSwayQuad,
      drawSwayTriangle,
-     drawSwayQuad},
+     drawSwayQuad,
+     Moves::Swayed},
     {0x80043004u,
      0x800428D0u,
      0x800429E4u,
@@ -44,7 +46,8 @@ inline constexpr std::array<Mode, 5> kModes{{
      world::projectUnderwaterTriangle,
      world::projectUnderwaterQuad,
      world::drawUnderwaterTriangle,
-     world::drawUnderwaterQuad},
+     world::drawUnderwaterQuad,
+     Moves::Swayed},
     {0x80041E58u,
      0x80041648u,
      0x800418CCu,
@@ -143,6 +146,7 @@ inline constexpr Title kTitle{
     .setupReturn = 0x80040FD8u,
     .depthShiftTable = 0x8005D350u,
     .frameOt = 0x20u,
+    .currentZone = 0x80065D5Cu,
     .sceneModes = 0x14u,
     .sceneLinkTail = 0x28u,
     .sceneLevelShift = 0x30u,
@@ -169,10 +173,15 @@ void draw(Core *core) {
   drawWorlds(*core, kTitle);
 }
 
+void resetOt(Core *core) {
+  resetOrderingTable(*core, kTitle);
+}
+
 } // namespace
 
 void WorldRenderer::registerOverrides(Core &core) {
   installNativeOverride(core, kTitle.drawWorlds, kTitle.owner, draw, NativeReturn::Void);
+  installNativeOverride(core, kTitle.resetOt, kTitle.owner, resetOt, NativeReturn::Void);
 }
 
 } // namespace crash3

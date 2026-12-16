@@ -148,6 +148,7 @@ add_library(
   "${CMAKE_CURRENT_SOURCE_DIR}/game/runtime/session.cpp"
   "${CMAKE_CURRENT_SOURCE_DIR}/game/render/morph_reader.cpp"
   "${CMAKE_CURRENT_SOURCE_DIR}/game/render/world_default.cpp"
+  "${CMAKE_CURRENT_SOURCE_DIR}/game/render/world_margins.cpp"
   "${CMAKE_CURRENT_SOURCE_DIR}/game/render/world_modes.cpp"
   "${CMAKE_CURRENT_SOURCE_DIR}/game/render/world_pass.cpp"
   "${CMAKE_CURRENT_SOURCE_DIR}/game/render/world_renderer.cpp"
