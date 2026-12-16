@@ -10,6 +10,7 @@
 
 #include <memory>
 #include <optional>
+#include <string>
 
 class Core;
 class Game;
@@ -25,6 +26,15 @@ public:
 
   FrameCut frameCut;
   FrameState frameState;
+
+  // The title's front end at a frame start, before the guest turn: its Start skips, title menu and autosave.
+  virtual void frontEndFrame(Core &core) {
+    (void)core;
+  }
+  // The debug autosave through the title's own save routine; the reply answers the client.
+  virtual std::string armAutosave() {
+    return "this title has no autosave yet";
+  }
 
   // The shared draw replay; aborts for a title without its facts.
   [[nodiscard]] DrawReplay &drawReplay();

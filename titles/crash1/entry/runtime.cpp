@@ -5,6 +5,8 @@
 #include "crash1/frame/frame_driver.h"
 #include "crash1/render/object_cull.h"
 #include "crash1/render/world_margins.h"
+#include "crash1/save/game_save.h"
+#include "crash1/title/menu_continue.h"
 #include "game.h"
 
 namespace crash1 {
@@ -17,6 +19,8 @@ void Runtime::registerOverrides(Game &game) {
   ObjectCull::registerOverride(game.core);
   WorldMargins::registerOverride(game.core);
   DrawReplay::registerOverrides(game.core);
+  GameSave::registerOverrides(game);
+  MenuContinue::registerOverrides(game);
 }
 
 std::unique_ptr<psx::game::TitleSessionState> Runtime::createSession(Game &game) {

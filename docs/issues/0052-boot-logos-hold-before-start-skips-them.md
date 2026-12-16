@@ -23,5 +23,16 @@ pressed every 32 pad frames (`PSXPORT_FORCE_BUTTONS=FFF7`), shots every 50-100 p
 
 The retail games skip, so the screens are not unskippable. What remains is each screen's minimum hold before its
 GOOL object takes the press. Shortening it means reading those GOOL objects (each title's logo objects and the
-event or state they move to on the press) and sending that event at the first press, one screen at a time. Parked
-2026-12-16: a few seconds a boot against GOOL reading in three titles.
+event or state they move to on the press) and sending that event at the first press, one screen at a time.
+
+## Crash 1 (2026-12-16)
+
+Read in crash-bandicoot-decomp `src/gool/GamOC.gool`: the logos are GamOC subtypes 19, 17 and 14 (states 12, 11
+and 13). Each trans block stores the next screen into GOOL global 18 (`g_island_cam_state`) on Start once 60 frames
+(data[178]) have passed, or by itself after 150; Title_Update then fades to it. `crash1::LogoSkip` stores that same
+screen on the frame after the press the guest saw (`g_pad_driver_state` slot 0's pressed word, Start 0x0800),
+whatever the hold. Hidden, Start pulsed every 32 frames: Sony presents, Universal and Naughty Dog each leave on the
+first pulse, the menu shows by host frame 120.
+
+Crash 2 and 3 remain: their logo objects are GOOL with no disassembly in their decomps yet.
+

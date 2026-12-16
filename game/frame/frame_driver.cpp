@@ -9,6 +9,7 @@
 #include "guest_call.h"
 #include "logic_frame.h"
 #include "native_dispatch.h"
+#include "runtime/session.h"
 
 #include <cstdlib>
 #include <limits>
@@ -162,8 +163,9 @@ void FrameDriver::loaderServiceSuper(Core *core) {
 }
 
 void FrameDriver::deliverField(Core &core) {
-  if (!rootCounterConfigured_ || !rootCounterRunning_) {
-    lucent::error("crash-frame", "a display field was delivered before CNT2 was configured and started");
+  // The memory card screens stop CNT2 (StopRCnt) and keep drawing on VSync; only a field before its setup is wrong.
+  if (!rootCounterConfigured_) {
+    lucent::error("crash-frame", "a display field was delivered before CNT2 was configured");
     std::abort();
   }
   if (!game_.timing.advanceDisplayFields({1, 1}, psx::frame::fieldRateMilliHz(game_.timing.displayFieldRate()))) {
@@ -328,6 +330,9 @@ void FrameDriver::stepFrame(Core &core, std::uint32_t frame) {
   psx::frame::LogicFrame::begin(game_, completedFrames_);
   publishInput(core);
   warp_.apply(core, program_);
+  if (!resumePc_ && enteredCoreLoop_) {
+    session(core).frontEndFrame(core);
+  }
   loadRemoval_.frameBegin(core, program_, resumePc_.has_value(), !enteredCoreLoop_);
   game_.perf.markPre();
   deliveredFields_ = 0;

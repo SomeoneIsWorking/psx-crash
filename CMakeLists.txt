@@ -160,6 +160,7 @@ add_library(
   "${CMAKE_CURRENT_SOURCE_DIR}/game/replay/pose_blend.cpp"
   "${CMAKE_CURRENT_SOURCE_DIR}/game/replay/replay_tracks.cpp"
   "${CMAKE_CURRENT_SOURCE_DIR}/game/replay/view_entry.cpp"
+  "${CMAKE_CURRENT_SOURCE_DIR}/game/gool/word_patch.cpp"
 )
 crash_include_roots(crash_game)
 target_compile_features(crash_game PUBLIC cxx_std_20)
@@ -192,6 +193,10 @@ add_crash_title(
   "${CMAKE_CURRENT_SOURCE_DIR}/titles/crash1/render/draw_context.cpp"
   "${CMAKE_CURRENT_SOURCE_DIR}/titles/crash1/render/object_cull.cpp"
   "${CMAKE_CURRENT_SOURCE_DIR}/titles/crash1/render/world_margins.cpp"
+  "${CMAKE_CURRENT_SOURCE_DIR}/titles/crash1/save/game_save.cpp"
+  "${CMAKE_CURRENT_SOURCE_DIR}/titles/crash1/title/logo_skip.cpp"
+  "${CMAKE_CURRENT_SOURCE_DIR}/titles/crash1/title/menu_continue.cpp"
+  "${CMAKE_CURRENT_SOURCE_DIR}/titles/crash1/title/title_screen.cpp"
 )
 file(READ "${CMAKE_CURRENT_SOURCE_DIR}/titles/crash1/executable.json" crash1_manifest_json)
 string(JSON crash1_bios_pad_word GET "${crash1_manifest_json}" runtime native_frame bios_pad_read address)

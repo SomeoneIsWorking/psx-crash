@@ -4,6 +4,7 @@
 #include "frame/frame_driver.h"
 #include "frame/scene_warp.h"
 #include "game.h"
+#include "runtime/session.h"
 
 #include <lucent/log.h>
 
@@ -54,6 +55,13 @@ DebugMenu::DebugMenu() {
           [](const psx::game::DebugCall &call) {
             call.reply = call.core.game->frameDriverAs<FrameDriver>().armSpawn(call.core, call.values.u32(0));
           },
+      .refusal = loopNotRunning,
+  });
+  verb({
+      .name = "autosave",
+      .summary = "autosave now through the title's own save routine",
+      .params = {},
+      .run = [](const psx::game::DebugCall &call) { call.reply = session(call.core).armAutosave(); },
       .refusal = loopNotRunning,
   });
 }
