@@ -34,5 +34,16 @@ screen on the frame after the press the guest saw (`g_pad_driver_state` slot 0's
 whatever the hold. Hidden, Start pulsed every 32 frames: Sony presents, Universal and Naughty Dog each leave on the
 first pulse, the menu shows by host frame 120.
 
-Crash 2 and 3 remain: their logo objects are GOOL with no disassembly in their decomps yet.
+## Crash 2 (2026-12-16)
+
+Read from the title scene's NSF (`S3/S000003C.NSF`, TitOC, through crash-bandicoot-decomp's `gool_lisp.py` with
+Crash 2's opcodes 47 to 70 mapped onto Crash 1's): TitOC's root (state 0) spawns the Universal logo (subtype 2,
+state 7), the Naughty Dog logo (subtype 6, state 8), the flyby (subtype 15, state 9) and the title (subtype 19,
+state 15), waiting for each one's event 3584. Each of the first three trans blocks takes Start (pad 0x083840) only
+after its hold (data[44] 90, data[28] 60, data[83] 81 frames), then fades its sound and sends 3584; the title's hold
+is 3 frames. `crash2::LogoSkip` changes the three hold compares to compare against 0 in the resident TitOC (old
+words checked) when a TitOC object is spawned, so Start takes each screen's own exit from its first frame. Hidden,
+Start tapped every 16 frames: the menu shows by host frame 109 (was about 300).
+
+Crash 3 remains.
 

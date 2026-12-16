@@ -43,7 +43,29 @@ LOAD GAME row still opens the load screen (14).
 Found on the way: the card screens stop CNT2 and kept drawing, which aborted the frame driver ("a display field was
 delivered before CNT2 was configured and started"); a field now needs CNT2 configured only.
 
-Crash 2 and 3 remain. Crash 2's save (crash2-decomp `src/game/800345C8.c`): one card file with four 0x2A4-byte slot
-records at `g_SaveState` + 0x6F4 (allocated only in the memory card mode), each holding the 0x200-byte progress block
-`D_80069718` at +0x60 and the name at +0xC; GOOL reaches it through `Save_RunCommand` (13 store, 14 load).
+## Crash 2 (2026-12-16)
 
+The save is one 0x2A4-byte slot record (crash2-decomp `src/game/800345C8.c`; four in `g_SaveState` + 0x6F4, which
+exists only while the warp room's card screen is up). The card screen is CardC (scene 2's NSF): its loc_023D stores 29
+GOOL globals into record words (three of them `>> 8`), `Save_StoreSlot` copies the progress table `D_80069718` to
+0x60 and `Save_SetSlotName` the name to 0xC; its loc_02D9 loads one: `Sys_ResetGameInfo`, the same globals back,
+four globals cleared, then `Save_LoadSlot` (table, name, `D_8006CBCC`).
+
+`crash2::GameSave` builds that record from the globals on the first frame after `Nsf_OpenLevel` opens the warp room
+(level 2) from a level (not from the title, where LOAD GAME and CONTINUE arrive with nothing played), and keeps it as
+the newest host copy with the icon (`CardAutosave`, host files only, the card untouched). The `autosave` debug verb
+builds it at once.
+
+The title menu is TitOC state 30 (subtype 1): DispC subtype 19 rows NEW GAME (row 0) and LOAD GAME (256), Start
+spawning GamOC subtype 1 with 512 (scene 0x1C), 768 (the warp room with its card screen) or, after the idle timeout,
+0 (a demo). With a copy held `crash2::MenuContinue` changes 14 words of the resident TitOC as the menu is spawned
+(three rows, Start spawns GamOC with the row plus 256, the timeout stores -256 so the demo still asks for 0, NEW GAME
+and LOAD GAME one row down) and spawns a third row, CONTINUE, from GamOC's game-over text (its font word set to the
+menu text's and its mark blanked, put back at the request) with the cursor on it. CONTINUE asks for 256, GamOC's own
+request for the warp room without the card screen; the newest copy goes in with the card screen's load steps as
+`Nsf_OpenLevel` opens the warp room. Hidden proof (`scratch/autosave/`): with a copy named CONTINUED and a marked
+progress word the menu opens on CONTINUE, NEW GAME, LOAD GAME; Start opens the warp room with that name, word and
+`D_8006CBCC`; NEW GAME opens scene 0x1C, LOAD GAME the card's load screen, the idle timeout a demo (0x1E); a warp
+from level 3 to the warp room keeps a copy and the `autosave` verb a second (`card.autosave.1.sav`).
+
+Crash 3 remains.
