@@ -6,6 +6,7 @@
 #include "crt0_boot.h"
 #include "frame/camera_cuts.h"
 #include "frame/frame_program.h"
+#include "front_end/front_end_facts.h"
 #include "guest_address_range.h"
 #include "replay/pose_blend.h"
 #include "replay/replay_facts.h"
@@ -47,6 +48,8 @@ struct TitleFacts {
   std::optional<PoseFacts> poses;
   // The camera cuts the title declares (CameraCuts).
   std::optional<CameraCutFacts> cameraCuts;
+  // The title scene's Start skips, CONTINUE and the hub autosave (Crash 2 and 3); empty for a title with its own.
+  std::optional<FrontEndFacts> frontEnd;
 };
 
 // Compile-time check each title's facts file asserts: ranges are non-empty, the VSync seams sit inside GpuUpdate and a

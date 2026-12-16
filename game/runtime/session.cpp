@@ -15,6 +15,27 @@ Session::Session(const TitleFacts &facts, Game &game)
   if (facts.cameraCuts) {
     cameraCuts_.emplace(*facts.cameraCuts);
   }
+  if (facts.frontEnd) {
+    frontEnd_ = std::make_unique<FrontEnd>(*facts.frontEnd);
+  }
+}
+
+void Session::frontEndFrame(Core &core) {
+  if (frontEnd_) {
+    frontEnd_->gameSave.frameStart(core);
+  }
+}
+
+std::string Session::armAutosave() {
+  return frontEnd_ ? frontEnd_->gameSave.armAutosave() : "this title has no autosave yet";
+}
+
+FrontEnd &Session::frontEnd() {
+  if (!frontEnd_) {
+    lucent::error("crash-runtime", "a title scene override ran for a title without its front end facts");
+    std::abort();
+  }
+  return *frontEnd_;
 }
 
 CameraCuts &Session::cameraCuts() {

@@ -3,6 +3,7 @@
 #include "frame/camera_cuts.h"
 #include "frame/frame_cut.h"
 #include "frame/frame_state.h"
+#include "front_end/front_end.h"
 #include "game_runtime.h"
 #include "replay/draw_replay.h"
 #include "replay/object_walk.h"
@@ -28,13 +29,12 @@ public:
   FrameState frameState;
 
   // The title's front end at a frame start, before the guest turn: its Start skips, title menu and autosave.
-  virtual void frontEndFrame(Core &core) {
-    (void)core;
-  }
+  virtual void frontEndFrame(Core &core);
   // The debug autosave through the title's own save routine; the reply answers the client.
-  virtual std::string armAutosave() {
-    return "this title has no autosave yet";
-  }
+  virtual std::string armAutosave();
+
+  // The title scene and save owners; aborts for a title without FrontEndFacts.
+  [[nodiscard]] FrontEnd &frontEnd();
 
   // The shared draw replay; aborts for a title without its facts.
   [[nodiscard]] DrawReplay &drawReplay();
@@ -54,6 +54,7 @@ private:
   std::unique_ptr<DrawReplay> drawReplay_;
   std::unique_ptr<PoseBlend> poses_;
   std::optional<CameraCuts> cameraCuts_;
+  std::unique_ptr<FrontEnd> frontEnd_;
 };
 
 // The session of the Game `core` belongs to; aborts when it has none.

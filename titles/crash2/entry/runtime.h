@@ -2,18 +2,14 @@
 
 #include "runtime/runtime.h"
 
-#include <memory>
-
 namespace crash2 {
 
-// Crash 2: the shared Crash runtime over its facts, its draw replay and poses included, plus its title front end
-// and save.
+// Crash 2: the shared Crash runtime over its facts, its draw replay, poses and title front end included.
 class Runtime final : public crash::Runtime {
 public:
   Runtime();
 
   void registerOverrides(Game &game) override;
-  std::unique_ptr<psx::game::TitleSessionState> createSession(Game &game) override;
   bool interpolates() const override {
     return true;
   }

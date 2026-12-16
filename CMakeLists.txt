@@ -161,6 +161,10 @@ add_library(
   "${CMAKE_CURRENT_SOURCE_DIR}/game/replay/replay_tracks.cpp"
   "${CMAKE_CURRENT_SOURCE_DIR}/game/replay/view_entry.cpp"
   "${CMAKE_CURRENT_SOURCE_DIR}/game/gool/word_patch.cpp"
+  "${CMAKE_CURRENT_SOURCE_DIR}/game/front_end/game_save.cpp"
+  "${CMAKE_CURRENT_SOURCE_DIR}/game/front_end/logo_skip.cpp"
+  "${CMAKE_CURRENT_SOURCE_DIR}/game/front_end/menu_continue.cpp"
+  "${CMAKE_CURRENT_SOURCE_DIR}/game/front_end/title_objects.cpp"
 )
 crash_include_roots(crash_game)
 target_compile_features(crash_game PUBLIC cxx_std_20)
@@ -203,14 +207,9 @@ string(JSON crash1_bios_pad_word GET "${crash1_manifest_json}" runtime native_fr
 target_compile_definitions(crash1_runtime PRIVATE "CRASH1_BIOS_PAD_READ_WORD_ADDRESS=${crash1_bios_pad_word}u")
 add_crash_title(
   crash2
-  "${CMAKE_CURRENT_SOURCE_DIR}/titles/crash2/entry/session.cpp"
   "${CMAKE_CURRENT_SOURCE_DIR}/titles/crash2/render/world_light.cpp"
   "${CMAKE_CURRENT_SOURCE_DIR}/titles/crash2/render/world_modes.cpp"
   "${CMAKE_CURRENT_SOURCE_DIR}/titles/crash2/render/world_renderer.cpp"
-  "${CMAKE_CURRENT_SOURCE_DIR}/titles/crash2/save/game_save.cpp"
-  "${CMAKE_CURRENT_SOURCE_DIR}/titles/crash2/title/logo_skip.cpp"
-  "${CMAKE_CURRENT_SOURCE_DIR}/titles/crash2/title/menu_continue.cpp"
-  "${CMAKE_CURRENT_SOURCE_DIR}/titles/crash2/title/title_objects.cpp"
 )
 add_crash_title(
   crash3

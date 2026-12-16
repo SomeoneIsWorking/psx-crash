@@ -7,6 +7,8 @@
 #include "core.h"
 #include "frame/frame_driver.h"
 #include "frame_pacer.h"
+#include "front_end/game_save.h"
+#include "front_end/title_objects.h"
 #include "game.h"
 #include "guest_code_module.h"
 #include "native_dispatch.h"
@@ -61,6 +63,10 @@ void Runtime::registerOverrides(Game &game) {
   }
   if (facts_.cameraCuts) {
     CameraCuts::registerOverrides(game.core, *facts_.cameraCuts);
+  }
+  if (facts_.frontEnd) {
+    GameSave::registerOverrides(game, *facts_.frontEnd);
+    TitleObjects::registerOverrides(game, *facts_.frontEnd);
   }
 }
 

@@ -1,7 +1,7 @@
 ---
 id: 52
 title: "Boot logos hold for seconds before Start skips them"
-status: open
+status: resolved
 symptom: From boot with Start pressed, the menu still takes about 9 s (Crash 1), 10 s (Crash 2) and 20 s (Crash 3) of logos and flybys
 state_items: S018
 tags: crash1,crash2,crash3,start-skip
@@ -41,9 +41,20 @@ Crash 2's opcodes 47 to 70 mapped onto Crash 1's): TitOC's root (state 0) spawns
 state 7), the Naughty Dog logo (subtype 6, state 8), the flyby (subtype 15, state 9) and the title (subtype 19,
 state 15), waiting for each one's event 3584. Each of the first three trans blocks takes Start (pad 0x083840) only
 after its hold (data[44] 90, data[28] 60, data[83] 81 frames), then fades its sound and sends 3584; the title's hold
-is 3 frames. `crash2::LogoSkip` changes the three hold compares to compare against 0 in the resident TitOC (old
+is 3 frames. `crash::LogoSkip` changes the three hold compares to compare against 0 in the resident TitOC (old
 words checked) when a TitOC object is spawned, so Start takes each screen's own exit from its first frame. Hidden,
 Start tapped every 16 frames: the menu shows by host frame 109 (was about 300).
 
-Crash 3 remains.
+## Crash 3 (2026-12-16)
+
+Read from scene 0x3C's TitOC with Crash 2's opcode table, which Crash 3's matches in order (crash3-decomp
+`docs/notes/front-end.md`): the root spawns the SCEA text (subtype 8, states 2 and 3), the Universal logo (2, state
+6), the Naughty Dog crate (3, state 10), the clock (5, state 12) and the title (6, state 35), whose Start opens the
+menu. Each of the last four trans blocks waits its hold (data[147] 120, data[147] 120, data[83] 165, data[101] 60)
+before it reads Start. The shared `crash::LogoSkip` (`game/front_end/`, Crash 2's owner moved there with each
+title's words in its facts) makes those four compares against 0. Hidden, Start tapped every 16 frames: Universal at
+host frame 70, the clock at 104, the menu at 138 (no menu by 661 before).
+
+The SCEA text is shown while the title's pages load and has no Start test, so it has no terminal transition to take
+and stays.
 

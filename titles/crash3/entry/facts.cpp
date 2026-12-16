@@ -1,5 +1,7 @@
 #include "crash3/entry/facts.h"
 
+#include <array>
+
 #ifndef CRASH_STATIC_CONSTRUCTORS_ENTRY
 #error "Crash 3 native facts must come from titles/crash3/executable.json"
 #endif
@@ -176,6 +178,93 @@ constexpr crash::CameraCutFacts kCameraCuts{
 
 // The GPU watchdog check differs from Crash 1 and 2's, so it runs as guest code. libpad PadInitDirect
 // reads the pad through the title's own SIO code, so no receive buffers are published.
+// The title scene (scene 0x3C) and the time twister's save (crash3-decomp docs/notes/front-end.md). TitOC's root
+// spawns the Universal logo (subtype 2, state 6), the Naughty Dog crate (3, state 10), the clock (5, state 12) and the
+// title (6, state 35); each trans takes Start once its hold has run. The SCEA text before them (subtype 8, states 2
+// and 3) is a load hold with no Start test. Code word index * 4, as gool_lisp.py reads TitOC.gool.
+constexpr std::array<crash::WordPatch, 4> kLogoHolds{{
+    {0x102u * 4, 0x0C093E1Fu, 0x0C800E1Fu}, // Universal, (lte data[147] ..) -> (lte 0 ..)
+    {0x181u * 4, 0x0C093E1Fu, 0x0C800E1Fu}, // Naughty Dog, data[147]
+    {0x1CDu * 4, 0x0C053E1Fu, 0x0C800E1Fu}, // clock, data[83]
+    {0x43Cu * 4, 0x0C065E1Fu, 0x0C800E1Fu}, // title, data[101]
+}};
+// The menu, TitOC state 56 (subtype 7): rows DispC 19 from loc_0642, Start's requests 512 NEW GAME (scene 0x28), 768
+// LOAD GAME (the time twister, its card screen opened), 0 the demo after the idle timeout (25600 in anim-counter); a
+// row at path-radius (512) for the cheat when global 189 holds its bit.
+constexpr std::array<crash::WordPatch, 15> kMenuCode{{
+    // State 56's Start: (push fp[3]) (bnez tos ..) (push2 null 512) (spawn 28 1 1 1) (bra ..) (equ 256 fp[3]) ->
+    // (equ -256 fp[3]) (beqz tos +1) (store-global 1536 4352) (add 256 fp[3]) (spawn 28 1 1 1) (bra loc_058F).
+    {0x580u * 4, 0x11B03E1Fu, 0x049FFB03u},
+    {0x581u * 4, 0x3317C003u, 0x3427C001u},
+    {0x582u * 4, 0x16BE0802u, 0x20806811u},
+    {0x583u * 4, 0x3F11C041u, 0x00801B03u},
+    {0x584u * 4, 0x3209400Au, 0x3F11C041u},
+    {0x585u * 4, 0x04801B03u, 0x32094009u},
+    {0x59Fu * 4, 0x11802E3Du, 0x11803E3Du}, // trans: (move 512 path-radius) -> 768, three rows
+    {0x5C1u * 4, 0x04801B03u, 0x09803B03u}, // Start's (equ 256 fp[3]) -> (lt fp[3] 768): every row
+    {0x5C6u * 4, 0x04802B03u, 0x04803B03u}, // the cheat row's (equ 512 fp[3]) -> 768
+    {0x63Fu * 4, 0x11864E29u, 0x119FFE29u}, // the idle timeout's (move 25600 anim-counter) -> -256
+    {0x643u * 4, 0x16E1F800u, 0x16E1F801u}, // loc_0642: NEW GAME's row 0 -> 256
+    {0x645u * 4, 0x16800800u, 0x168009F0u}, // its offset 0 -> -4096
+    {0x647u * 4, 0x11802E3Du, 0x11803E3Du}, // (move 512 path-radius) -> 768, the cheat row below
+    {0x64Bu * 4, 0x16E1F801u, 0x16E1F802u}, // LOAD GAME's row 256 -> 512
+    {0x64Du * 4, 0x168009F0u, 0x168009E0u}, // its offset -4096 -> -8192
+}};
+// GamOC's text animation at 0x1E8 (its load-anim 31232), ">" "CONTINUE?" "YES" "NO": its font word -> the menu text's
+// 0x12D (TitOC data[165]), and "UE?\0" -> "UE \0".
+constexpr std::uint32_t kContinueText = 0x1E8u;
+constexpr std::array<crash::WordPatch, 2> kMenuText{{
+    {kContinueText + 0x8u, 0x00000028u, 0x0000012Du},
+    {kContinueText + 0x14u, 0x003F4555u, 0x00204555u},
+}};
+// The time twister's CardC: its loc_0334 stores these globals into record words (data[252] -8 for the shifted ones),
+// loc_03EE loads them back (data[242] 8) and clears 56, 57, 48, 49 and 179 to 182; the card code's commands 13 and
+// 14 (0x80071C8C, 0x80072094, in the hub's code module) copy the progress table 0x8006C2D8 to 0x78 and the name to
+// 0xC, its slots 0x58C bytes apart in the save state from 0x6F4.
+constexpr std::array<crash::SavedGlobal, 35> kSavedGlobals{{
+    {8, 20, false},    {11, 24, true},    {12, 26, true},    {13, 25, true},    {14, 160, false},  {15, 189, false},
+    {16, 150, false},  {17, 27, false},   {18, 28, false},   {19, 141, false},  {20, 142, false},  {21, 46, false},
+    {22, 47, false},   {23, 175, false},  {24, 176, false},  {25, 177, false},  {26, 178, false},  {159, 63, false},
+    {160, 64, false},  {162, 70, false},  {163, 71, false},  {27, 33, false},   {28, 34, false},   {29, 35, false},
+    {165, 151, false}, {166, 152, false}, {167, 153, false}, {168, 154, false}, {169, 155, false}, {170, 156, false},
+    {171, 157, false}, {172, 32, false},  {173, 91, false},  {174, 92, false},  {10, 159, false},
+}};
+constexpr std::array<std::uint32_t, 8> kClearedGlobals{56, 57, 48, 49, 179, 180, 181, 182};
+
+constexpr crash::FrontEndFacts kFrontEnd{
+    .tag = "crash3",
+    .objSpawn = 0x8001A42Cu,
+    .lookupEid = 0x80014B04u,
+    .titOC = 0x6E93B94Du,
+    .gamOC = 0x5452D94Du,
+    .dispCType = 4u,
+    .menuRowSubtype = 19u,
+    .logoHolds = kLogoHolds,
+    .menuSubtype = 7u,
+    .requestSubtype = 1u,
+    .menuCode = kMenuCode,
+    .continueText = kContinueText,
+    .continueFrame = 256u,
+    .menuText = kMenuText,
+    .menuRowGlobal = 109u, // set, loc_0642 leaves LOAD GAME out
+    .openLevel = 0x80014BC8u,     // Nsf_OpenLevel
+    .resetGameInfo = 0x8002FCA0u, // Sys_ResetGameInfo
+    .hubLevel = 2u,
+    .titleScene = 0x3Cu,
+    .globals = 0x80068EF8u, // g_GoolGlobals
+    .progress = 0x8006C2D8u,
+    .progressBytes = 0x200u,
+    .recordProgress = 0x78u,
+    .name = 0x8005C014u,
+    .nameBytes = 0x14u,
+    .recordName = 0xCu,
+    .namePointerGlobal = 23u,
+    .recordBytes = 0x58Cu,
+    .copyName = "BASCUS-94244",
+    .savedGlobals = kSavedGlobals,
+    .clearedGlobals = kClearedGlobals,
+};
+
 constexpr crash::TitleFacts kFacts{
     .crt0 = kCrt0,
     .staticConstructors = CRASH_STATIC_CONSTRUCTORS_ENTRY,
@@ -196,6 +285,7 @@ constexpr crash::TitleFacts kFacts{
     .replay = kReplay,
     .poses = kPoses,
     .cameraCuts = kCameraCuts,
+    .frontEnd = kFrontEnd,
 };
 
 static_assert(crash::isCoherent(kFacts));
