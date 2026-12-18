@@ -1,0 +1,77 @@
+{
+  "$schema": "https://recomplauncher.com/schema/recomplauncher.json",
+  "format": 1,
+  "name": "Crash Bandicoot Revamped Collection",
+  "repo": "SomeoneIsWorking/psx-crash",
+  "inputs": [
+    {
+      "id": "crash1",
+      "label": "Your Crash Bandicoot disc (.chd)",
+      "help": "A .chd image of the original PlayStation disc of Crash Bandicoot.",
+      "formats": [
+        {
+          "type": "file",
+          "extensions": [
+            "chd"
+          ]
+        }
+      ],
+      "optional": true
+    },
+    {
+      "id": "crash2",
+      "label": "Your Crash Bandicoot 2: Cortex Strikes Back disc (.chd)",
+      "help": "A .chd image of the original PlayStation disc of Crash Bandicoot 2: Cortex Strikes Back.",
+      "formats": [
+        {
+          "type": "file",
+          "extensions": [
+            "chd"
+          ]
+        }
+      ],
+      "optional": true
+    },
+    {
+      "id": "crash3",
+      "label": "Your Crash Bandicoot: Warped disc (.chd)",
+      "help": "A .chd image of the original PlayStation disc of Crash Bandicoot: Warped.",
+      "formats": [
+        {
+          "type": "file",
+          "extensions": [
+            "chd"
+          ]
+        }
+      ],
+      "optional": true
+    }
+  ],
+  "start": {
+    "program": [
+      "Crash_Bandicoot_Revamped_Collection.exe",
+      "Crash_Bandicoot_Revamped_Collection.app",
+      "AppRun"
+    ],
+    "env": {
+      "APPDIR": "{install}",
+      "PSXPORT_CRASH1_DISC": "{input:crash1}",
+      "PSXPORT_CRASH2_DISC": "{input:crash2}",
+      "PSXPORT_CRASH3_DISC": "{input:crash3}",
+      "PSXPORT_USER_DATA": "{data}"
+    }
+  },
+  "saves": [
+    "{data}/crash1/card.mcr",
+    "{data}/crash1/*.sav",
+    "{data}/crash2/card.mcr",
+    "{data}/crash2/*.sav",
+    "{data}/crash3/card.mcr",
+    "{data}/crash3/*.sav",
+    "{data}/crash_port/settings.ini",
+    "{data}/Crash_Bandicoot_Revamped_Collection/settings.ini"
+  ],
+  "exit_codes": {
+    "0": "ok"
+  }
+}
