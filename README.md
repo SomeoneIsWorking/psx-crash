@@ -70,7 +70,7 @@ In v0.2.1, the current release:
 - In widescreen, scenery at the left and right edges can be missing, end in jagged edges or flicker. Setting the
   picture to 4:3 avoids it.
 - Crash Bandicoot can drop frames, and some of its animations still move at 30 fps.
-- The macOS version has not been tried on a real Mac by us.
+- The macOS version has not been tried on a real Mac.
 
 Press B in the game to save a report of what went wrong, or [open an
 issue](https://github.com/SomeoneIsWorking/psx-crash/issues).
