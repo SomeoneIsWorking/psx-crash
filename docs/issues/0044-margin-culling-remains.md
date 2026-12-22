@@ -1,12 +1,12 @@
 ---
 id: 44
 title: Margin culling remains
-status: resolved
+status: open
 symptom: "User report: the culling was not fixed (Crash Bandicoot, 16:9)"
 state_items: S006
 tags: crash1,widescreen,culling,user-report
 created: 2026-11-21
-updated: 2026-12-15
+updated: 2026-12-22
 ---
 
 # 0044 — Margin culling remains
@@ -56,7 +56,7 @@ frames. The 16:9 picture's centre 512 columns against a 4:3 run of the same fram
 speckle over textured surfaces; the drawer as it was differs by 0.07-0.13% at the same frames, so that speckle is not
 the margins' order.
 
-Status: resolved by `fix(render): Crash 1 margin polygons take the sort list's slots`.
+The order was fixed by `fix(render): Crash 1 margin polygons take the sort list's slots`.
 
 Seen at 16:9 on 2026-12-22 (87f03f1, psxport ed4c3df2):
 - Crash 3, N. Gin (`warp scene 0x05`): the moon and the sky end in ragged black edges inside both margins.
