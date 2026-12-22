@@ -49,8 +49,8 @@
   ],
   "start": {
     "program": [
-      "Crash_Bandicoot_Revamped_Collection.exe",
-      "Crash_Bandicoot_Revamped_Collection.app",
+      "Crash_Bandicoot_Revamped_Collection.exe", "Crash_Bandicoot_Classic_Collection.exe",
+      "Crash_Bandicoot_Revamped_Collection.app", "Crash_Bandicoot_Classic_Collection.app",
       "AppRun"
     ],
     "env": {

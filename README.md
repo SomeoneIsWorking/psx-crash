@@ -1,85 +1,89 @@
-# Crash
+# Crash Bandicoot Revamped Collection
 
-Native PC ports of the North American Crash Bandicoot trilogy, built on
-[psxport](https://github.com/SomeoneIsWorking/psxport). Each product combines title-owned native
-subsystems with psxport's per-`Core` interpreter for the retail code that remains guest owned.
+Play *Crash Bandicoot*, *Crash Bandicoot 2: Cortex Strikes Back* and *Crash Bandicoot: Warped* on your PC, from your
+own PlayStation discs. One program holds all three and asks which one to play.
+
+![Crash runs a jungle path beside a warthog](docs/media/crash1-jungle.png)
+
+## What the port adds
+
+- **Widescreen.** The view is wider and shows more of the level. Nothing is stretched.
+- **60 fps.** The originals run at 30; the frames in between are drawn from the game's own movement.
+- **Sharper picture.** 3D is drawn at up to 8 times the original resolution.
+- **No waiting for the disc.** The game's own loading waits are cut short.
+
+## What you need
+
+A disc image of each game you want to play; one is enough to start. No game files come with the download.
+
+| Game | Version | Disc |
+|---|---|---|
+| Crash Bandicoot | USA | `SCUS_949.00` |
+| Crash Bandicoot 2: Cortex Strikes Back | USA | `SCUS_941.54` |
+| Crash Bandicoot: Warped | USA | `SCUS_942.44` |
+
+Other regions and revisions are refused. The current release reads `.chd` images only. The next one also reads
+`.bin`/`.cue`.
+
+## Play
+
+1. Download the file for your system from the [latest release](https://github.com/SomeoneIsWorking/psx-crash/releases/latest):
+
+   | System | File |
+   |---|---|
+   | Windows 10 or 11, 64-bit | `-windows-x86_64.zip`: unpack it and open the `.exe` |
+   | Linux, 64-bit, Steam Deck included | `.AppImage`: make it executable and open it |
+   | macOS 13.3 or later | `-macos-x86_64.zip`: unpack it and open the app; macOS asks you to allow it the first time |
+
+   The files of this release still carry the older name, Classic Collection.
+
+2. The first screen asks for your disc image. Choose it once; the program remembers it.
+
+   It needs a graphics card with Vulkan support.
+
+Play with a controller or the keyboard. Esc opens the port's own menu, with the picture settings and the options
+above; F11 switches full screen.
+
+| PlayStation button | Key |
+|---|---|
+| D-pad | Arrow keys or W A S D |
+| Cross, Circle, Square, Triangle | K, L, J, I |
+| L1, R1, L2, R2 | Q, E, 1, 3 |
+| Start, Select | Enter, Right Shift or Tab |
 
 ## Screenshots
 
-Captured from the port at 4:3 with the internal resolution raised. Widescreen still leaves the
-margins partly drawn (issue 0030) and 60 fps does not interpolate yet (issue 0032), so neither is
-shown.
+Pictures at 4:3 with the resolution raised.
 
-| Crash Bandicoot | Crash Bandicoot 2 | Crash Bandicoot 3 |
+| Crash Bandicoot | Crash Bandicoot 2 | Crash Bandicoot: Warped |
 |---|---|---|
-| ![Crash runs a jungle path beside a warthog](docs/media/crash1-jungle.png) | ![Crash faces Tiny on the boss arena's platforms](docs/media/crash2-tiny.png) | ![Coco on the Great Wall at night](docs/media/crash3-great-wall.png) |
-| ![Crash at a rope bridge by a Danger sign](docs/media/crash1-bridge.png) | ![Crash meets the Komodo Bros. in their arena](docs/media/crash2-komodo-bros.png) | ![Crash on his motorbike at a night race start](docs/media/crash3-motorbike.png) |
-| ![Crash fights Papu Papu in his hut](docs/media/crash1-papu-papu.png) | ![Crash rides the jet board down a jungle river (attract demo)](docs/media/crash2-river.png) | ![The N. Gin mech battle on the moon](docs/media/crash3-n-gin.png) |
-| | ![Crash in a warp room](docs/media/crash2-warp-room.png) | |
+| ![Crash at a rope bridge by a Danger sign](docs/media/crash1-bridge.png) | ![Crash faces Tiny on the boss arena's platforms](docs/media/crash2-tiny.png) | ![Coco on the Great Wall at night](docs/media/crash3-great-wall.png) |
+| ![Crash fights Papu Papu in his hut](docs/media/crash1-papu-papu.png) | ![Crash rides the jet board down a jungle river](docs/media/crash2-river.png) | ![Crash on his motorbike at a night race start](docs/media/crash3-motorbike.png) |
+| | ![Crash in a warp room](docs/media/crash2-warp-room.png) | ![The N. Gin mech battle on the moon](docs/media/crash3-n-gin.png) |
 
-The repository is one engine lineage with title-specific integration under `titles/crash1/`,
-`titles/crash2/`, and `titles/crash3/`. Crash Bandicoot is the active title; Crash 2 and Crash 3 do
-not begin execution migration until Crash 1 passes representative gameplay.
+## Known problems
 
-## Current evidence
+In v0.2.1, the current release:
 
-- Crash 1 (`SCUS_949.00`), Crash 2 (`SCUS_941.54`), and Crash 3 (`SCUS_942.44`) have verified USA
-  executable and disc-selection facts. Crash 3 explicitly rejects its disc's unrelated
-  `DRAGON/SPYRO.EXE` as the boot target.
-- Independent CPU evidence reaches the recorded resident boundaries in all three titles; the exact
-  addresses, hashes, syscall state, and VSync bodies live in `titles/<title>/executable.json`, and
-  each title's decomp (`external/crash-bandicoot-decomp`, `external/crash2-decomp`, `external/crash3-decomp`) records what has and has not been reverse-engineered.
-- The Crash 1 product runs the real disc: it boots, submits its own GP0 traffic, presents frames, and
-  takes input, reaching a real level ("N. Sanity Beach") through Start and the menu. Live traces
-  ground `GfxUpdateMatrices` at `0x80017A14` and `GoolObjectTransform` at `0x8001DE78` as pre-GTE
-  ownership candidates.
-- Host input reaches Crash's BIOS auto-pad word at `0x80057054`, published by
-  `titles/crash1/input/bios_pad_input.*` before retail `PadUpdate`.
-- Crash 2 and Crash 3 boot on the same shared runtime and reach levels through the `warp` debug command.
+- **None of the three games has been played through to the end in this port.** Levels in all three load and play.
+- **Saving to the memory card can close the game** in Crash Bandicoot, and probably in Crash Bandicoot 2.
+- In widescreen, scenery at the left and right edges can be missing, end in jagged edges or flicker. Setting the
+  picture to 4:3 avoids it.
+- Crash Bandicoot can drop frames, and some of its animations still move at 30 fps.
+- The macOS version has not been tried on a real Mac by us.
 
-Reaching a rendered level is not representative gameplay, and none of this proves a native renderer
-or interpolation. At 16:9 the Record canvas widens, but the guest's own culls do not yet (issue 0030).
+Press B in the game to save a report of what went wrong, or [open an
+issue](https://github.com/SomeoneIsWorking/psx-crash/issues).
 
-## Product and migration contract
+## For developers
 
-The target `run.sh` path provisions the user's disc, validates its exact title identity, builds the
-native/interpreter product, and launches it without offline guest-code emission. The product is
-psxport's multi-title host (`psx::host::ProductHost` over `crash::Catalog`, through the framework
-main): zero arguments open the in-window title picker over Crash 1, 2 and 3; one executable argument
-runs that title directly. psxport's interpreter
-(`GuestExecutor`) runs every guest instruction that isn't native. There is no recompiler, fallback
-tier or engine selector; an independent reference emulator remains a separately built diagnostic
-oracle.
+The port is C++ on [psxport](https://github.com/SomeoneIsWorking/psxport). [docs/development.md](docs/development.md)
+says how to build it, how it works and where everything is.
 
-The launcher now targets the native/interpreter composition. The former translator, generated corpus,
-static dispatcher, seed inputs, and generated-symbol tests were removed before integration. Follow
-`docs/migration.md`: finish the shared executor boundary, reproduce the current menu/PadRead
-frontier, then prove representative interactive gameplay.
+## Legal
 
-The game media, extracted executable, traces, and runtime cache remain untracked. Player media
-resolution remains explicit argument, title/generic environment or `.env`, then one unambiguous
-repository-root CHD. Incorrect or conflicting inputs refuse without replacing a valid selection.
+The code's licence is in [LICENSE](LICENSE).
 
-## Native enhancements
-
-Native rendering consumes game-owned camera, transform, material, primitive, and ordering state
-before GTE/OT/GP0 submission. Widescreen widens the owned projection and viewport without stretching
-the final image. Interpolation retains authoritative previous/current simulation transforms and
-decorates presentation only. These enhancements remain off during faithful oracle comparison.
-
-See `docs/project-state.md` for factual coverage, `docs/project-goals.md` for completion conditions,
-`docs/codemap.md` for ownership, and each title's decomp `docs/re-frontier.md` for the ordered RE dependencies.
-
-## Building
-
-Maintainers select Clang and build explicitly; `run.sh` remains the player launcher:
-
-```sh
-CC=clang CXX=clang++ uv run --frozen python external/psxport/tools/port/consumer_build.py --build build/agent --target crash_port
-```
-
-Hosted CI exercises the real asset-free native/interpreter boundary on Linux x86-64. Windows x86-64,
-Apple Silicon macOS, and Android arm64-v8a remain explicit missing host qualifications rather than
-platform-named policy checks; see the host qualification details in `docs/project-state.md`.
+This is a fan project, not affiliated with or endorsed by the owners of the games, who hold all rights to them.
 
 Built with AI assistance (Claude and other LLMs).
