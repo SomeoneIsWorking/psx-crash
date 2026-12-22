@@ -185,7 +185,7 @@ void Margins::collect(std::uint32_t world, std::uint32_t slotBase) {
     std::int32_t top = INT32_MAX;
     std::int32_t bottom = INT32_MIN;
     for (std::uint32_t corner = 0; corner < 3u; ++corner) {
-      const std::uint32_t xy = gte.projected(psx::gte::kSxy0 + corner).word();
+      const std::uint32_t xy = gte.projected(corner).word();
       left = std::min<std::int32_t>(left, low(xy));
       right = std::max<std::int32_t>(right, low(xy));
       top = std::min<std::int32_t>(top, high(xy));
@@ -315,7 +315,8 @@ void Margins::draw(const Call &call) {
                                 call.ot,
                                 linkOf(c_.mem_r32(call.ot + packet.slot * 4u)),
                                 {.words = std::span(packet.words.data(), packet.count),
-                                 .places = std::span(packet.places.data(), packet.count)},
+                                 .places = std::span(packet.places.data(), packet.count),
+                                 .marginsOnly = true},
                                 packet.site);
   }
 }

@@ -255,5 +255,5 @@ vertex now takes the guest vertices' mean place and adds nothing to it.
   underwater mode links first (5 triangles, 20 quads), ends on the wedge's diagonal, and the frame's clear is a black
   fill. The disc holds nothing to draw there.
 - Not done: Crash 1's margin drawer keeps edge-crossers and still draws them into the 4:3 picture (the 64 and 140
-  centre pixels above). Marking its packets margins-only is the same one-line fix, not yet run. Crash 2 was not run
+  centre pixels above). Done 2026-12-22 (issue 0055): its packets are margins-only. Crash 2 was not run
   with this change. The survey of every level at 16:9 and the cost pass were not done.
