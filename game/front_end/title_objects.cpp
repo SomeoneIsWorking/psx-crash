@@ -10,6 +10,13 @@
 #include "runtime/session.h"
 
 namespace crash {
+namespace {
+
+// A menu row's arguments: row, text, frame, x and y offsets, mode. The offset is the engine's 24.8 world unit.
+constexpr std::uint32_t kRowYArgument = 4;
+constexpr std::uint32_t kRowOffScreen = 0x600000u;
+
+} // namespace
 
 std::uint32_t entryItem(Core &core, std::uint32_t entry, std::uint32_t item) {
   return core.mem_r32(entry + 0x10u + item * 4u);
@@ -34,6 +41,10 @@ void TitleObjects::spawn(Core *host) {
   const std::uint32_t requested = core.r[6];
   const std::uint32_t arguments = core.mem_r32(core.r[29] + 16u);
   const std::uint32_t argumentCount = core.r[7];
+  const bool menuRow = type == facts.dispCType && requested == facts.menuRowSubtype;
+  if (menuRow && core.game->nobodyPlays && argumentCount > kRowYArgument) {
+    core.mem_w32(arguments + kRowYArgument * 4u, kRowOffScreen);
+  }
   // The executable's first open can read the disc past the turn; that object is spawned unwatched.
   if (!psx::cpu::callOriginalOrPropagate(core, facts.objSpawn)) {
     return;
@@ -43,9 +54,10 @@ void TitleObjects::spawn(Core *host) {
   if (core.writeRollback.armed() || (object >> 28) != 0x8u) {
     return;
   }
-  MenuContinue &menu = session(core).frontEnd().menuContinue;
+  FrontEnd &frontEnd = session(core).frontEnd();
+  MenuContinue &menu = frontEnd.menuContinue;
   const std::uint32_t argument = argumentCount != 0u ? core.mem_r32(arguments) : 0u;
-  if (type == facts.dispCType && requested == facts.menuRowSubtype) {
+  if (menuRow) {
     menu.rowSpawned(core, parent, argument);
     core.r[2] = object;
     return;
@@ -55,8 +67,10 @@ void TitleObjects::spawn(Core *host) {
   if (eid == facts.titOC) {
     LogoSkip::titleSpawned(core, facts, entry);
     menu.titleSpawned(core, object, requested);
+    frontEnd.menuUp = requested == facts.menuSubtype;
   } else if (eid == facts.gamOC) {
     menu.requestSpawned(core, requested, argument);
+    frontEnd.menuUp = frontEnd.menuUp && requested != facts.requestSubtype;
   }
   core.r[2] = object;
 }

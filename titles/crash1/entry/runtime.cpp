@@ -7,6 +7,7 @@
 #include "crash1/render/world_margins.h"
 #include "crash1/save/game_save.h"
 #include "crash1/title/menu_continue.h"
+#include "crash1/title/title_screen.h"
 #include "game.h"
 
 namespace crash1 {
@@ -34,6 +35,10 @@ std::unique_ptr<psx::game::FrameDriver> Runtime::createFrameDriver(Game &game) {
 
 psx::present::ReplayFrame *Runtime::replayFrame(Core &core) {
   return &session(core).drawReplay.frame();
+}
+
+bool Runtime::panelSceneShowing(Core &core) const {
+  return title::settledOn(core, title::kMainMenu);
 }
 
 void Runtime::reportRun(Core &core) const {

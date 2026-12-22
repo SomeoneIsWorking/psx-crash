@@ -35,6 +35,10 @@ public:
   // The frame driver delivers each field at the guest's wait; a present only plans its deadline.
   std::optional<double> presentDeadline(Core &core, psx::frame::FieldCadence cadence) override;
   const psx::present::GuestWidescreenProjection *guestWidescreenProjection() const override;
+  // Start on each logo.
+  std::uint16_t panelSceneButtons(Core &core, std::uint32_t padFrame) const override;
+  // The title menu with nothing chosen.
+  bool panelSceneShowing(Core &core) const override;
   const psx::game::TitleDebugMenu &debugMenu() const override {
     return debugMenu_;
   }

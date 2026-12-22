@@ -24,6 +24,7 @@ using crash::PatchState;
 using crash::WordPatch;
 
 constexpr std::uint32_t kCreateObject = 0x8001C6C8u; // GOOL_CreateObject(parent, exec_id, subtype, ...)
+constexpr std::uint32_t kNotCreated = 0xFFFFFFEAu; // its answer when no object is free
 constexpr std::uint32_t kGamOC = 52u;
 constexpr std::uint32_t kMenuSubtype = 21u;
 // GoolObj: the executable at 0x20, register a0 (0x26) at 0xF8; the executable's code item at 0x14, anims at 0x24.
@@ -61,6 +62,10 @@ void MenuContinue::createObject(Core *host) {
   const std::uint32_t link = core.r[31];
   const std::uint32_t executable = core.r[5];
   const std::uint32_t subtype = core.r[6];
+  if (executable == kGamOC && subtype == kMenuSubtype && core.game->nobodyPlays) {
+    core.r[2] = kNotCreated;
+    return;
+  }
   // An executable's first open can read the disc past the turn; that object is created without the change.
   if (!psx::cpu::callOriginalOrPropagate(core, kCreateObject)) {
     return;

@@ -11,6 +11,7 @@
 #include "front_end/title_objects.h"
 #include "game.h"
 #include "guest_code_module.h"
+#include "host_input.h"
 #include "native_dispatch.h"
 #include "runtime/session.h"
 
@@ -18,6 +19,12 @@
 #include <lucent/log.h>
 
 namespace crash {
+namespace {
+
+// A pad frame down in every four, so each press is a fresh edge.
+constexpr std::uint32_t kPressEvery = 4;
+
+} // namespace
 
 const TitleFacts &titleFacts(const Core &core) {
   const auto *const runtime = dynamic_cast<const Runtime *>(&core.runtime);
@@ -111,6 +118,14 @@ bool Runtime::sealedFrameIsCut(Core &core) const {
 
 const psx::present::GuestWidescreenProjection *Runtime::guestWidescreenProjection() const {
   return &aspectPolicy_;
+}
+
+std::uint16_t Runtime::panelSceneButtons(Core &core, std::uint32_t padFrame) const {
+  return !panelSceneShowing(core) && padFrame % kPressEvery == 0u ? psx::input::kButtonStart : 0u;
+}
+
+bool Runtime::panelSceneShowing(Core &core) const {
+  return facts_.frontEnd.has_value() && session(core).frontEnd().menuUp;
 }
 
 } // namespace crash

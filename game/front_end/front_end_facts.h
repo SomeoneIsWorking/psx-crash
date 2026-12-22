@@ -26,7 +26,7 @@ struct FrontEndFacts {
   std::uint32_t lookupEid; // Nsf_LookupEid(eid): the NSD record, its first word the entry or a page tag
   std::uint32_t titOC;     // EIDs: the logos, flyby and menu; the scene requests
   std::uint32_t gamOC;
-  std::uint32_t dispCType;      // DispC, whose subtype `menuRowSubtype` draws a menu row
+  std::uint32_t dispCType; // DispC, whose subtype `menuRowSubtype` draws a menu row
   std::uint32_t menuRowSubtype;
 
   // TitOC's hold compares (lte data[N] (sub state-stamp stamp)) before each logo's pad test, made against 0.
@@ -48,7 +48,7 @@ struct FrontEndFacts {
   std::uint32_t resetGameInfo; // Sys_ResetGameInfo(1), the card screen's reset before a load
   std::uint32_t hubLevel;      // where CardC runs: the warp room, the time twister
   std::uint32_t titleScene;
-  std::uint32_t globals; // g_GoolGlobals
+  std::uint32_t globals;  // g_GoolGlobals
   std::uint32_t progress; // the progress table the card copies to `recordProgress`
   std::uint32_t progressBytes;
   std::uint32_t recordProgress;

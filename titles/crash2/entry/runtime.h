@@ -10,6 +10,10 @@ public:
   Runtime();
 
   void registerOverrides(Game &game) override;
+  // Measured in a 1920x1080 present.
+  std::optional<psx::game::PanelScene> panelScene() const override {
+    return psx::game::PanelScene{.litWidth = 1698.0 / 1920.0, .litHeight = 969.0 / 1080.0, .settleMs = 3500};
+  }
   bool interpolates() const override {
     return true;
   }

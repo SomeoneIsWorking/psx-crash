@@ -11,6 +11,8 @@ struct FrontEnd {
 
   GameSave gameSave;
   MenuContinue menuContinue;
+  // The title menu is on screen: spawned, and no scene asked for since.
+  bool menuUp = false;
 };
 
 } // namespace crash

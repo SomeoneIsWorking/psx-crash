@@ -180,13 +180,14 @@ constexpr crash::CameraCutFacts kCameraCuts{
 // reads the pad through the title's own SIO code, so no receive buffers are published.
 // The title scene (scene 0x3C) and the time twister's save (crash3-decomp docs/notes/front-end.md). TitOC's root
 // spawns the Universal logo (subtype 2, state 6), the Naughty Dog crate (3, state 10), the clock (5, state 12) and the
-// title (6, state 35); each trans takes Start once its hold has run. The SCEA text before them (subtype 8, states 2
-// and 3) is a load hold with no Start test. Code word index * 4, as gool_lisp.py reads TitOC.gool.
-constexpr std::array<crash::WordPatch, 4> kLogoHolds{{
+// title (6, state 35); each trans takes Start once its hold has run. The clock and the title keep theirs, data[83] and
+// data[101]: the camera and the title's pieces move into place meanwhile, and left early they stay where they are under
+// the menu (issue 0059). The SCEA text
+// before them (subtype 8, states 2 and 3) is a load hold with no Start test. Code word index * 4, as gool_lisp.py reads
+// TitOC.gool.
+constexpr std::array<crash::WordPatch, 2> kLogoHolds{{
     {0x102u * 4, 0x0C093E1Fu, 0x0C800E1Fu}, // Universal, (lte data[147] ..) -> (lte 0 ..)
     {0x181u * 4, 0x0C093E1Fu, 0x0C800E1Fu}, // Naughty Dog, data[147]
-    {0x1CDu * 4, 0x0C053E1Fu, 0x0C800E1Fu}, // clock, data[83]
-    {0x43Cu * 4, 0x0C065E1Fu, 0x0C800E1Fu}, // title, data[101]
 }};
 // The menu, TitOC state 56 (subtype 7): rows DispC 19 from loc_0642, Start's requests 512 NEW GAME (scene 0x28), 768
 // LOAD GAME (the time twister, its card screen opened), 0 the demo after the idle timeout (25600 in anim-counter); a
@@ -246,7 +247,7 @@ constexpr crash::FrontEndFacts kFrontEnd{
     .continueText = kContinueText,
     .continueFrame = 256u,
     .menuText = kMenuText,
-    .menuRowGlobal = 109u, // set, loc_0642 leaves LOAD GAME out
+    .menuRowGlobal = 109u,        // set, loc_0642 leaves LOAD GAME out
     .openLevel = 0x80014BC8u,     // Nsf_OpenLevel
     .resetGameInfo = 0x8002FCA0u, // Sys_ResetGameInfo
     .hubLevel = 2u,

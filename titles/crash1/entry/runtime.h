@@ -16,6 +16,11 @@ public:
   std::unique_ptr<psx::game::FrameDriver> createFrameDriver(Game &game) override;
   psx::present::ReplayFrame *replayFrame(Core &core) override;
   void reportRun(Core &core) const override;
+  // Measured in a 1920x1080 present.
+  std::optional<psx::game::PanelScene> panelScene() const override {
+    return psx::game::PanelScene{.litWidth = 1483.0 / 1920.0, .litHeight = 969.0 / 1080.0, .settleMs = 8000};
+  }
+  bool panelSceneShowing(Core &core) const override;
   bool interpolates() const override {
     return true;
   }
