@@ -9,6 +9,7 @@
 #include "guest_call.h"
 #include "logic_frame.h"
 #include "native_dispatch.h"
+#include "r3000.h"
 #include "runtime/session.h"
 
 #include <cstdlib>
@@ -183,8 +184,8 @@ void FrameDriver::deliverField(Core &core) {
   game_.spu_audio.frame(displayed);
 }
 
-void FrameDriver::deliverWaitFields(Core &core) {
-  const std::uint32_t fields = game_.timing.vsyncFields(0u);
+void FrameDriver::deliverWaitFields(Core &core, std::uint32_t requested) {
+  const std::uint32_t fields = game_.timing.vsyncFields(requested);
   for (std::uint32_t field = 0; field < fields; ++field) {
     deliverField(core);
   }
@@ -354,7 +355,8 @@ void FrameDriver::stepFrame(Core &core, std::uint32_t frame) {
     result = runGuestToBoundary(core, program_.iteration.begin, execute_);
   }
   while (!frameCompleted_ && result.reason == psx::cpu::ExecutionExitReason::FrameBoundary) {
-    const Boundary boundary = classifyBoundary(result.guestPc, core.r[31], vsyncEntry_, program_);
+    const Boundary boundary =
+        classifyBoundary(result.guestPc, core.r[31], core.r[psx::cpu::kA0], vsyncEntry_, program_);
     if (boundary == Boundary::LoaderPoll) {
       if (deliveredFields_ == 0) {
         deliverWaitFields(core);
@@ -363,6 +365,12 @@ void FrameDriver::stepFrame(Core &core, std::uint32_t frame) {
       loaderPolled_ = true;
       frameCompleted_ = true;
       break;
+    }
+    if (boundary == Boundary::FieldPause) {
+      const std::uint32_t resume = core.r[31];
+      deliverWaitFields(core, core.r[psx::cpu::kA0]);
+      result = runGuestToBoundary(core, resume, execute_);
+      continue;
     }
     if (boundary != Boundary::GpuUpdateWait && boundary != Boundary::LoadingSwapWait) {
       lucent::error("crash-frame",

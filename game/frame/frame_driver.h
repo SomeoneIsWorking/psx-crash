@@ -60,10 +60,13 @@ public:
 
   // What a guest frame boundary is: a VSync call in GpuUpdate or in the loading swap, the loader's VBlank-counter
   // poll, or the loop transition override (which stamps the VSync leaf entry). `Unmeasured` is refused.
-  enum class Boundary : std::uint8_t { Unmeasured, GpuUpdateWait, LoadingSwapWait, LoaderPoll, Transition };
+  // A `FieldPause` is a guest VSync(n) with n > 1 anywhere else: the memory card code sits out 20 or 60 fields around
+  // its file calls, Crash 3's from an overlay.
+  enum class Boundary : std::uint8_t { Unmeasured, GpuUpdateWait, LoadingSwapWait, LoaderPoll, FieldPause, Transition };
 
   [[nodiscard]] static constexpr Boundary classifyBoundary(std::uint32_t guestPc,
                                                            std::uint32_t returnAddress,
+                                                           std::uint32_t requestedFields,
                                                            std::uint32_t vsyncLeaf,
                                                            const FrameProgram &program) noexcept {
     const auto returnsTo = [&](std::uint32_t site) {
@@ -80,6 +83,9 @@ public:
     }
     if (guestPc == vsyncLeaf && returnAddress == program.transitionReturn) {
       return Boundary::Transition;
+    }
+    if (returnsTo(returnAddress) && requestedFields > 1u) {
+      return Boundary::FieldPause;
     }
     return Boundary::Unmeasured;
   }
@@ -104,8 +110,9 @@ private:
   // next VBlank.
   [[nodiscard]] bool loaderPollEndsFrame(Core &core) const;
 
-  // A VSync(0) wait: the next VBlank, past any field edges the guest clock already crossed.
-  void deliverWaitFields(Core &core);
+  // A guest VSync(requested): to the next VBlank past the field edges the guest clock already crossed, and at least
+  // `requested` fields.
+  void deliverWaitFields(Core &core, std::uint32_t requested = 0u);
   void deliverField(Core &core);
   // The frame ends with its load frame's one displayed field, or none while the loader polls its loading screen.
   void presentFrame(Core &core, bool loaderPolled);
