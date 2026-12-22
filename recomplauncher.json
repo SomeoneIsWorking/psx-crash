@@ -6,51 +6,118 @@
   "inputs": [
     {
       "id": "crash1",
-      "label": "Your Crash Bandicoot disc (.chd)",
-      "help": "A .chd image of the original PlayStation disc of Crash Bandicoot.",
+      "label": "Your Crash Bandicoot disc (.chd, .cue or .bin)",
+      "help": "An image of the original PlayStation disc of Crash Bandicoot, USA (SCUS-94900). For a .cue, keep its .bin beside it.",
       "formats": [
         {
           "type": "file",
           "extensions": [
-            "chd"
+            "chd",
+            "cue",
+            "bin"
           ]
         }
       ],
-      "optional": true
+      "check": {
+        "ids": [
+          "SCUS-94900"
+        ]
+      }
     },
     {
       "id": "crash2",
-      "label": "Your Crash Bandicoot 2: Cortex Strikes Back disc (.chd)",
-      "help": "A .chd image of the original PlayStation disc of Crash Bandicoot 2: Cortex Strikes Back.",
+      "label": "Your Crash Bandicoot 2: Cortex Strikes Back disc (.chd, .cue or .bin)",
+      "help": "An image of the original PlayStation disc of Crash Bandicoot 2: Cortex Strikes Back, USA (SCUS-94154). For a .cue, keep its .bin beside it.",
       "formats": [
         {
           "type": "file",
           "extensions": [
-            "chd"
+            "chd",
+            "cue",
+            "bin"
           ]
         }
       ],
-      "optional": true
+      "check": {
+        "ids": [
+          "SCUS-94154"
+        ]
+      }
     },
     {
       "id": "crash3",
-      "label": "Your Crash Bandicoot: Warped disc (.chd)",
-      "help": "A .chd image of the original PlayStation disc of Crash Bandicoot: Warped.",
+      "label": "Your Crash Bandicoot: Warped disc (.chd, .cue or .bin)",
+      "help": "An image of the original PlayStation disc of Crash Bandicoot: Warped, USA (SCUS-94244). For a .cue, keep its .bin beside it.",
       "formats": [
         {
           "type": "file",
           "extensions": [
-            "chd"
+            "chd",
+            "cue",
+            "bin"
           ]
         }
       ],
-      "optional": true
+      "check": {
+        "ids": [
+          "SCUS-94244"
+        ]
+      }
+    }
+  ],
+  "games": [
+    {
+      "id": "crash1",
+      "name": "Crash Bandicoot",
+      "console": "ps1",
+      "args": [
+        "{input:crash1}"
+      ],
+      "inputs": [
+        "crash1"
+      ],
+      "saves": [
+        "{data}/crash1/card.mcr",
+        "{data}/crash1/*.sav"
+      ]
+    },
+    {
+      "id": "crash2",
+      "name": "Crash Bandicoot 2: Cortex Strikes Back",
+      "console": "ps1",
+      "args": [
+        "{input:crash2}"
+      ],
+      "inputs": [
+        "crash2"
+      ],
+      "saves": [
+        "{data}/crash2/card.mcr",
+        "{data}/crash2/*.sav"
+      ]
+    },
+    {
+      "id": "crash3",
+      "name": "Crash Bandicoot: Warped",
+      "console": "ps1",
+      "args": [
+        "{input:crash3}"
+      ],
+      "inputs": [
+        "crash3"
+      ],
+      "saves": [
+        "{data}/crash3/card.mcr",
+        "{data}/crash3/*.sav"
+      ]
     }
   ],
   "start": {
     "program": [
-      "Crash_Bandicoot_Revamped_Collection.exe", "Crash_Bandicoot_Classic_Collection.exe",
-      "Crash_Bandicoot_Revamped_Collection.app", "Crash_Bandicoot_Classic_Collection.app",
+      "Crash_Bandicoot_Revamped_Collection.exe",
+      "Crash_Bandicoot_Classic_Collection.exe",
+      "Crash_Bandicoot_Revamped_Collection.app",
+      "Crash_Bandicoot_Classic_Collection.app",
       "AppRun"
     ],
     "env": {
