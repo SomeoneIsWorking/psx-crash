@@ -22,8 +22,8 @@ A disc image of each game you want to play; one is enough to start. No game file
 | Crash Bandicoot 2: Cortex Strikes Back | USA | `SCUS_941.54` |
 | Crash Bandicoot: Warped | USA | `SCUS_942.44` |
 
-Other regions and revisions are refused. The current release reads `.chd` images only. The next one also reads
-`.bin`/`.cue`.
+Other regions and revisions are refused. Both `.chd` and
+`.bin`/`.cue` images work.
 
 ## Play
 
@@ -33,9 +33,7 @@ Other regions and revisions are refused. The current release reads `.chd` images
    |---|---|
    | Windows 10 or 11, 64-bit | `-windows-x86_64.zip`: unpack it and open the `.exe` |
    | Linux, 64-bit, Steam Deck included | `.AppImage`: make it executable and open it |
-   | macOS 13.3 or later | `-macos-x86_64.zip`: unpack it and open the app; macOS asks you to allow it the first time |
-
-   The files of this release still carry the older name, Classic Collection.
+   | macOS 13.3 or later | `-macos-arm64.zip` for Apple silicon, `-macos-x86_64.zip` for Intel: unpack it and open the app; macOS asks you to allow it the first time |
 
 2. The first screen asks for your disc image. Choose it once; the program remembers it.
 
@@ -63,13 +61,13 @@ Pictures at 4:3 with the resolution raised.
 
 ## Known problems
 
-In v0.2.1, the current release:
+In v0.3.0, the current release:
 
 - **None of the three games has been played through to the end in this port.** Levels in all three load and play.
-- **Saving to the memory card can close the game** in Crash Bandicoot, and probably in Crash Bandicoot 2.
-- In widescreen, scenery at the left and right edges can be missing, end in jagged edges or flicker. Setting the
-  picture to 4:3 avoids it.
-- Crash Bandicoot can drop frames, and some of its animations still move at 30 fps.
+- Saving in Crash Bandicoot: Warped has not been tried in this version.
+- In widescreen, scenery at the left and right edges can be missing or end in jagged edges: on the first beach in
+  Crash Bandicoot, and at N. Gin in Warped. Setting the picture to 4:3 avoids it.
+- Crash Bandicoot can drop frames.
 - The macOS version has not been tried on a real Mac.
 
 Press B in the game to save a report of what went wrong, or [open an
