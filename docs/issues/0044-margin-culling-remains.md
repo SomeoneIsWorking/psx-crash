@@ -57,3 +57,9 @@ speckle over textured surfaces; the drawer as it was differs by 0.07-0.13% at th
 the margins' order.
 
 Status: resolved by `fix(render): Crash 1 margin polygons take the sort list's slots`.
+
+Seen at 16:9 on 2026-12-22 (87f03f1, psxport ed4c3df2):
+- Crash 3, N. Gin (`warp scene 0x05`): the moon and the sky end in ragged black edges inside both margins.
+- Crash 1, N. Sanity Beach's start and its temple stairs: patches of the clear colour at the left edge. They are steady,
+  unlike issue 0055's. Not traced: either the zone holds nothing there, or the drawer skipped a polygon with a corner
+  behind or near the eye.
