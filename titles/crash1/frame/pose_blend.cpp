@@ -4,16 +4,21 @@
 #include "core.h"
 #include "crash1/entry/session.h"
 #include "crash1/frame/frame_facts.h"
+#include "game.h"
 #include "native_dispatch.h"
 
 #include <algorithm>
 #include <lucent/log.h>
+#include <utility>
 
 namespace crash1 {
 namespace {
 
 namespace svtx = frame_facts::svtx;
 using psx::present::lerpInt;
+
+// A frame held longer than this is a pose the animation rests in, not a step of its motion: it is reached in one tick.
+inline constexpr std::uint32_t kLongestGlide = 4u;
 
 std::uint32_t frameBytes(Core &core, std::uint32_t frame) {
   return svtx::kVertices + core.mem_r32(frame + svtx::kVertexCount) * svtx::kVertexBytes;
@@ -80,40 +85,74 @@ void PoseBlend::report() const {
                unpaired_[1]);
 }
 
-const PoseBlend::Frame *PoseBlend::drawnFrame(std::uint32_t object) const {
-  const auto it = std::ranges::find(drawn_, object, &Frame::object);
-  return it == drawn_.end() ? nullptr : &*it;
+const PoseBlend::Pose *PoseBlend::poseOf(const std::vector<Pose> &poses, std::uint32_t object) {
+  const auto it = std::ranges::find(poses, object, &Pose::object);
+  return it == poses.end() ? nullptr : &*it;
+}
+
+bool PoseBlend::pairs(const Pose &earlier, const Pose &later) {
+  return earlier.exec == later.exec && earlier.kind == later.kind && earlier.shown.size() == later.target.size() &&
+         wordAt(earlier.shown, svtx::kModel) == wordAt(later.target, svtx::kModel);
+}
+
+void PoseBlend::follow(Pose &pose, const Pose &earlier, std::uint32_t hold) {
+  if (pose.target == earlier.target) {
+    pose.start = earlier.start;
+    pose.ticks = earlier.ticks;
+    pose.tick = std::min(earlier.tick + 1u, earlier.ticks);
+  } else {
+    pose.start = earlier.shown;
+    pose.ticks = hold >= 1u && hold <= kLongestGlide ? hold : 1u;
+    pose.tick = 1u;
+  }
+  if (pose.tick < pose.ticks) {
+    const float t = static_cast<float>(pose.tick) / static_cast<float>(pose.ticks);
+    pose.shown = blendFrames(pose.start, pose.target, t, pose.kind == Kind::Svtx);
+  }
 }
 
 void PoseBlend::transform(Core &core, Kind kind, std::uint32_t frame, std::uint32_t object, std::optional<float> t) {
-  const auto original = [&core, kind] {
+  const auto draw = [&core, kind, frame](const Bytes &target, const Bytes &shown) {
+    if (shown != target) {
+      writeFrame(core, frame, shown);
+    }
     psx::cpu::callOriginalToReturn(core,
                                    kind == Kind::Svtx ? frame_facts::kTransformSvtx : frame_facts::kTransformCvtx,
                                    psx::cpu::ExecutionBudget::currentTurn(core),
                                    kind == Kind::Svtx ? "Crash 1 SVTX frame" : "Crash 1 CVTX frame");
-  };
-  const std::uint32_t size = frameBytes(core, frame);
-  const std::uint32_t exec = core.mem_r32(object + frame_facts::object::kExec);
-  if (!t) {
-    if (recording_ && std::ranges::find(drawing_, object, &Frame::object) == drawing_.end()) {
-      drawing_.push_back({.object = object, .exec = exec, .kind = kind, .bytes = readFrame(core, frame, size)});
+    if (shown != target) {
+      // Another object may draw the same frame later.
+      writeFrame(core, frame, target);
     }
-    original();
+  };
+  const Pose *earlier = poseOf(drawn_, object);
+  if (t) {
+    // The pose the real pass before this replay showed.
+    const Pose *later = poseOf(drawing_, object);
+    const Bytes target = readFrame(core, frame, frameBytes(core, frame));
+    const bool same = later != nullptr && later->target == target;
+    if (!same || earlier == nullptr || !pairs(*earlier, *later)) {
+      ++unpaired_[static_cast<std::size_t>(kind)];
+      draw(target, same ? later->shown : target);
+      return;
+    }
+    ++blended_[static_cast<std::size_t>(kind)];
+    draw(target, blendFrames(earlier->shown, later->shown, *t, kind == Kind::Svtx));
     return;
   }
-  const Frame *earlier = drawnFrame(object);
-  std::vector<std::uint8_t> later = readFrame(core, frame, size);
-  if (earlier == nullptr || earlier->exec != exec || earlier->kind != kind || earlier->bytes.size() != later.size() ||
-      wordAt(earlier->bytes, svtx::kModel) != wordAt(later, svtx::kModel)) {
-    ++unpaired_[static_cast<std::size_t>(kind)];
-    original();
-    return;
+  Pose pose{.object = object, .exec = core.mem_r32(object + frame_facts::object::kExec), .kind = kind};
+  pose.target = readFrame(core, frame, frameBytes(core, frame));
+  pose.start = pose.target;
+  pose.shown = pose.target;
+  const bool first = recording_ && poseOf(drawing_, object) == nullptr;
+  if (first && core.game->mods.fps60 != 0 && earlier != nullptr && pairs(*earlier, pose)) {
+    const std::uint32_t wait = core.mem_r32(core.mem_r32(object + frame_facts::object::kStackPointer) - 4u);
+    follow(pose, *earlier, wait >> frame_facts::object::kWaitTicksShift);
   }
-  ++blended_[static_cast<std::size_t>(kind)];
-  writeFrame(core, frame, blendFrames(earlier->bytes, later, *t, kind == Kind::Svtx));
-  original();
-  // Another object may draw the same frame later in this replay.
-  writeFrame(core, frame, later);
+  draw(pose.target, pose.shown);
+  if (first) {
+    drawing_.push_back(std::move(pose));
+  }
 }
 
 void PoseBlend::svtxOverride(Core *core) {

@@ -75,6 +75,10 @@ inline constexpr std::uint32_t kExec = 0x20u;
 inline constexpr std::uint32_t kTrans = 0x80u;
 inline constexpr std::uint32_t kRot = 0x8Cu;
 inline constexpr std::uint32_t kScale = 0x98u;
+// The GOOL stack pointer. While the object's code waits, the word below it is its wait: ticks << 24 | the tick it
+// began; the anim-frame ops (0x83, 0x84) push the ticks the frame they set is held for (src/main/gool/interpret.c).
+inline constexpr std::uint32_t kStackPointer = 0xDCu;
+inline constexpr std::uint32_t kWaitTicksShift = 24u;
 inline constexpr std::uint32_t kAnimSeq = 0x108u;
 inline constexpr std::uint32_t kAnimFrame = 0x10Cu;
 // self, parent, next and children: the object tree the walk follows.
