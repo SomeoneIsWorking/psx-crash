@@ -22,7 +22,8 @@ constexpr crash::TrackFacts kTracks{.camera = facts::kCamera,
                                                .rot = object::kRot,
                                                .scale = object::kScale,
                                                .anim = object::kAnimSeq,
-                                               .animFrame = object::kAnimFrame}};
+                                               .animFrame = object::kAnimFrame},
+                                    .blinkStep = facts::kTokenBlinkStep};
 
 void updateObjectsOverride(Core *core) {
   const std::uint32_t returnAddress = core->r[31];

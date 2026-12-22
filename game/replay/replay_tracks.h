@@ -32,6 +32,8 @@ struct TrackFacts {
   std::uint32_t objectCount;
   std::uint32_t player;
   ObjectLayout object;
+  // The x step (24.8) a display object blinks off and back on by; 0 when the title has none measured.
+  std::uint32_t blinkStep = 0;
 };
 
 class ReplayTracks {
@@ -55,14 +57,17 @@ public:
   static constexpr std::size_t kAnimFrameField = 10;
 
 private:
-  // Position and angles by their fields' motion; a scale whose sign changes (a flip) steps.
+  // Position and angles by their fields' motion; a scale whose sign changes (a flip) steps, and so does the x of an
+  // object that moved by the blink step: it was hidden or shown, not moved.
   class Placement final : public psx::present::MotionRule {
   public:
-    explicit Placement(std::span<const psx::present::MotionField> fields) : fields_(fields) {}
+    Placement(std::span<const psx::present::MotionField> fields, std::uint32_t blinkStep)
+        : fields_(fields), blinkStep_(blinkStep) {}
     void blend(const Samples &samples, float t, std::span<std::uint32_t> out) const override;
 
   private:
     std::span<const psx::present::MotionField> fields_;
+    std::uint32_t blinkStep_;
   };
 
   std::array<psx::present::MotionField, 6> camera_;

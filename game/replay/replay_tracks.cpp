@@ -8,6 +8,7 @@ namespace {
 using psx::present::Motion;
 using psx::present::MotionField;
 
+constexpr std::size_t kPositionX = 0;
 constexpr std::size_t kFirstScale = 6;
 constexpr psx::present::RecordByte kObjectLive{.offset = 0x00u, .low = 1, .high = 1};
 
@@ -42,13 +43,14 @@ void ReplayTracks::Placement::blend(const Samples &samples, float t, std::span<s
     const std::uint32_t from = samples.from[i];
     const std::uint32_t to = samples.to[i];
     const bool flips = i >= kFirstScale && i < kFirstScale + 3 && ((from ^ to) & 0x80000000u) != 0;
-    out[i] = flips ? to : psx::present::blendedWord(fields_[i].motion, from, to, t);
+    const bool blinks = i == kPositionX && blinkStep_ != 0u && (to - from == blinkStep_ || from - to == blinkStep_);
+    out[i] = flips || blinks ? to : psx::present::blendedWord(fields_[i].motion, from, to, t);
   }
 }
 
 ReplayTracks::ReplayTracks(const TrackFacts &facts)
     : camera_(cameraFields()), object_(objectFields(facts.object)), keys_{{{.offset = facts.object.exec}}},
-      placement_(object_),
+      placement_(object_, facts.blinkStep),
       tracks_{{
           {.name = "camera", .address = facts.camera, .fields = camera_},
           {.name = "objects",

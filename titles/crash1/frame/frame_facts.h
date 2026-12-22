@@ -65,6 +65,10 @@ inline constexpr std::uint32_t kObjectPool = 0x80060DB4u;
 inline constexpr std::uint32_t kObjectStride = 0x25Cu;
 inline constexpr std::uint32_t kObjectCount = 0x60u;
 
+// DispC data[35]: its state 13 (the bonus tokens just collected) blinks by adding this to x for three frames, which
+// takes the token off the screen, and subtracting it for three (src/gool/DispC.gool loc_0222).
+inline constexpr std::uint32_t kTokenBlinkStep = 0x12C00u;
+
 // GoolObj: exec, then vectors.trans (+0x80), rot (+0x8C, 4096 a turn) and scale (+0x98), anim_seq and anim_frame.
 namespace object {
 inline constexpr std::uint32_t kExec = 0x20u;
