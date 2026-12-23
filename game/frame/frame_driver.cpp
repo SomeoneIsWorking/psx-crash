@@ -194,6 +194,10 @@ void FrameDriver::deliverWaitFields(Core &core, std::uint32_t requested) {
 void FrameDriver::deliverDisplayWait(Core &core, Boundary wait) {
   const bool gpuUpdate = wait == Boundary::GpuUpdateWait;
   std::uint32_t &waits = gpuUpdate ? gpuUpdateWaits_ : loadingSwapWaits_;
+  // One host frame can hold two GpuUpdates: the loader's last loading picture and the loaded level's first one.
+  if (gpuUpdate && core.r[31] == program_.afterFirstVSync) {
+    waits = 0;
+  }
   // GpuUpdate waits at most twice; the loader's loading picture swaps both buffers.
   if (waits >= 2) {
     lucent::error("crash-frame",
