@@ -1,13 +1,15 @@
 #include "crash1/render/world_margins.h"
 
 #include "crash1/frame/frame_facts.h"
+#include "crash1/render/beach_dunes.h"
 #include "crash1/render/draw_context.h"
+#include "crash1/render/near_clip.h"
 
 #include "core.h"
+#include "emit_memory.h"
 #include "game.h"
 #include "gte.h"
 #include "gte_registers.h"
-#include "emit_memory.h"
 #include "guest_redraw.h"
 #include "host_packets.h"
 #include "native_dispatch.h"
@@ -18,8 +20,9 @@
 #include <array>
 #include <cstdint>
 #include <cstdlib>
-#include <span>
 #include <lucent/log.h>
+#include <optional>
+#include <span>
 #include <string_view>
 #include <vector>
 
@@ -57,6 +60,8 @@ inline constexpr std::uint32_t kZoneHeader = 0x10u;
 inline constexpr std::uint32_t kWorldTable = 0x1F800100u;
 inline constexpr std::uint32_t kWorldBytes = 0x40u;
 inline constexpr std::uint32_t kMaxWorlds = 8u;
+// Where the beach's zones keep its sky.
+inline constexpr std::uint32_t kSkyWorld = 0u;
 inline constexpr std::uint32_t kWorldTranslation = 0x04u;
 inline constexpr std::uint32_t kWorldHeader = 0x10u;
 inline constexpr std::uint32_t kWorldPolygons = 0x14u;
@@ -85,6 +90,8 @@ struct Candidate {
   std::uint32_t depth = 0;
   std::uint32_t slot = 0;
   std::uint16_t entry = 0;
+  // Its place in Margins::nearTriangles_, for one with a corner beside or behind the camera.
+  std::optional<std::uint32_t> nearTriangle{};
 };
 
 std::int16_t low(std::uint32_t word) {
@@ -103,6 +110,19 @@ void loadVertex(Core &core, Gte &gte, std::uint32_t address, std::uint32_t xyReg
   gte.writeData(zReg, ((first >> 24) << 3) | (low << 10) | (low >> 3));
 }
 
+// A polygon's three corners, as the routine loads them.
+void loadPolygon(Core &core, Gte &gte, std::uint32_t polygon, std::uint32_t vertices) {
+  const std::uint32_t first = core.mem_r32(polygon);
+  const std::uint32_t second = core.mem_r32(polygon + 4u);
+  loadVertex(core, gte, vertices + ((second >> 17) & 0x7FF8u), psx::gte::kVxy0, psx::gte::kVz0);
+  loadVertex(core, gte, vertices + ((second >> 5) & 0x7FF8u), psx::gte::kVxy1, psx::gte::kVz1);
+  loadVertex(core, gte, vertices + ((first >> 17) & 0x7FF8u), psx::gte::kVxy2, psx::gte::kVz2);
+}
+
+std::uint32_t depthSum(Gte &gte) {
+  return gte.readData(psx::gte::kSz1) + gte.readData(psx::gte::kSz2) + gte.readData(psx::gte::kSz3);
+}
+
 // One retail call: its arguments, and the primitive buffer's tail and end after it.
 struct Call {
   std::uint32_t entry = 0;
@@ -118,10 +138,8 @@ struct Call {
 // A margin packet, drawn before the retail packets of its slot.
 struct Packet {
   std::uint32_t slot = 0;
-  std::array<std::uint32_t, kPacketBytes / 4u> words{};
-  std::array<psx::gte::WordPlace, kPacketBytes / 4u> places{};
-  std::uint32_t count = 0;
   std::uint32_t site = 0;
+  TrianglePacket triangle;
 };
 
 std::uint32_t linkOf(std::uint32_t tag) {
@@ -139,6 +157,12 @@ private:
   void collect(std::uint32_t world, std::uint32_t slotBase);
   void placeAsListed(const Call &call);
   void drawBatch(std::span<const Candidate> batch, const Call &call);
+  // The routine over a batch's list at `list`, its packets read out in the order it built them.
+  void
+  runBatch(psx::present::GuestRedraw &redraw, std::uint32_t list, std::span<const Candidate> batch, const Call &call);
+  void drawDunes(std::uint32_t world, const Call &call);
+  [[nodiscard]] bool crossesMargin(Gte &gte) const;
+  void insertPackets(const Call &call);
 
   Core &c_;
   psx::present::CullWindow canvas_;
@@ -146,7 +170,30 @@ private:
   std::vector<std::uint16_t> listedSlots_;
   std::vector<Candidate> candidates_;
   std::vector<Packet> packets_;
+  std::vector<ViewTriangle> nearTriangles_;
+  Lens lens_{};
+  // The nearest slot each world's listed polygons are linked at.
+  std::array<std::uint32_t, kMaxWorlds> nearest_{};
 };
+
+// Whether the triangle just projected reaches the canvas but not only its retail columns.
+bool Margins::crossesMargin(Gte &gte) const {
+  std::int32_t left = INT32_MAX;
+  std::int32_t right = INT32_MIN;
+  std::int32_t top = INT32_MAX;
+  std::int32_t bottom = INT32_MIN;
+  for (std::uint32_t corner = 0; corner < 3u; ++corner) {
+    const std::uint32_t xy = gte.projected(corner).word();
+    left = std::min<std::int32_t>(left, low(xy));
+    right = std::max<std::int32_t>(right, low(xy));
+    top = std::min<std::int32_t>(top, high(xy));
+    bottom = std::max<std::int32_t>(bottom, high(xy));
+  }
+  const bool onCanvas = right >= canvas_.left - kHalfWidth && left < canvas_.right - kHalfWidth &&
+                        bottom >= -kHalfHeight && top < kHalfHeight;
+  const bool retailOnly = left >= -kHalfWidth && right < kHalfWidth;
+  return onCanvas && !retailOnly;
+}
 
 // The world's polygons projected as the routine projects them: a listed one keeps its own slot; an unlisted one that
 // reaches the canvas but not only the retail columns is a candidate.
@@ -165,39 +212,31 @@ void Margins::collect(std::uint32_t world, std::uint32_t slotBase) {
   }
   std::uint16_t *const listed = &listedSlots_[world * kMaxPolygons];
   for (std::uint32_t polygon = 0; polygon < count; ++polygon) {
-    const std::uint32_t first = c_.mem_r32(polygons + polygon * 8u);
-    const std::uint32_t second = c_.mem_r32(polygons + polygon * 8u + 4u);
-    loadVertex(c_, gte, vertices + ((second >> 17) & 0x7FF8u), psx::gte::kVxy0, psx::gte::kVz0);
-    loadVertex(c_, gte, vertices + ((second >> 5) & 0x7FF8u), psx::gte::kVxy1, psx::gte::kVz1);
-    loadVertex(c_, gte, vertices + ((first >> 17) & 0x7FF8u), psx::gte::kVxy2, psx::gte::kVz2);
+    loadPolygon(c_, gte, polygons + polygon * 8u, vertices);
     gte.execute(psx::gte::kRtpt);
-    const std::uint32_t depth =
-        gte.readData(psx::gte::kSz1) + gte.readData(psx::gte::kSz2) + gte.readData(psx::gte::kSz3);
+    const std::uint32_t depth = depthSum(gte);
     if (listed[polygon] != kNoSlot) {
       listed[polygon] = static_cast<std::uint16_t>((slotBase - (depth >> kDepthShift)) & kSlotMask);
       continue;
     }
+    Candidate candidate{.depth = depth,
+                        .slot = slotOf(depth, slotBase),
+                        .entry = static_cast<std::uint16_t>((world << kWorldShift) | polygon)};
     if ((gte.readControl(psx::gte::kFlag) & kUnprojectable) != 0u) {
+      const ViewTriangle triangle = viewTriangle(gte);
+      if (!reachesMargin(triangle,
+                         lens_,
+                         static_cast<float>(canvas_.left - kHalfWidth),
+                         static_cast<float>(canvas_.right - kHalfWidth),
+                         static_cast<float>(kHalfWidth))) {
+        continue;
+      }
+      candidate.nearTriangle = static_cast<std::uint32_t>(nearTriangles_.size());
+      nearTriangles_.push_back(triangle);
+    } else if (!crossesMargin(gte)) {
       continue;
     }
-    std::int32_t left = INT32_MAX;
-    std::int32_t right = INT32_MIN;
-    std::int32_t top = INT32_MAX;
-    std::int32_t bottom = INT32_MIN;
-    for (std::uint32_t corner = 0; corner < 3u; ++corner) {
-      const std::uint32_t xy = gte.projected(corner).word();
-      left = std::min<std::int32_t>(left, low(xy));
-      right = std::max<std::int32_t>(right, low(xy));
-      top = std::min<std::int32_t>(top, high(xy));
-      bottom = std::max<std::int32_t>(bottom, high(xy));
-    }
-    const bool onCanvas = right >= canvas_.left - kHalfWidth && left < canvas_.right - kHalfWidth &&
-                          bottom >= -kHalfHeight && top < kHalfHeight;
-    const bool retailOnly = left >= -kHalfWidth && right < kHalfWidth;
-    if (onCanvas && !retailOnly) {
-      candidates_.push_back(
-          {depth, slotOf(depth, slotBase), static_cast<std::uint16_t>((world << kWorldShift) | polygon)});
-    }
+    candidates_.push_back(candidate);
   }
 }
 
@@ -205,7 +244,6 @@ void Margins::collect(std::uint32_t world, std::uint32_t slotBase) {
 // far (0x800357E8): the list's order, not depth alone, decides. A world the list puts first, as the sky, ends at the
 // farthest slot whatever its depth. A candidate is linked no nearer than its world's listed polygons end.
 void Margins::placeAsListed(const Call &call) {
-  std::array<std::uint32_t, kMaxWorlds> nearest{};
   std::array<bool, kMaxWorlds> listed{};
   const std::uint32_t count = c_.mem_r32(call.list);
   std::uint32_t walk = kSlotMask;
@@ -216,23 +254,30 @@ void Margins::placeAsListed(const Call &call) {
       continue;
     }
     walk = std::min<std::uint32_t>(walk, listedSlots_[world * kMaxPolygons + (entry & kPolygonMask)]);
-    nearest[world] = std::max(nearest[world], walk);
+    nearest_[world] = std::max(nearest_[world], walk);
     listed[world] = true;
   }
   for (Candidate &candidate : candidates_) {
     const std::uint32_t world = candidate.entry >> kWorldShift;
     if (listed[world]) {
-      candidate.slot = std::min(candidate.slot, nearest[world]);
+      candidate.slot = std::min(candidate.slot, nearest_[world]);
     }
   }
 }
 
 // One batch drawn by the routine with every store put back; its packets are read out in the order it built them.
 void Margins::drawBatch(std::span<const Candidate> batch, const Call &call) {
-  const psx::present::EmitMemory mem(c_);
   psx::present::GuestRedraw redraw(c_);
   const auto n = static_cast<std::uint32_t>(batch.size());
-  const std::uint32_t list = (call.end - (kListEntries + n * 2u)) & ~3u;
+  runBatch(redraw, (call.end - (kListEntries + n * 2u)) & ~3u, batch, call);
+}
+
+void Margins::runBatch(psx::present::GuestRedraw &redraw,
+                       std::uint32_t list,
+                       std::span<const Candidate> batch,
+                       const Call &call) {
+  const psx::present::EmitMemory mem(c_);
+  const auto n = static_cast<std::uint32_t>(batch.size());
   redraw.writeWord(list, n);
   // Walked from the last entry, so the batch's first is built first.
   for (std::uint32_t i = 0; i < n; ++i) {
@@ -251,17 +296,26 @@ void Margins::drawBatch(std::span<const Candidate> batch, const Call &call) {
   for (const Candidate &candidate : batch) {
     Packet packet;
     packet.slot = candidate.slot;
-    packet.count = c_.mem_r32(node) >> 24;
-    if (packet.count + 1u > kPacketBytes / 4u) {
-      lucent::error("crash1-world-margins", "a margin packet at 0x{:08X} holds {} words", node, packet.count);
+    TrianglePacket &triangle = packet.triangle;
+    triangle.count = c_.mem_r32(node) >> 24;
+    if (triangle.count > triangle.words.size()) {
+      lucent::error("crash1-world-margins", "a margin packet at 0x{:08X} holds {} words", node, triangle.count);
       std::abort();
     }
-    const auto words = std::span(packet.words.data(), packet.count);
+    const auto words = std::span(triangle.words.data(), triangle.count);
     mem.readWords(node + 4u, words);
-    mem.readPlaces(node + 4u, std::span(packet.places.data(), packet.count));
+    mem.readPlaces(node + 4u, std::span(triangle.places.data(), triangle.count));
     packet.site = mem.placingSite(node + 4u, words);
-    packets_.push_back(packet);
-    node += 4u + packet.count * 4u;
+    node += 4u + triangle.count * 4u;
+    if (!candidate.nearTriangle) {
+      packets_.push_back(packet);
+      continue;
+    }
+    std::vector<TrianglePacket> pieces;
+    clipNear(triangle, nearTriangles_[*candidate.nearTriangle], lens_, pieces);
+    for (const TrianglePacket &piece : pieces) {
+      packets_.push_back({.slot = packet.slot, .site = packet.site, .triangle = piece});
+    }
   }
   if (node != end) {
     lucent::error("crash1-world-margins",
@@ -277,7 +331,10 @@ void Margins::draw(const Call &call) {
   const std::uint32_t header = c_.mem_r32(c_.mem_r32(kCameraZone) + kZoneHeader);
   const std::uint32_t worlds = c_.mem_r32(header);
   if (worlds > kMaxWorlds) {
-    lucent::error("crash1-world-margins", "zone 0x{:08X} has {} worlds, past the scratchpad table's {}", header, worlds,
+    lucent::error("crash1-world-margins",
+                  "zone 0x{:08X} has {} worlds, past the scratchpad table's {}",
+                  header,
+                  worlds,
                   kMaxWorlds);
     std::abort();
   }
@@ -291,11 +348,17 @@ void Margins::draw(const Call &call) {
         listedSlots_[(entry >> kWorldShift) * kMaxPolygons + (entry & kPolygonMask)] = 0u;
       }
     }
+    lens_ = lensOf(c_.gte());
     for (std::uint32_t world = 0; world < worlds; ++world) {
       collect(world, call.slotBase);
     }
   }
   placeAsListed(call);
+  for (std::uint32_t world = 0; world < worlds; ++world) {
+    if (beach_dunes::isBeach(c_, c_.mem_r32(kWorldTable + world * kWorldBytes + kWorldHeader))) {
+      drawDunes(world, call);
+    }
+  }
   // Farthest slot first, and the farthest first within a slot: each slot's packets are linked in drawing order.
   std::sort(candidates_.begin(), candidates_.end(), [](const Candidate &a, const Candidate &b) {
     return a.slot != b.slot ? a.slot < b.slot : a.depth > b.depth;
@@ -310,12 +373,70 @@ void Margins::draw(const Call &call) {
   for (std::size_t begin = 0; begin < all.size(); begin += perBatch) {
     drawBatch(all.subspan(begin, std::min<std::size_t>(perBatch, all.size() - begin)), call);
   }
+  insertPackets(call);
+}
+
+// The port's dunes beside the beach, through the beach's own table entry with its polygons and vertices swapped for the
+// sheets'. They are linked before everything in the slot after the sky's last, and packets_ holds them first, so they
+// cover only the sky.
+void Margins::drawDunes(std::uint32_t world, const Call &call) {
+  const std::span<const beach_dunes::Vertex> vertices = beach_dunes::vertices();
+  const std::span<const beach_dunes::Polygon> polygons = beach_dunes::polygons();
+  const std::uint32_t vertexAt = call.end - static_cast<std::uint32_t>(vertices.size_bytes());
+  const std::uint32_t polygonAt = vertexAt - static_cast<std::uint32_t>(polygons.size_bytes());
+  if (polygonAt < call.tail + kListEntries + 4u + kPacketBytes + 2u) {
+    return;
+  }
+  const std::uint32_t table = kWorldTable + world * kWorldBytes;
+  const auto writeSheets = [&](psx::present::GuestRedraw &redraw) {
+    for (std::uint32_t i = 0; i < vertices.size(); ++i) {
+      redraw.writeWord(vertexAt + i * 8u, vertices[i].first);
+      redraw.writeWord(vertexAt + i * 8u + 4u, vertices[i].second);
+    }
+    for (std::uint32_t i = 0; i < polygons.size(); ++i) {
+      redraw.writeWord(polygonAt + i * 8u, polygons[i].first);
+      redraw.writeWord(polygonAt + i * 8u + 4u, polygons[i].second);
+    }
+    redraw.writeWord(table + kWorldPolygons, polygonAt);
+    redraw.writeWord(table + kWorldVertices, vertexAt);
+  };
+  std::vector<Candidate> seen;
+  {
+    psx::present::GuestRedraw redraw(c_);
+    writeSheets(redraw);
+    Gte &gte = c_.gte();
+    for (std::uint32_t axis = 0; axis < psx::gte::kTranslationWords; ++axis) {
+      gte.writeControl(psx::gte::kTranslationX + axis, c_.mem_r32(table + kWorldTranslation + axis * 4u));
+    }
+    const std::uint32_t slot = std::min(nearest_[kSkyWorld] + 1u, kSlotMask);
+    for (std::uint32_t polygon = 0; polygon < polygons.size(); ++polygon) {
+      loadPolygon(c_, gte, polygonAt + polygon * 8u, vertexAt);
+      gte.execute(psx::gte::kRtpt);
+      if ((gte.readControl(psx::gte::kFlag) & kUnprojectable) == 0u && crossesMargin(gte)) {
+        seen.push_back({depthSum(gte), slot, static_cast<std::uint16_t>((world << kWorldShift) | polygon)});
+      }
+    }
+  }
+  std::sort(seen.begin(), seen.end(), [](const Candidate &a, const Candidate &b) {
+    return a.depth > b.depth;
+  });
+  const std::uint32_t perBatch = (polygonAt - call.tail - kListEntries - 4u) / (kPacketBytes + 2u);
+  const std::span<const Candidate> all(seen);
+  for (std::size_t begin = 0; begin < all.size(); begin += perBatch) {
+    const std::span<const Candidate> batch = all.subspan(begin, std::min<std::size_t>(perBatch, all.size() - begin));
+    psx::present::GuestRedraw redraw(c_);
+    writeSheets(redraw);
+    runBatch(redraw, (polygonAt - (kListEntries + static_cast<std::uint32_t>(batch.size()) * 2u)) & ~3u, batch, call);
+  }
+}
+
+void Margins::insertPackets(const Call &call) {
   for (const Packet &packet : packets_) {
     c_.hostPackets.insertBefore(c_,
                                 call.ot,
                                 linkOf(c_.mem_r32(call.ot + packet.slot * 4u)),
-                                {.words = std::span(packet.words.data(), packet.count),
-                                 .places = std::span(packet.places.data(), packet.count),
+                                {.words = std::span(packet.triangle.words.data(), packet.triangle.count),
+                                 .places = std::span(packet.triangle.places.data(), packet.triangle.count),
                                  .marginsOnly = true},
                                 packet.site);
   }
@@ -324,7 +445,8 @@ void Margins::draw(const Call &call) {
 template <std::uint32_t Entry> void transformWorlds(Core *core) {
   const psx::present::CullWindow canvas =
       psx::present::recordCanvasColumns(core->game->guestDisplay.plan(), crash::world::kScreenColumns);
-  Call call{.entry = Entry, .list = core->r[kA0], .ot = core->r[kA1], .slotBase = core->r[kA2], .animFrame = core->r[kA3]};
+  Call call{
+      .entry = Entry, .list = core->r[kA0], .ot = core->r[kA1], .slotBase = core->r[kA2], .animFrame = core->r[kA3]};
   call.tailWord = core->mem_r32(core->r[kSp] + kTailWordArgument);
   if (!callOriginalOrPropagate(*core, Entry)) {
     return;

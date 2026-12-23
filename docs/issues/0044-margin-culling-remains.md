@@ -1,12 +1,12 @@
 ---
 id: 44
 title: Margin culling remains
-status: open
+status: resolved
 symptom: "User report: the culling was not fixed (Crash Bandicoot, 16:9)"
 state_items: S006
 tags: crash1,widescreen,culling,user-report
 created: 2026-11-21
-updated: 2026-12-22
+updated: 2026-12-23
 ---
 
 # 0044 — Margin culling remains
@@ -58,9 +58,19 @@ the margins' order.
 
 The order was fixed by `fix(render): Crash 1 margin polygons take the sort list's slots`.
 
-Seen at 16:9 on 2026-12-22 (87f03f1, psxport ed4c3df2):
-- Crash 3, N. Gin (`warp scene 0x05`): the moon and the sky end in ragged black edges inside both margins.
-- Crash 1, N. Sanity Beach's start and its temple stairs: patches of the clear colour at the left edge. They are steady,
-  unlike issue 0055's. Not traced: either the zone holds nothing there, or the drawer skipped a polygon with a corner
-  behind or near the eye.
-  The published v0.3.0 on a Mac (M2, 2026-12-23) shows them at N. Sanity Beach's start on both sides, the right one included.
+## The beach's clear-colour patches (user, 2026-12-23)
+
+The user asked for the clear-colour gap beside the statue at N. Sanity Beach's start to be covered. Two causes:
+
+- At the start every loaded polygon was projected from a RAM dump: the zone's sand, statue and sky end just past the
+  4:3 view, so nothing exists to draw there.
+- Farther on, polygons with a corner beside or behind the camera were skipped, because the GTE cannot project such a
+  corner. This reached every Crash 1 level.
+
+Fix: `crash1::beach_dunes` adds the port's own sand on both sides of the beach, in the beach's sand texture and light,
+drawn right in front of the sky and only in the margins. `crash1::clipNear` cuts a margin polygon at the camera's near
+plane and draws the part in view.
+
+Seen on 2026-12-23: the walk from the start to the first crab at 16:9 has no patch except a sliver at the right edge by
+the second palm, and the first steps at 21:9 have only the sky's two top corners. The start at 4:3 and scenes 0x05, 0x0E,
+0x11, 0x12, 0x14, 0x16, 0x1C, 0x20 and 0x22 at 16:9 look the same as in v0.3.1. What is left elsewhere is issue 0060.
