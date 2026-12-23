@@ -10,9 +10,10 @@
 namespace crash {
 
 Session::Session(const TitleFacts &facts, Game &game)
-    : frameCut(facts.frame), frameState(game), spareLife(facts.lifeScript),
+    : frameCut(facts.frame), frameState(game), spareLife(facts.lifeScript), hudPlacement(facts.hud),
       drawReplay_(facts.replay ? std::make_unique<DrawReplay>(*facts.replay) : nullptr),
-      poses_(facts.poses ? std::make_unique<PoseBlend>(*facts.poses) : nullptr) {
+      poses_(facts.poses ? std::make_unique<PoseBlend>(*facts.poses) : nullptr),
+      hudQueue_(facts.hudQueue ? std::make_unique<HudQueue>(*facts.hudQueue, hudPlacement) : nullptr) {
   if (facts.cameraCuts) {
     cameraCuts_.emplace(*facts.cameraCuts);
   }

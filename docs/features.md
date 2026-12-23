@@ -42,6 +42,7 @@ title's own rows name `titles/<title>/`.
 |---|---|---|
 | 1 | psxport F-WIDE.1 | `game/runtime/runtime.cpp:Runtime::guestWidescreenProjection` — the stock aspect policy; Record widens the canvas, the retail centre stays |
 | 2 | psxport F-WIDE.2 | `game/render/world_margins.cpp:drawMargins` (Crash 2, 3) and `titles/crash1/render/world_margins.cpp:WorldMargins` (Crash 1) — the loaded worlds' polygons the 4:3 sort list leaves out, drawn into the margins as host packets (issue 0030) |
+| 3 | psxport F-WIDE.2 | `game/gool/hud_placement.cpp:HudPlacement` — HUD elements at the sides, applied by `crash1::ObjectWalk` and `crash::HudQueue` (plan 0063) |
 
 ## F-FPS60
 

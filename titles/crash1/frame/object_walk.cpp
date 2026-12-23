@@ -2,8 +2,10 @@
 
 #include "core.h"
 #include "crash1/entry/session.h"
+#include "crash1/render/draw_context.h"
 #include "guest_call.h"
 #include "guest_redraw.h"
+#include "hud_anchor_packets.h"
 #include "native_dispatch.h"
 #include "r3000.h"
 
@@ -66,18 +68,25 @@ void ObjectWalk::traverse(Core &core, bool replaying) {
 }
 
 void ObjectWalk::transform(Core &core, bool replaying) {
+  const std::uint32_t object = core.r[psx::cpu::kA0];
   if (!replaying && list_) {
     if (count_ == drawn_.size()) {
       drawn_.emplace_back();
     }
     Drawn &drawn = drawn_[count_++];
     drawn.list = *list_;
-    drawn.object = core.r[psx::cpu::kA0];
+    drawn.object = object;
     for (std::uint32_t word = 0; word < kRecordWords; ++word) {
       drawn.record[word] = core.mem_r32(drawn.object + word * 4u);
     }
   }
+  const DrawContext context(core);
+  const std::uint32_t first = context.tail();
   psx::cpu::callOriginalToReturn(core, facts::kObjectTransform, psx::cpu::ExecutionBudget::currentTurn(core), kOwner);
+  if (const std::uint32_t end = context.tail(); end != first) {
+    psx::present::moveHudElement(
+        core, context.ot(), {.first = first, .end = end}, session(core).hudPlacement.shift(core, object));
+  }
 }
 
 void ObjectWalk::traverseOverride(Core *core) {

@@ -289,6 +289,36 @@ constexpr crash::FrontEndFacts kFrontEnd{
     .clearedGlobals = kClearedGlobals,
 };
 
+// The HUD (crash2-decomp docs/notes/hud.md): DispC's lives and fruit (0, 1), crystals and gems (13, 14, the bonus
+// round's fruit and lives too), the countdown (25) and their digits (10); BosBC's health bar (0) and its pieces (1, 2);
+// FruiC state 13, a pickup flying to its counter. The crates (15, 22) and the bonus tokens (11) stand at the centre.
+constexpr std::array<crash::HudFacts::Element, 2> kHudElements{{
+    {.eid = 0x4E938CCDu, .standing = crash::subtypes({0, 1, 13, 14, 25, 27}), .following = crash::subtypes({10})},
+    {.eid = 0x4AC392CDu, .standing = crash::subtypes({0}), .following = crash::subtypes({1, 2})},
+}};
+constexpr crash::HudFacts kHud{
+    .exec = 0x0Cu,
+    .creator = 0x50u,
+    .state = 0x1Cu,
+    .stateTime = 0xE0u,
+    .subtype = 0xB4u,
+    .position = 0x60u,
+    .target = 0x90u,
+    .elements = kHudElements,
+    .pickup = {.eid = 0x52DBC94Du, .state = 13u},
+    .arrival = std::nullopt,
+};
+constexpr crash::HudQueueFacts kHudQueue{
+    .drawObjects = exe::Gfx_DrawObjects,
+    .nodeStart = exe::func_80043074,
+    .nodeReturn = exe::Gfx_DrawObjects + 0xDCu,
+    .nodeObject = 0x10u,
+    .frameCursor = 0x8u,
+    .drawCursor = 0x1F800014u,
+    .orderingTable = kReplay.orderingTable,
+    .drawText = 0u,
+};
+
 constexpr crash::TitleFacts kFacts{
     .crt0 = kCrt0,
     .staticConstructors = exe::__main,
@@ -310,6 +340,8 @@ constexpr crash::TitleFacts kFacts{
     // The pad routine 0x800158E0 takes ID 0x73 (and 0x53) as analog and reads the sticks.
     .analogPad = true,
     .replay = kReplay,
+    .hud = kHud,
+    .hudQueue = kHudQueue,
     .poses = kPoses,
     .cameraCuts = kCameraCuts,
     .frontEnd = kFrontEnd,

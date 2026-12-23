@@ -75,9 +75,16 @@ inline constexpr std::uint32_t kTokenBlinkStep = 0x12C00u;
 // GoolObj: exec, then vectors.trans (+0x80), rot (+0x8C, 4096 a turn) and scale (+0x98), anim_seq and anim_frame.
 namespace object {
 inline constexpr std::uint32_t kExec = 0x20u;
+inline constexpr std::uint32_t kState = 0x2Cu;
+inline constexpr std::uint32_t kCreator = 0x70u;
 inline constexpr std::uint32_t kTrans = 0x80u;
 inline constexpr std::uint32_t kRot = 0x8Cu;
 inline constexpr std::uint32_t kScale = 0x98u;
+// target_rot: a pickup flying to its counter holds the place it flies to there.
+inline constexpr std::uint32_t kTarget = 0xB0u;
+inline constexpr std::uint32_t kSubtype = 0xD4u;
+// The tick the state began.
+inline constexpr std::uint32_t kStateTime = 0x100u;
 // The GOOL stack pointer. While the object's code waits, the word below it is its wait: ticks << 24 | the tick it
 // began; the anim-frame ops (0x83, 0x84) push the ticks the frame they set is held for (src/main/gool/interpret.c).
 inline constexpr std::uint32_t kStackPointer = 0xDCu;

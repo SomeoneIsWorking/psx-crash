@@ -116,6 +116,26 @@ constexpr psx::host::TitleIdentity kIdentity{
 // Cam_Update has no prepared cut or zone walk mode.
 constexpr crash::CameraCutFacts kCameraCuts{.loadCheckpoint = exe::Level_Restart};
 
+// The HUD (crash-bandicoot-decomp docs/notes/hud.md): DispC's lives and fruit (0, 1, 12 as 0), their digits (10), the
+// bonus tokens just collected (5, which blink by stepping off the screen) and held (11); ShadC's boss health bar (4)
+// and its pieces (5); FruiC state 12, a pickup flying to its counter.
+constexpr std::array<crash::HudFacts::Element, 2> kHudElements{{
+    {.eid = 0x4E938CCDu, .standing = crash::subtypes({0, 1, 5, 11, 12}), .following = crash::subtypes({10})},
+    {.eid = 0x6C8946CDu, .standing = crash::subtypes({4}), .following = crash::subtypes({5})},
+}};
+constexpr crash::HudFacts kHud{
+    .exec = frame_facts::object::kExec,
+    .creator = frame_facts::object::kCreator,
+    .state = frame_facts::object::kState,
+    .stateTime = frame_facts::object::kStateTime,
+    .subtype = frame_facts::object::kSubtype,
+    .position = frame_facts::object::kTrans,
+    .target = frame_facts::object::kTarget,
+    .elements = kHudElements,
+    .pickup = {.eid = 0x52DBC94Du, .state = 12u},
+    .arrival = std::nullopt,
+};
+
 constexpr crash::TitleFacts kFacts{
     .crt0 = kCrt0,
     .staticConstructors = exe::__main,
@@ -137,6 +157,8 @@ constexpr crash::TitleFacts kFacts{
     // Crash 1 predates the DualShock: its pad routine reads the digital packet.
     .analogPad = false,
     .replay = std::nullopt,
+    .hud = kHud,
+    .hudQueue = std::nullopt,
     .poses = std::nullopt,
     .cameraCuts = kCameraCuts,
 };

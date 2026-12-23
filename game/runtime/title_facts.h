@@ -7,8 +7,10 @@
 #include "frame/camera_cuts.h"
 #include "frame/frame_program.h"
 #include "front_end/front_end_facts.h"
+#include "gool/hud_facts.h"
 #include "gool/spare_life.h"
 #include "guest_address_range.h"
+#include "render/hud_queue.h"
 #include "replay/pose_blend.h"
 #include "replay/replay_facts.h"
 #include "runtime/guest_function_range.h"
@@ -46,6 +48,9 @@ struct TitleFacts {
   bool analogPad = false;
   // The shared draw replay's facts; empty for a title with a replay of its own (Crash 1).
   std::optional<ReplayFacts> replay;
+  // The HUD's objects, and how the shared object queue draws them (empty for a title with a draw of its own, Crash 1).
+  HudFacts hud;
+  std::optional<HudQueueFacts> hudQueue;
   // The vertex-animated poses the replay blends through the morph reader; empty for a title without them.
   std::optional<PoseFacts> poses;
   // The camera cuts the title declares (CameraCuts).

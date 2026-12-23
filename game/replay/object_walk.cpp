@@ -4,13 +4,17 @@
 #include "guest_call.h"
 #include "native_dispatch.h"
 #include "r3000.h"
+#include "render/hud_queue.h"
 #include "runtime/session.h"
 
 namespace crash {
 
-void ObjectWalk::forEachList(Core &core, QueuePoses *poses) {
+void ObjectWalk::forEachList(Core &core, QueuePoses *poses, HudQueue *hud) {
   // Obj_UpdateAll is the one caller that passes Obj_Update; a replay's runs inside a GuestRedraw.
   const bool update = core.r[psx::cpu::kA1] == facts_.objUpdate;
+  if (update && hud != nullptr) {
+    hud->openWalk(core);
+  }
   if (update && core.writeRollback.armed()) {
     const std::uint32_t argument = core.r[psx::cpu::kA2];
     for (const std::uint32_t object : queued_) {
@@ -29,7 +33,7 @@ void ObjectWalk::forEachList(Core &core, QueuePoses *poses) {
   (void)psx::cpu::callOriginalOrPropagate(core, facts_.objForEachList);
 }
 
-void ObjectWalk::queue(Core &core, QueuePoses *poses) {
+void ObjectWalk::queue(Core &core, QueuePoses *poses, HudQueue *hud) {
   const std::uint32_t object = core.r[4];
   const std::uint32_t place = core.r[5];
   if (!core.writeRollback.armed()) {
@@ -40,6 +44,7 @@ void ObjectWalk::queue(Core &core, QueuePoses *poses) {
   }
   const std::uint32_t frame = core.mem_r32(facts_.buildBuffer);
   const std::uint32_t head = core.mem_r32(frame + facts_.packetHead);
+  const std::uint32_t cursor = hud != nullptr ? hud->cursor(core, frame) : 0u;
   core.r[4] = object;
   core.r[5] = place;
   psx::cpu::callOriginalToReturn(
@@ -47,16 +52,19 @@ void ObjectWalk::queue(Core &core, QueuePoses *poses) {
   if (const std::uint32_t packet = core.mem_r32(frame + facts_.packetHead); packet != head && poses != nullptr) {
     poses->queued(core, packet);
   }
+  if (hud != nullptr) {
+    hud->drewText(core, frame, object, cursor);
+  }
 }
 
 void ObjectWalk::forEachListOverride(Core *core) {
   Session &owner = session(*core);
-  owner.drawReplay().walk().forEachList(*core, owner.queuePoses());
+  owner.drawReplay().walk().forEachList(*core, owner.queuePoses(), owner.hudQueue());
 }
 
 void ObjectWalk::queueOverride(Core *core) {
   Session &owner = session(*core);
-  owner.drawReplay().walk().queue(*core, owner.queuePoses());
+  owner.drawReplay().walk().queue(*core, owner.queuePoses(), owner.hudQueue());
 }
 
 void ObjectWalk::registerOverrides(Core &core, const ReplayFacts &facts) {

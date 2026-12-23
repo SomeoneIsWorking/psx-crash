@@ -5,7 +5,9 @@
 #include "frame/frame_state.h"
 #include "front_end/front_end.h"
 #include "game_runtime.h"
+#include "gool/hud_placement.h"
 #include "gool/spare_life.h"
+#include "render/hud_queue.h"
 #include "replay/draw_replay.h"
 #include "replay/object_walk.h"
 #include "replay/pose_blend.h"
@@ -29,6 +31,7 @@ public:
   FrameCut frameCut;
   FrameState frameState;
   SpareLife spareLife;
+  HudPlacement hudPlacement;
 
   // The title's front end at a frame start, before the guest turn: its Start skips, title menu and autosave.
   virtual void frontEndFrame(Core &core);
@@ -47,6 +50,10 @@ public:
   [[nodiscard]] QueuePoses *queuePoses() {
     return poses_.get();
   }
+  // The HUD's share of the object queue; none for a title that draws its objects another way.
+  [[nodiscard]] HudQueue *hudQueue() {
+    return hudQueue_.get();
+  }
   // The morph reader the poses weigh; aborts for a title without pose facts.
   [[nodiscard]] MorphReader &morphReader();
   // The camera cut declarations; aborts for a title without their facts.
@@ -55,6 +62,7 @@ public:
 private:
   std::unique_ptr<DrawReplay> drawReplay_;
   std::unique_ptr<PoseBlend> poses_;
+  std::unique_ptr<HudQueue> hudQueue_;
   std::optional<CameraCuts> cameraCuts_;
   std::unique_ptr<FrontEnd> frontEnd_;
 };

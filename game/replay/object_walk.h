@@ -13,6 +13,8 @@ class Core;
 
 namespace crash {
 
+class HudQueue;
+
 // A title's object poses at the queue: what a replay writes before Gfx_QueueObject reads the object, and the packet it
 // queued; and the pose fetch the logic paths run before an object places itself.
 class QueuePoses {
@@ -33,8 +35,8 @@ public:
 private:
   static void forEachListOverride(Core *core);
   static void queueOverride(Core *core);
-  void forEachList(Core &core, QueuePoses *poses);
-  void queue(Core &core, QueuePoses *poses);
+  void forEachList(Core &core, QueuePoses *poses, HudQueue *hud);
+  void queue(Core &core, QueuePoses *poses, HudQueue *hud);
 
   const ReplayFacts &facts_;
   std::vector<std::uint32_t> queued_;

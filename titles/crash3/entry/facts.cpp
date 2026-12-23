@@ -287,6 +287,43 @@ constexpr crash::FrontEndFacts kFrontEnd{
     .clearedGlobals = kClearedGlobals,
 };
 
+// The HUD (crash3-decomp docs/notes/hud.md): DispC's lives and fruit (0, 1), crystals and gems (13, 14, the bonus
+// round's fruit and lives too) and their digits (10); BosBC's health bar (0) and its pieces (1); the plane levels'
+// target count and health (BarOC 8, 9, their parts 10, 11, 12 and 14; BaROC 2, 3); the motorcycle races' place (HRdOC
+// 3, 5); FruiC state 12, a pickup flying to its counter; the time trial clock (DispC 25), which flies from the level
+// to the right. The crates (15, 22) and the bonus tokens (11) stand at the centre.
+constexpr std::array<crash::HudFacts::Element, 5> kHudElements{{
+    {.eid = 0x4E938CCDu, .standing = crash::subtypes({0, 1, 13, 14, 32}), .following = crash::subtypes({10})},
+    {.eid = 0x4AC392CDu, .standing = crash::subtypes({0}), .following = crash::subtypes({1})},
+    {.eid = 0x4A53794Du, .standing = crash::subtypes({8, 9}), .following = crash::subtypes({10, 11, 12, 14})},
+    {.eid = 0x4A56B94Du, .standing = crash::subtypes({2, 3}), .following = 0u},
+    {.eid = 0x57A9B94Du, .standing = crash::subtypes({3, 5}), .following = 0u},
+}};
+constexpr crash::HudFacts kHud{
+    .exec = 0x0Cu,
+    .creator = 0x50u,
+    .state = 0x1Cu,
+    .stateTime = 0xE0u,
+    .subtype = 0xB4u,
+    .position = 0x60u,
+    .target = 0x90u,
+    .elements = kHudElements,
+    .pickup = {.eid = 0x52DBC94Du, .state = 12u},
+    .arrival =
+        crash::HudFacts::Arrival{
+            .eid = 0x4E938CCDu, .subtype = 25u, .projection = 0x120u, .screenProjection = 6u, .restY = -22016},
+};
+constexpr crash::HudQueueFacts kHudQueue{
+    .drawObjects = exe::Gfx_DrawObjects,
+    .nodeStart = exe::Gfx_LoadRotation,
+    .nodeReturn = exe::Gfx_DrawObjects + 0xD8u,
+    .nodeObject = 0x10u,
+    .frameCursor = 0x8u,
+    .drawCursor = 0x1F800014u,
+    .orderingTable = kReplay.orderingTable,
+    .drawText = exe::Gfx_DrawText,
+};
+
 constexpr crash::TitleFacts kFacts{
     .crt0 = kCrt0,
     .staticConstructors = exe::__main,
@@ -309,6 +346,8 @@ constexpr crash::TitleFacts kFacts{
     // controller port's DualShock to analog itself.
     .analogPad = false,
     .replay = kReplay,
+    .hud = kHud,
+    .hudQueue = kHudQueue,
     .poses = kPoses,
     .cameraCuts = kCameraCuts,
     .frontEnd = kFrontEnd,

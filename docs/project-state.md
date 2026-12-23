@@ -35,7 +35,7 @@ Vanilla PlayStation emulation of each North American retail disc.
 
 | Delta | State | Evidence or gap |
 |---|---|---|
-| Widescreen | partial | Record widens the canvas at 16:9 for all three titles with the retail centre kept; Crash 2's and Crash 3's worlds, Crash 3's water grid and Crash 1's object cull test against the widened canvas; Crash 2's and Crash 3's margins also draw the polygons their sort lists leave out, as Crash 1's do (S006, issue 0030) |
+| Widescreen | partial | Record widens the canvas at 16:9 for all three titles with the retail centre kept; Crash 2's and Crash 3's worlds, Crash 3's water grid and Crash 1's object cull test against the widened canvas; Crash 2's and Crash 3's margins also draw the polygons their sort lists leave out, as Crash 1's do (S006, issue 0030); the counters, clocks and health bars that stand at a side in 4:3 stand at that side of the wide picture (plan 0063) |
 | 60 fps interpolation | partial | S007 |
 | Loading removal | partial | S016 |
 | Setup | partial | `run.sh` provisions, identity-checks and launches into psxport's in-window picker over `crash::Catalog` (Crash 1, 2, 3); headless `pick crash1`, `pick crash2`, `pick crash3` each boot; no packaged first-run disc picker yet |
