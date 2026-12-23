@@ -63,3 +63,4 @@ Seen at 16:9 on 2026-12-22 (87f03f1, psxport ed4c3df2):
 - Crash 1, N. Sanity Beach's start and its temple stairs: patches of the clear colour at the left edge. They are steady,
   unlike issue 0055's. Not traced: either the zone holds nothing there, or the drawer skipped a polygon with a corner
   behind or near the eye.
+  The published v0.3.0 on a Mac (M2, 2026-12-23) shows them at N. Sanity Beach's start on both sides, the right one included.
