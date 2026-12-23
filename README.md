@@ -61,11 +61,11 @@ Pictures at 4:3 with the resolution raised.
 
 ## Known problems
 
-In v0.3.1, the current release:
+In v0.3.2, the current release:
 
 - **None of the three games has been played through to the end in this port.** Levels in all three load and play.
-- In widescreen, scenery at the left and right edges can be missing or end in jagged edges: on the first beach in
-  Crash Bandicoot, and at N. Gin in Warped. Setting the picture to 4:3 avoids it.
+- In widescreen, scenery at the left and right edges is missing in a few levels of Crash Bandicoot, and ends in jagged
+  edges at N. Gin in Warped. Setting the picture to 4:3 avoids it.
 - Crash Bandicoot can drop frames.
 - On a Mac, only the first game has been played, briefly, on an Apple silicon model. The other two are untried there.
 
