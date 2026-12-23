@@ -103,6 +103,7 @@ constexpr psx::host::TitleIdentity kIdentity{
     .stackOffset = CRASH_EXE_STACK_OFFSET,
     .discEnvVar = "PSXPORT_CRASH3_DISC",
     .discExecutablePath = CRASH_EXE_NAME,
+    .discCrc32 = "05E3012B",
 };
 
 // The draw replay, read from the retail executable's disassembly (crash3-decomp docs/notes/frame-loop.md): the same

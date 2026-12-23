@@ -118,6 +118,7 @@ constexpr psx::host::TitleIdentity kIdentity{
     .stackOffset = CRASH_EXE_STACK_OFFSET,
     .discEnvVar = "PSXPORT_CRASH2_DISC",
     .discExecutablePath = CRASH_EXE_NAME,
+    .discCrc32 = "395C0916",
 };
 
 // The draw replay: names and sites from external/crash2-decomp (config/symbol_addrs.txt, docs/notes/frame-loop.md).

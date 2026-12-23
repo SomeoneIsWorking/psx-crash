@@ -16,14 +16,14 @@ own PlayStation discs. One program holds all three and asks which one to play.
 
 A disc image of each game you want to play; one is enough to start. No game files come with the download.
 
-| Game | Version | Disc |
-|---|---|---|
-| Crash Bandicoot | USA | `SCUS_949.00` |
-| Crash Bandicoot 2: Cortex Strikes Back | USA | `SCUS_941.54` |
-| Crash Bandicoot: Warped | USA | `SCUS_942.44` |
+| Game | Version | Disc | CRC32 |
+|---|---|---|---|
+| Crash Bandicoot | USA | `SCUS_949.00` | `41B5F211` |
+| Crash Bandicoot 2: Cortex Strikes Back | USA | `SCUS_941.54` | `395C0916` |
+| Crash Bandicoot: Warped | USA | `SCUS_942.44` | `05E3012B` |
 
-Other regions and revisions are refused. Both `.chd` and
-`.bin`/`.cue` images work.
+Other regions and revisions are refused. The image can be a `.chd` or a `.bin`/`.cue`. The CRC32 is that of the disc's
+raw data track, the `.bin` file; a `.chd` file has a different one.
 
 ## Play
 
@@ -68,7 +68,7 @@ In v0.3.0, the current release:
 - In widescreen, scenery at the left and right edges can be missing or end in jagged edges: on the first beach in
   Crash Bandicoot, and at N. Gin in Warped. Setting the picture to 4:3 avoids it.
 - Crash Bandicoot can drop frames.
-- The macOS version starts on an Apple silicon Mac, but has not been played there.
+- On a Mac, only the first game has been played, briefly, on an Apple silicon model. The other two are untried there.
 
 Press B in the game to save a report of what went wrong, or [open an
 issue](https://github.com/SomeoneIsWorking/psx-crash/issues).

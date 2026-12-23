@@ -109,6 +109,7 @@ constexpr psx::host::TitleIdentity kIdentity{
     .stackOffset = CRASH_EXE_STACK_OFFSET,
     .discEnvVar = "PSXPORT_CRASH1_DISC",
     .discExecutablePath = CRASH_EXE_NAME,
+    .discCrc32 = "41B5F211",
 };
 
 // Level_Restart, the checkpoint restore a death's GOOL op and a bonus round's return call: its Level_Update puts the
