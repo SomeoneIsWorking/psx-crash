@@ -3,12 +3,13 @@
 #include "crash1/frame/draw_replay.h"
 #include "crash1/render/block_pool.h"
 #include "crash1/save/game_save.h"
+#include "crash1/save/save_screens.h"
 #include "crash1/title/menu_continue.h"
 #include "runtime/session.h"
 
 namespace crash1 {
 
-// The shared Crash session plus Crash 1's block pool, draw replay, save and title menu.
+// The shared Crash session plus Crash 1's block pool, draw replay, save, save screens and title menu.
 class Session final : public crash::Session {
 public:
   using crash::Session::Session;
@@ -17,6 +18,7 @@ public:
   DrawReplay drawReplay;
   GameSave gameSave;
   MenuContinue menuContinue;
+  SaveScreens saveScreens;
 
   void frontEndFrame(Core &core) override;
   std::string armAutosave() override {

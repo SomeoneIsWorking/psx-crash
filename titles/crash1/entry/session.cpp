@@ -11,6 +11,7 @@ void Session::frontEndFrame(Core &core) {
   LogoSkip::frameStart(core);
   menuContinue.frameStart(core);
   gameSave.frameStart(core);
+  saveScreens.frameStart(core);
 }
 
 Session &session(Core &core) {

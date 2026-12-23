@@ -1,34 +1,36 @@
 ---
 id: 3
 title: "Players see saves, not memory cards"
-status: planned
+status: in-progress
 state_items: S019
 created: 2026-12-22
 ---
 
 # 0003 — Players see saves, not memory cards
 
-The rules are psxport `docs/plans/0245-fewer-memory-card-screens.md`. This starts after issues 0054 to 0058 land. The
+The rules are psxport `docs/plans/0245-fewer-memory-card-screens.md`. The
 card file and its format stay, and saving by hand stays.
 
-## Crash 1
+## Crash 1 (done)
 
-The card screens are `CardC` (crash-bandicoot-decomp `src/gool/CardC.gool`), all their words in its text table at 0x8D0,
-over the `Card_` state machine (`src/main/engine/card.c`) through GOOL's `memcard-op` (`Card_Control` 0x8003D4EC). The
-words are read from the table; which state shows each, and how the player reaches it, is still to be read.
+The card screens are `CardC` (crash-bandicoot-decomp `src/gool/CardC.gool`), their words in its text table at 0x8D0,
+over the `Card_` state machine (`src/main/engine/card.c`) through GOOL's `memcard-op` (`Card_Control` 0x8003D4EC).
+`crash1::SaveScreens` changes the executable as the game opens it.
 
-| message | by 0245 |
-|---|---|
-| LOOKING FOR MEMORY CARD, CHECKING FORMAT, READING CARD DIRECTORY, READING | not shown when the answer is ready at once |
-| INSERT MEMORY CARD, INSERT ANOTHER CARD | no card to insert; not reached with the port's own card, to be checked |
-| CARD IS NOT FORMATTED, NOT A FORMATTED MEMORY CARD, FORMAT CARD? NO / YES, FORMATTING | answered for the player |
-| SELECT GAME TO LOAD, SELECT SLOT FOR SAVED GAME, EMPTY | stays: the list of saves |
-| SELECT A SAVE OPTION, UPDATE SAVED GAME, PICK A NEW SLOT OR CARD | a save goes straight to the list; to be read |
-| THAT SLOT IS ALREADY IN USE, OVERWRITE IT? | stays: the game's own confirmation |
-| SAVING, SAVE COMPLETED | to be decided when seen in play |
-| MEMORY CARD (a button on the password screen) | reads as a save |
-| AN ERROR OCCURRED, TRY AGAIN, "Damaged slot" | stays, in words about the save |
-| the password screens and SHOW PASSWORD | not about the card; unchanged |
+| retail | state | now |
+|---|---|---|
+| LOOKING FOR MEMORY CARD, CHECKING FORMAT, READING CARD DIRECTORY | 4-6, 18, 19, 23 | say nothing; they are over in a few frames |
+| SELECT A SAVE OPTION: SHOW PASSWORD, PICK A NEW SLOT OR CARD, UPDATE SAVED GAME | 28 | passed by, to the save list; UPDATE SAVED GAME wrote over the last save without asking |
+| SELECT GAME TO LOAD | 7 | stays, opened on the last save |
+| SELECT SLOT FOR SAVED GAME, with PASSWORD | 24 | stays, opened on the first free place, or where it was left when the question is answered NO |
+| THAT SLOT IS ALREADY IN USE, OVERWRITE IT? NO / YES | 25 | stays: THAT SLOT HAS A SAVED GAME, OVERWRITE IT?, on NO |
+| READING, SAVING | 8, 26 | LOADING, SAVING |
+| AN ERROR OCCURRED, TRY AGAIN | 9, 27, 30 | SAVED GAME ERROR, TRY AGAIN (seen with a damaged save) |
+| INSERT MEMORY CARD, INSERT ANOTHER CARD, the format question | 4, 18, 20-22 | words about saved games; not reached: psxport formats its card file and always has one |
+| MEMORY CARD on the password screen | 35, 37 | SAVED GAMES |
+
+A save of a new place, the question answered NO (the card file unchanged) and YES (written), a load, a damaged save
+and an empty list were each played hidden through the debug server on 2026-12-23.
 
 ## Waits in the card code
 

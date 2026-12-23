@@ -48,8 +48,10 @@ Frame loop: not owned. Each step runs the core loop iteration (`native_frame.ite
 | `crash1::LogoSkip` | `titles/crash1/title/logo_skip.*` | Start on a boot logo stores the screen its GamOC object stores after its hold |
 | `crash1::MenuContinue` | `titles/crash1/title/menu_continue.*` | The main menu's CONTINUE: GamOC state 8 changed while a save copy is held (`crash::WordPatch`), the row chosen, the copy loaded before the island map |
 | `crash1::GameSave` | `titles/crash1/save/game_save.*` | Every Card_SaveGlobals record kept as the newest host copy (`CardAutosave`), the autosave on arrival at the island map, the newest copy checked and loaded |
+| `crash1::SaveScreens` | `titles/crash1/save/save_screens.*` | CardC's save and load screens as lists of saves: its option menu passed by, its words about saves, the place the list opens on |
 | `crash1::title` | `titles/crash1/title/title_screen.*` | Crash 1's title engine words: the loaded and requested screen, the screen request global, the pressed-pad word |
 | `crash::WordPatch` | `game/gool/word_patch.*` | Words of a resident GOOL executable item changed and put back, each checked against the original |
+| `crash::TextChange` | `game/gool/text_change.*` | Strings of a resident GOOL text animation replaced within the bytes they hold |
 | `crash::GuestStackBuffer` | `game/runtime/guest_stack_buffer.h` | Guest bytes below sp for a native owner's guest calls |
 | `crash::Session::frontEndFrame` | `game/runtime/session.h` | A title's front end at each frame start (Start skips, title menu, autosave), called by `crash::FrameDriver`; `armAutosave` backs the `autosave` debug verb |
 | `crash2::Runtime`, `crash2::facts` | `titles/crash2/entry/` | Crash 2's facts: libpad buffers, code-module arena, scene table, the draw replay's `ReplayFacts`, the poses' `PoseFacts` and the title scene's `FrontEndFacts` |
