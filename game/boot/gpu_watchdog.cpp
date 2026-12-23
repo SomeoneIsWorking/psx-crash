@@ -87,9 +87,9 @@ void check(Core &core, const Program &program, LeafDispatch dispatch) {
 
   core.r[4] = program.diagnosticFormat;
   core.r[5] = (core.mem_r32(program.queueWrite) - core.mem_r32(program.queueRead)) & 63u;
-  core.r[6] = core.mem_r32(core.mem_r32(program.gp0Pointer));
-  core.r[7] = core.mem_r32(core.mem_r32(program.gp1Pointer));
-  core.mem_w32(core.r[29] + 16u, core.mem_r32(core.mem_r32(program.statusPointer)));
+  core.r[6] = core.mem_r32(core.mem_r32(program.statusPointer));
+  core.r[7] = core.mem_r32(core.mem_r32(program.dmaControlPointer));
+  core.mem_w32(core.r[29] + 16u, core.mem_r32(core.mem_r32(program.dmaAddressPointer)));
   callLeaf(core, dispatch, {program.log, entry + kFirstLogReturn});
 
   core.r[4] = program.callbackFormat;
@@ -103,12 +103,12 @@ void check(Core &core, const Program &program, LeafDispatch dispatch) {
   core.mem_w32(program.criticalToken, core.r[2]);
   core.mem_w32(program.queueRead, 0u);
   core.mem_w32(program.queueWrite, 0u);
-  core.mem_w32(core.mem_r32(program.gp1Pointer), 0x401u);
-  const std::uint32_t dmaControl = core.mem_r32(program.dmaControlPointer);
-  core.mem_w32(dmaControl, core.mem_r32(dmaControl) | 0x800u);
-  const std::uint32_t gpuGp0 = core.mem_r32(program.gp0Pointer);
-  core.mem_w32(gpuGp0, 0x02000000u);
-  core.mem_w32(gpuGp0, 0x01000000u);
+  core.mem_w32(core.mem_r32(program.dmaControlPointer), 0x401u);
+  const std::uint32_t dmaPriority = core.mem_r32(program.dmaPriorityPointer);
+  core.mem_w32(dmaPriority, core.mem_r32(dmaPriority) | 0x800u);
+  const std::uint32_t gpuStatus = core.mem_r32(program.statusPointer);
+  core.mem_w32(gpuStatus, 0x02000000u);
+  core.mem_w32(gpuStatus, 0x01000000u);
   core.r[4] = core.mem_r32(program.criticalToken);
   callLeaf(core, dispatch, {program.critical, entry + kExitCriticalReturn});
 

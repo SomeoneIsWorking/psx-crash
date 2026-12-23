@@ -3,6 +3,7 @@
 // CTC2 that would rewrite the same far colour, the write here is repeated, which leaves the GTE the same.
 #include "crash2/render/world_steps.h"
 
+#include "crash2/entry/executable_symbols.h"
 #include "gte_registers.h"
 
 namespace crash2::world {
@@ -26,15 +27,17 @@ inline constexpr std::uint32_t kFogBright = 0xFF0u;
 inline constexpr std::uint32_t kFogDark = 0x200u;
 
 void fogCorners(Pass &pass, int corners) {
-  pass.charge(run(0x800459A8u, 0x800459B8u));
+  pass.charge(run(exe::Gfx_WorldFogDrawTriangle, 0x0u, 0x10u));
   pass.setGteData(psx::gte::kIr0, pass.scratchWord(scratch::kShade));
   bool previous = false;
   for (int corner = 0; corner < corners; ++corner) {
     const bool bright = (pass.words[corner] & kBit18) != 0u;
     if (corner == 0) {
-      pass.charge(bright ? run(0x80045A34u, 0x80045A58u) : run(0x800459BCu, 0x800459DCu));
+      pass.charge(bright ? run(exe::Gfx_WorldFogDrawTriangle, 0x8Cu, 0xB0u)
+                         : run(exe::Gfx_WorldFogDrawTriangle, 0x14u, 0x34u));
     } else {
-      pass.charge(bright == previous ? run(0x80045A68u, 0x80045A84u) : run(0x800459E0u, 0x80045A08u));
+      pass.charge(bright == previous ? run(exe::Gfx_WorldFogDrawTriangle, 0xC0u, 0xDCu)
+                                     : run(exe::Gfx_WorldFogDrawTriangle, 0x38u, 0x60u));
     }
     const std::uint32_t far = bright ? kFogBright : kFogDark;
     pass.setFarColour(far, far, far);
@@ -63,7 +66,7 @@ inline constexpr std::uint32_t kLampReach = 0x1320u;
 // with bit 18).
 void lampCorner(Pass &pass, const Point &at, std::uint32_t vertex) {
   if ((vertex & kBit19) != 0u) {
-    pass.charge(run(0x80042D10u, 0x80042D18u) + run(0x80042E50u, 0x80042E80u));
+    pass.charge(run(exe::Gfx_WorldLampCorner, 0x0u, 0x8u) + run(exe::Gfx_WorldLampCorner, 0x140u, 0x170u));
     pass.setFarColour(pass.scratchWord(scratch::kTintFar),
                       pass.scratchWord(scratch::kTintFar + 4u),
                       pass.scratchWord(scratch::kTintFar + 8u));
@@ -73,39 +76,39 @@ void lampCorner(Pass &pass, const Point &at, std::uint32_t vertex) {
     return;
   }
   if ((vertex & kBit18) != 0u) {
-    pass.charge(run(0x80042D10u, 0x80042D20u) + run(0x80042E48u, 0x80042E4Cu));
+    pass.charge(run(exe::Gfx_WorldLampCorner, 0x0u, 0x10u) + run(exe::Gfx_WorldLampCorner, 0x138u, 0x13Cu));
     return;
   }
-  pass.charge(run(0x80042D10u, 0x80042D20u));
+  pass.charge(run(exe::Gfx_WorldLampCorner, 0x0u, 0x10u));
   const Reach first = reach(at,
                             {.xy = pass.scratchWord(scratch::kLamp1Xy),
                              .z = pass.scratchWord(scratch::kLamp1Z),
                              .start = kLampReach,
                              .flat = kLampFlat});
-  pass.charge(first.instructions(run(0x80042D24u, 0x80042D2Cu)) + (first.out() ? 1u : 0u));
+  pass.charge(first.instructions(run(exe::Gfx_WorldLampCorner, 0x14u, 0x1Cu)) + (first.out() ? 1u : 0u));
   const Reach second = reach(at,
                              {.xy = pass.scratchWord(scratch::kLamp2Xy),
                               .z = pass.scratchWord(scratch::kLamp2Z),
                               .start = kLampReach,
                               .flat = kLampFlat});
-  pass.charge(second.instructions(run(0x80042D74u, 0x80042D80u)) + (second.out() ? 1u : 0u));
+  pass.charge(second.instructions(run(exe::Gfx_WorldLampCorner, 0x64u, 0x70u)) + (second.out() ? 1u : 0u));
   const std::uint32_t light = (first.out() ? 0u : first.left) + (second.out() ? 0u : second.left);
-  pass.charge(run(0x80042DC8u, 0x80042DD0u));
+  pass.charge(run(exe::Gfx_WorldLampCorner, 0xB8u, 0xC0u));
   if (light == 0u) {
-    pass.charge(run(0x80042E28u, 0x80042E30u));
+    pass.charge(run(exe::Gfx_WorldLampCorner, 0x118u, 0x120u));
     pass.setGteData(psx::gte::kIr1, pass.scratchWord(scratch::kLampFar));
     pass.setGteData(psx::gte::kIr2, pass.scratchWord(scratch::kLampFar + 4u));
     pass.setGteData(psx::gte::kIr3, pass.scratchWord(scratch::kLampFar + 8u));
   } else {
     const std::uint32_t between = kLampFull - light;
-    pass.charge(run(0x80042DD4u, 0x80042DDCu));
+    pass.charge(run(exe::Gfx_WorldLampCorner, 0xC4u, 0xCCu));
     if (static_cast<std::int32_t>(between) <= 0) {
-      pass.charge(run(0x80042E14u, 0x80042E24u));
+      pass.charge(run(exe::Gfx_WorldLampCorner, 0x104u, 0x114u));
       pass.setGteData(psx::gte::kIr1, pass.scratchWord(scratch::kLampFull));
       pass.setGteData(psx::gte::kIr2, pass.scratchWord(scratch::kLampFull + 4u));
       pass.setGteData(psx::gte::kIr3, pass.scratchWord(scratch::kLampFull + 8u));
     } else {
-      pass.charge(run(0x80042DE0u, 0x80042E10u));
+      pass.charge(run(exe::Gfx_WorldLampCorner, 0xD0u, 0x100u));
       pass.setFarColour(pass.scratchWord(scratch::kLampFar),
                         pass.scratchWord(scratch::kLampFar + 4u),
                         pass.scratchWord(scratch::kLampFar + 8u));
@@ -114,7 +117,7 @@ void lampCorner(Pass &pass, const Point &at, std::uint32_t vertex) {
       pass.command(kDpcs);
     }
   }
-  pass.charge(run(0x80042E34u, 0x80042E4Cu));
+  pass.charge(run(exe::Gfx_WorldLampCorner, 0x124u, 0x13Cu));
   pass.setGteData(psx::gte::kIr0, 0);
   pass.setGteData(psx::gte::kRgbc, pass.scratchWord(scratch::kCameraZ));
   pass.command(kDcpl);
@@ -156,7 +159,9 @@ void drawFogQuad(Pass &pass) {
 }
 
 void drawDepthFogTriangle(Pass &pass) {
-  pass.charge(run(0x800439D4u, 0x800439ECu) + run(0x80043A08u, 0x80043A14u) + run(0x80043A30u, 0x80043A38u));
+  pass.charge(run(exe::Gfx_WorldDepthFogDrawTriangle, 0x0u, 0x18u) +
+              run(exe::Gfx_WorldDepthFogDrawTriangle, 0x34u, 0x40u) +
+              run(exe::Gfx_WorldDepthFogDrawTriangle, 0x5Cu, 0x64u));
   const std::uint32_t sz1 = pass.gteData(psx::gte::kSz1);
   const std::uint32_t sz2 = pass.gteData(psx::gte::kSz2);
   const std::uint32_t sz3 = pass.gteData(psx::gte::kSz3);
@@ -165,25 +170,25 @@ void drawDepthFogTriangle(Pass &pass) {
   for (int corner = 0; corner < 3; ++corner) {
     fogged = depthFogCorner(pass, corner, depths);
     if (fogged) {
-      pass.charge(run(0x800439F0u, 0x80043A04u));
+      pass.charge(run(exe::Gfx_WorldDepthFogDrawTriangle, 0x1Cu, 0x30u));
     }
   }
   if (!fogged) {
     drawTriangle(pass);
     return;
   }
-  pass.charge(run(0x80043A54u, 0x80043A60u));
+  pass.charge(run(exe::Gfx_WorldDepthFogDrawTriangle, 0x80u, 0x8Cu));
   if ((pass.colour[0] | pass.colour[1] | pass.colour[2]) != 0u) {
     drawTriangle(pass);
     return;
   }
-  pass.charge(run(0x80043A64u, 0x80043A80u));
+  pass.charge(run(exe::Gfx_WorldDepthFogDrawTriangle, 0x90u, 0xACu));
   drawFlatTriangle(pass);
 }
 
 void drawDepthFogQuad(Pass &pass) {
-  pass.charge(run(0x80043A84u, 0x80043A9Cu) + run(0x80043AB8u, 0x80043AC4u) + run(0x80043AE0u, 0x80043AECu) +
-              run(0x80043B08u, 0x80043B10u));
+  pass.charge(run(exe::Gfx_WorldDepthFogDrawQuad, 0x0u, 0x18u) + run(exe::Gfx_WorldDepthFogDrawQuad, 0x34u, 0x40u) +
+              run(exe::Gfx_WorldDepthFogDrawQuad, 0x5Cu, 0x68u) + run(exe::Gfx_WorldDepthFogDrawQuad, 0x84u, 0x8Cu));
   const std::array<std::uint32_t, 4> depths{pass.scratchWord(scratch::kQuadFirstZ),
                                             pass.gteData(psx::gte::kSz1),
                                             pass.gteData(psx::gte::kSz2),
@@ -192,34 +197,35 @@ void drawDepthFogQuad(Pass &pass) {
   for (int corner = 0; corner < 4; ++corner) {
     fogged = depthFogCorner(pass, corner, depths);
     if (fogged) {
-      pass.charge(run(0x80043AA0u, 0x80043AB4u));
+      pass.charge(run(exe::Gfx_WorldDepthFogDrawQuad, 0x1Cu, 0x30u));
     }
   }
   if (!fogged) {
     drawQuad(pass);
     return;
   }
-  pass.charge(run(0x80043B2Cu, 0x80043B38u));
+  pass.charge(run(exe::Gfx_WorldDepthFogDrawQuad, 0xA8u, 0xB4u));
   if ((pass.colour[0] | pass.colour[1] | pass.colour[2] | pass.colour[3]) != 0u) {
     drawQuad(pass);
     return;
   }
-  pass.charge(run(0x80043B3Cu, 0x80043B58u));
+  pass.charge(run(exe::Gfx_WorldDepthFogDrawQuad, 0xB8u, 0xD4u));
   drawFlatQuad(pass);
 }
 
 void drawTintTriangle(Pass &pass) {
-  pass.charge(run(0x800449B0u, 0x800449C0u) + run(0x800449CCu, 0x800449D8u) + run(0x800449E4u, 0x800449F0u) +
-              run(0x800449FCu, 0x80044A00u) + 2u * markedCount(pass, 3, VertexBit{kBit19}));
+  pass.charge(run(exe::Gfx_WorldTintDrawTriangle, 0x0u, 0x10u) + run(exe::Gfx_WorldTintDrawTriangle, 0x1Cu, 0x28u) +
+              run(exe::Gfx_WorldTintDrawTriangle, 0x34u, 0x40u) + run(exe::Gfx_WorldTintDrawTriangle, 0x4Cu, 0x50u) +
+              2u * markedCount(pass, 3, VertexBit{kBit19}));
   pass.setGteData(psx::gte::kIr0, pass.scratchWord(scratch::kTint));
   cueMarked(pass, 3, VertexBit{kBit19});
   drawTriangle(pass);
 }
 
 void drawTintQuad(Pass &pass) {
-  pass.charge(run(0x80044A04u, 0x80044A14u) + run(0x80044A20u, 0x80044A2Cu) + run(0x80044A38u, 0x80044A44u) +
-              run(0x80044A50u, 0x80044A5Cu) + run(0x80044A68u, 0x80044A6Cu) +
-              2u * markedCount(pass, 4, VertexBit{kBit19}));
+  pass.charge(run(exe::Gfx_WorldTintDrawQuad, 0x0u, 0x10u) + run(exe::Gfx_WorldTintDrawQuad, 0x1Cu, 0x28u) +
+              run(exe::Gfx_WorldTintDrawQuad, 0x34u, 0x40u) + run(exe::Gfx_WorldTintDrawQuad, 0x4Cu, 0x58u) +
+              run(exe::Gfx_WorldTintDrawQuad, 0x64u, 0x68u) + 2u * markedCount(pass, 4, VertexBit{kBit19}));
   pass.setGteData(psx::gte::kIr0, pass.scratchWord(scratch::kTint));
   cueMarked(pass, 4, VertexBit{kBit19});
   drawQuad(pass);
@@ -235,7 +241,8 @@ void wavePolygon(Pass &pass, int corners, Step draw) {
   for (int corner = 0; corner < corners; ++corner) {
     all &= pass.words[corner];
   }
-  pass.charge(corners == 4 ? run(0x80043D34u, 0x80043D48u) : run(0x80043C2Cu, 0x80043C3Cu));
+  pass.charge(corners == 4 ? run(exe::Gfx_WorldWaveDrawQuad, 0x0u, 0x14u)
+                           : run(exe::Gfx_WorldWaveDrawTriangle, 0x0u, 0x10u));
   if ((all & kBit19) == 0u) {
     draw(pass);
     return;
@@ -250,30 +257,34 @@ void wavePolygon(Pass &pass, int corners, Step draw) {
 } // namespace
 
 void drawLampTriangle(Pass &pass) {
-  pass.charge(run(0x80042E84u, 0x80042EB8u) + 2u * run(0x80042EBCu, 0x80042ED0u) + run(0x80042EECu, 0x80042F04u));
+  pass.charge(run(exe::Gfx_WorldLampDrawTriangle, 0x0u, 0x34u) +
+              2u * run(exe::Gfx_WorldLampDrawTriangle, 0x38u, 0x4Cu) +
+              run(exe::Gfx_WorldLampDrawTriangle, 0x68u, 0x80u));
   lampColours(pass, 3);
   drawTriangle(pass);
 }
 
 void drawLampQuad(Pass &pass) {
-  pass.charge(run(0x80042F08u, 0x80042F40u) + 3u * run(0x80042F44u, 0x80042F58u) + run(0x80042F8Cu, 0x80042FA4u));
+  pass.charge(run(exe::Gfx_WorldLampDrawQuad, 0x0u, 0x38u) + 3u * run(exe::Gfx_WorldLampDrawQuad, 0x3Cu, 0x50u) +
+              run(exe::Gfx_WorldLampDrawQuad, 0x84u, 0x9Cu));
   lampColours(pass, 4);
   drawQuad(pass);
 }
 
 void projectWaveTriangle(Pass &pass) {
   const std::uint32_t phase = pass.scratchWord(scratch::kPhase);
-  pass.charge(run(0x80043B74u, 0x80043B80u) + 2u * run(0x80043BB8u, 0x80043BBCu));
+  pass.charge(run(exe::Gfx_WorldWaveProjectTriangle, 0x0u, 0xCu) +
+              2u * run(exe::Gfx_WorldWaveProjectTriangle, 0x44u, 0x48u));
   if ((pass.words[0] & kBit18) != 0u) {
-    pass.charge(run(0x80043B84u, 0x80043BB4u));
+    pass.charge(run(exe::Gfx_WorldWaveProjectTriangle, 0x10u, 0x40u));
     waveVector(pass, psx::gte::kVxy0, phase);
   }
   if ((pass.words[1] & kBit18) != 0u) {
-    pass.charge(run(0x80043BC0u, 0x80043BF0u));
+    pass.charge(run(exe::Gfx_WorldWaveProjectTriangle, 0x4Cu, 0x7Cu));
     waveVector(pass, psx::gte::kVxy1, phase);
   }
   if ((pass.words[2] & kBit18) != 0u) {
-    pass.charge(run(0x80043BFCu, 0x80043C28u));
+    pass.charge(run(exe::Gfx_WorldWaveProjectTriangle, 0x88u, 0xB4u));
     pass.lastXy = waved(pass, pass.lastXy, phase);
     pass.setGteData(psx::gte::kVxy2, pass.lastXy);
   }
@@ -282,21 +293,21 @@ void projectWaveTriangle(Pass &pass) {
 
 void projectWaveQuad(Pass &pass) {
   const std::uint32_t phase = pass.scratchWord(scratch::kPhase);
-  pass.charge(run(0x80043C48u, 0x80043C54u) + 3u * run(0x80043C8Cu, 0x80043C90u));
+  pass.charge(run(exe::Gfx_WorldWaveProjectQuad, 0x0u, 0xCu) + 3u * run(exe::Gfx_WorldWaveProjectQuad, 0x44u, 0x48u));
   if ((pass.words[0] & kBit18) != 0u) {
-    pass.charge(run(0x80043C58u, 0x80043C88u));
+    pass.charge(run(exe::Gfx_WorldWaveProjectQuad, 0x10u, 0x40u));
     waveVector(pass, psx::gte::kVxy0, phase);
   }
   if ((pass.words[1] & kBit18) != 0u) {
-    pass.charge(run(0x80043C94u, 0x80043CC4u));
+    pass.charge(run(exe::Gfx_WorldWaveProjectQuad, 0x4Cu, 0x7Cu));
     waveVector(pass, psx::gte::kVxy1, phase);
   }
   if ((pass.words[2] & kBit18) != 0u) {
-    pass.charge(run(0x80043CD0u, 0x80043D00u));
+    pass.charge(run(exe::Gfx_WorldWaveProjectQuad, 0x88u, 0xB8u));
     waveVector(pass, psx::gte::kVxy2, phase);
   }
   if ((pass.words[3] & kBit18) != 0u) {
-    pass.charge(run(0x80043D0Cu, 0x80043D30u));
+    pass.charge(run(exe::Gfx_WorldWaveProjectQuad, 0xC4u, 0xE8u));
     pass.lastXy = waved(pass, pass.lastXy, phase);
   }
   projectQuad(pass);

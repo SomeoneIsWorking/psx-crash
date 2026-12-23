@@ -39,8 +39,9 @@ evidence proves a shared `game/` owner.
 
 Each title's decomp is a pinned submodule that holds its RE notes and symbol map: Crash 1 `external/crash-bandicoot-decomp`
 (our fork of khasinski's; no licence, evidence and names only), Crash 2 `external/crash2-decomp` (our fork of
-Gabriel-TwoBits'; GPL-3.0, evidence and names only), Crash 3 `external/crash3-decomp` (ours, MIT). Guest addresses move
-from the port's hand-written facts to the decomps' maps by `docs/plans/0001-addresses-from-the-decomp-symbol-map.md`.
+Gabriel-TwoBits'; GPL-3.0, evidence and names only), Crash 3 `external/crash3-decomp` (ours, MIT). Guest addresses
+are generated from the decomps' maps (`exe::`, `docs/plans/0001-addresses-from-the-decomp-symbol-map.md`): name a new one
+in the decomp first.
 
 ## Picture
 

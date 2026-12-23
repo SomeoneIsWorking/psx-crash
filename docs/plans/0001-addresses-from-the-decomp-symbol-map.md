@@ -1,7 +1,7 @@
 ---
 id: 1
 title: Guest addresses from the decomp symbol map
-status: in-progress
+status: done
 created: 2026-11-13
 ---
 
@@ -36,5 +36,5 @@ it).
 - 2026-12-23: Crash 3, then Crash 1. Every object file is byte for byte what it was, except three words of the two
   `entry/facts.cpp`: the hand-written ends of Crash 1's `CORE_Loop` (0x80012560, really 0x80012580) and Crash 3's
   `Gfx_EndFrame` (0x80016CE8, really 0x80016CE4) were wrong. Nothing but a range check reads them.
-- Left: Crash 2, whose names are in its map; its `entry/facts.cpp`, world renderer facts and the shared
-  `game/render/world_modes.cpp` still hold addresses.
+- 2026-12-23: Crash 2, with 55 names given in its decomp's C and map together (the retail SHA-1 holds). Every object
+  file is byte for byte what it was. Each game was warped into two or three levels after its change.

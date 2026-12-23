@@ -16,14 +16,9 @@
 
 namespace crash::world {
 
-// The instructions in the retail run [first, last], delay slots included.
-constexpr std::uint32_t run(std::uint32_t first, std::uint32_t last) {
+// The instructions of a retail routine from its offset `first` to its offset `last`, both included.
+constexpr std::uint32_t run([[maybe_unused]] std::uint32_t routine, std::uint32_t first, std::uint32_t last) {
   return (last - first) / 4u + 1u;
-}
-
-// The run between two offsets in a retail routine.
-constexpr std::uint32_t run(std::uint32_t routine, std::uint32_t first, std::uint32_t last) {
-  return run(routine + first, routine + last);
 }
 
 // SRA and the sign bit of a guest word.

@@ -2,13 +2,14 @@
 
 Where code lives in the Crash trilogy port. Capability state is in `docs/project-state.md`, feature hops in
 `docs/features.md`, the evidence chain, symbol map and RE notes in each title's decomp (`external/crash-bandicoot-decomp`, `external/crash2-decomp`, `external/crash3-decomp`), atomic work in `docs/issues/`. A title's
-measured executable facts are in `titles/<title>/executable.json` and its `entry/facts.cpp`.
+guest addresses come from its decomp's symbol map (`exe::`, `titles/<title>/entry/executable_symbols.h`, plan 0001);
+`titles/<title>/entry/facts.cpp` gives them their roles, and `titles/<title>/executable.json` identifies its disc.
 
 Product path: `run.sh` → the framework main (`psxport_add_product`, target `crash_port`) →
 `psx::host::ProductHost` over `crash::Catalog` (in-window picker; `pick crash1|crash2|crash3`) →
-`TitleSession` → the title's `Runtime` → `crash::FrameDriver::stepFrame` on psxport's Lightrec executor.
+`TitleSession` → the title's `Runtime` → `crash::FrameDriver::stepFrame` on psxport's guest executor.
 
-Frame loop: not owned. Each step runs the core loop iteration (`native_frame.iteration` in each `executable.json`) to GpuUpdate's VSync waits; each wait delivers `Timing::vsyncFields(0)` fields with their VBlanks there (issue 0031).
+Frame loop: not owned. Each step runs the core loop iteration (`iteration` in each `entry/facts.cpp`) to GpuUpdate's VSync waits; each wait delivers `Timing::vsyncFields(0)` fields with their VBlanks there (issue 0031).
 
 ## Placement rules
 
@@ -116,8 +117,8 @@ Frame loop: not owned. Each step runs the core loop iteration (`native_frame.ite
 
 | Responsibility | Owner |
 |---|---|
-| A new measured address for every title | a `TitleFacts` field, filled in each `titles/<t>/entry/facts.cpp`, from `executable.json` |
+| A new measured address for every title | a `TitleFacts` field, filled in each `titles/<t>/entry/facts.cpp` from the decomp's map (named there first) |
 | Behaviour only one title has | that title's `Runtime` override or session subclass under `titles/<t>/` |
 | A native override | `psx::cpu::installNativeOverride` from the owning module's `registerOverride(s)` |
 | Executor, presentation, stock library mechanics | psxport |
-| Capability, measured facts, blockers | `docs/project-state.md`, `executable.json`, `docs/issues/` |
+| Capability, measured facts, blockers | `docs/project-state.md`, the decomp's `docs/`, `docs/issues/` |

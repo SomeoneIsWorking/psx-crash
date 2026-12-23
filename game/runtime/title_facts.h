@@ -20,8 +20,8 @@
 
 namespace crash {
 
-// Everything the shared boot and frame owners need from one title's executable, measured in
-// `titles/<title>/executable.json` and the decompilation each title's facts file cites.
+// Everything the shared boot and frame owners need from one title's executable, from
+// its decomp's symbol map and the decompilation each title's facts file cites.
 struct TitleFacts {
   psx::game::Crt0Image crt0;
   // The retail C main's three steps before CoreLoop: static constructors, the CD flag, Init.

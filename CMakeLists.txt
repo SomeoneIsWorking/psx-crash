@@ -19,6 +19,9 @@ include("${CMAKE_CURRENT_SOURCE_DIR}/external/symbol-constants/cmake/symbol_cons
 symbol_constants(crash1_symbols
   IMAGES "${CMAKE_CURRENT_SOURCE_DIR}/external/crash-bandicoot-decomp/config/images.toml"
   NAMESPACE crash1::symbols)
+symbol_constants(crash2_symbols
+  IMAGES "${CMAKE_CURRENT_SOURCE_DIR}/external/crash2-decomp/config/images.toml"
+  NAMESPACE crash2::symbols)
 symbol_constants(crash3_symbols
   IMAGES "${CMAKE_CURRENT_SOURCE_DIR}/external/crash3-decomp/config/images.toml"
   NAMESPACE crash3::symbols)
@@ -26,20 +29,6 @@ symbol_constants(crash3_symbols
 # Includes name the owning directory: "runtime/runtime.h" under game/, "crash1/entry/runtime.h" under titles/.
 function(crash_include_roots target)
   target_include_directories(${target} PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/game" "${CMAKE_CURRENT_SOURCE_DIR}/titles")
-endfunction()
-
-function(configure_title_vsync target title)
-  file(READ "${CMAKE_CURRENT_SOURCE_DIR}/titles/${title}/executable.json" title_vsync_manifest)
-  string(JSON title_vsync_entry GET "${title_vsync_manifest}" runtime vsync entry)
-  string(JSON title_vsync_end GET "${title_vsync_manifest}" runtime vsync end)
-  string(JSON title_vsync_query_counter GET "${title_vsync_manifest}" runtime vsync query_counter)
-  target_compile_definitions(
-    ${target}
-    PRIVATE
-      "CRASH_TITLE_VSYNC_ENTRY=${title_vsync_entry}u"
-      "CRASH_TITLE_VSYNC_END=${title_vsync_end}u"
-      "CRASH_TITLE_VSYNC_QUERY_COUNTER=${title_vsync_query_counter}u"
-  )
 endfunction()
 
 # The serial-identified executable a title's catalog entry is built from.
@@ -65,79 +54,6 @@ function(configure_title_identity target title)
     "CRASH_EXE_SHA256=\"${exe_sha256}\""
     "CRASH_EXE_NAME=\"${exe_name}\""
     "CRASH_EXE_TITLE=\"${exe_title}\"")
-endfunction()
-
-# The native boot and frame facts every Crash title measures; the title's facts file consumes them.
-function(configure_title_native_facts target title)
-  file(READ "${CMAKE_CURRENT_SOURCE_DIR}/titles/${title}/executable.json" native_manifest)
-  foreach(fact
-          "CRASH_STATIC_CONSTRUCTORS_ENTRY;runtime;native_boot;static_constructors;entry"
-          "CRASH_USE_CD_ADDRESS;runtime;native_boot;use_cd_address"
-          "CRASH_INIT_ENTRY;runtime;native_boot;init;entry"
-          "CRASH_CD_INITIALIZE_ENTRY;runtime;native_boot;cd_initialize;entry"
-          "CRASH_CD_INITIALIZE_END;runtime;native_boot;cd_initialize;end"
-          "CRASH_CD_CONTROL_ENTRY;runtime;native_boot;cd_control;entry"
-          "CRASH_CD_CONTROL_END;runtime;native_boot;cd_control;end"
-          "CRASH_CD_CONTROL_F_ENTRY;runtime;native_boot;cd_control_f;entry"
-          "CRASH_CD_CONTROL_F_END;runtime;native_boot;cd_control_f;end"
-          "CRASH_CD_SYNC_ENTRY;runtime;native_boot;cd_sync;entry"
-          "CRASH_CD_SYNC_END;runtime;native_boot;cd_sync;end"
-          "CRASH_CD_READ_ENTRY;runtime;native_boot;cd_read;entry"
-          "CRASH_CD_READ_END;runtime;native_boot;cd_read;end"
-          "CRASH_CD_READ_SYNC_ENTRY;runtime;native_boot;cd_read_sync;entry"
-          "CRASH_CD_READ_SYNC_END;runtime;native_boot;cd_read_sync;end"
-          "CRASH_CALLBACK_INITIALIZE_ENTRY;runtime;native_boot;callback_initialize;entry"
-          "CRASH_CALLBACK_INITIALIZE_END;runtime;native_boot;callback_initialize;end"
-          "CRASH_CORE_LOOP_ENTRY;runtime;native_frame;core_loop;entry"
-          "CRASH_CORE_LOOP_END;runtime;native_frame;core_loop;end"
-          "CRASH_INITIAL_SCENE;runtime;native_frame;initial_scene"
-          "CRASH_FRAME_ITERATION_ENTRY;runtime;native_frame;iteration;entry"
-          "CRASH_FRAME_ITERATION_END;runtime;native_frame;iteration;end"
-          "CRASH_FRAME_TRANSITION_ENTRY;runtime;native_frame;transition;entry"
-          "CRASH_FRAME_TRANSITION_END;runtime;native_frame;transition;end"
-          "CRASH_FRAME_TRANSITION_RETURN;runtime;native_frame;transition;return_address"
-          "CRASH_GPU_UPDATE_ENTRY;runtime;native_frame;gpu_update;entry"
-          "CRASH_GPU_UPDATE_END;runtime;native_frame;gpu_update;end"
-          "CRASH_FIRST_VSYNC;runtime;native_frame;first_vsync"
-          "CRASH_AFTER_FIRST_VSYNC;runtime;native_frame;after_first_vsync"
-          "CRASH_SECOND_VSYNC;runtime;native_frame;second_vsync"
-          "CRASH_AFTER_VSYNC;runtime;native_frame;after_vsync"
-          "CRASH_DONE_ADDRESS;runtime;native_frame;done;address"
-          "CRASH_SCENE_ID_ADDRESS;runtime;native_frame;scene;id_address"
-          "CRASH_SCENE_REQUEST_ADDRESS;runtime;native_frame;scene;request_address"
-          "CRASH_ROOT_COUNTER_INCREMENT;runtime;native_frame;root_counter_increment"
-          "CRASH_SET_ROOT_COUNTER;runtime;native_frame;set_root_counter"
-          "CRASH_START_ROOT_COUNTER;runtime;native_frame;start_root_counter"
-          "CRASH_STOP_ROOT_COUNTER;runtime;native_frame;stop_root_counter")
-    list(POP_FRONT fact definition)
-    string(JSON value GET "${native_manifest}" ${fact})
-    target_compile_definitions(${target} PRIVATE "${definition}=${value}u")
-  endforeach()
-  # A title whose watchdog check differs from the shared owner's records no watchdog.
-  string(JSON watchdog ERROR_VARIABLE no_watchdog GET "${native_manifest}" runtime native_boot gpu_watchdog_start)
-  if(NOT no_watchdog)
-    foreach(fact
-            "CRASH_GPU_WATCHDOG_START_ENTRY;gpu_watchdog_start;entry"
-            "CRASH_GPU_WATCHDOG_START_END;gpu_watchdog_start;end"
-            "CRASH_GPU_WATCHDOG_CHECK_ENTRY;gpu_watchdog_check;entry"
-            "CRASH_GPU_WATCHDOG_CHECK_END;gpu_watchdog_check;end")
-      list(POP_FRONT fact definition)
-      string(JSON value GET "${native_manifest}" runtime native_boot ${fact})
-      target_compile_definitions(${target} PRIVATE "${definition}=${value}u")
-    endforeach()
-  endif()
-  # A title whose scene loader swaps buffers outside GpuUpdate records that swap.
-  string(JSON loading_swap ERROR_VARIABLE no_loading_swap GET "${native_manifest}" runtime native_frame loading_swap)
-  if(NOT no_loading_swap)
-    foreach(fact
-            "CRASH_LOADING_SWAP_ENTRY;entry"
-            "CRASH_LOADING_SWAP_END;end"
-            "CRASH_LOADING_SWAP_AFTER_VSYNC;after_vsync")
-      list(POP_FRONT fact definition)
-      string(JSON value GET "${native_manifest}" runtime native_frame loading_swap ${fact})
-      target_compile_definitions(${target} PRIVATE "${definition}=${value}u")
-    endforeach()
-  endif()
 endfunction()
 
 # The title-independent owners: runtime, session, boot services, the frame turn, the world renderer and the draw replay.
@@ -180,7 +96,8 @@ add_library(
 )
 crash_include_roots(crash_game)
 target_compile_features(crash_game PUBLIC cxx_std_20)
-target_link_libraries(crash_game PUBLIC psxport)
+# The world modes count Crash 2's instructions, so the shared renderer reads its map.
+target_link_libraries(crash_game PUBLIC psxport PRIVATE crash2_symbols)
 
 # One runtime library per title: its facts, its runtime and any title-only owners.
 function(add_crash_title title)
@@ -189,14 +106,8 @@ function(add_crash_title title)
               "${CMAKE_CURRENT_SOURCE_DIR}/titles/${title}/entry/runtime.cpp"
               ${ARGN})
   target_compile_features(${title}_runtime PUBLIC cxx_std_20)
-  target_link_libraries(${title}_runtime PUBLIC crash_game)
+  target_link_libraries(${title}_runtime PUBLIC crash_game ${title}_symbols)
   configure_title_identity(${title}_runtime ${title})
-  if(TARGET ${title}_symbols)
-    target_link_libraries(${title}_runtime PUBLIC ${title}_symbols)
-  else()
-    configure_title_vsync(${title}_runtime ${title})
-    configure_title_native_facts(${title}_runtime ${title})
-  endif()
 endfunction()
 
 add_crash_title(

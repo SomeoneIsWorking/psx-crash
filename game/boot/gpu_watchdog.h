@@ -15,10 +15,10 @@ struct Program {
   std::uint32_t pollCount;
   std::uint32_t queueRead;
   std::uint32_t queueWrite;
-  std::uint32_t gp0Pointer;
   std::uint32_t statusPointer;
-  std::uint32_t gp1Pointer;
+  std::uint32_t dmaAddressPointer;
   std::uint32_t dmaControlPointer;
+  std::uint32_t dmaPriorityPointer;
   std::uint32_t lastCallback;
   std::uint32_t lastPayload;
   std::uint32_t lastArgument;

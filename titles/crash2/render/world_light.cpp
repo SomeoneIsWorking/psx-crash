@@ -3,6 +3,7 @@
 // farther back (crash2-decomp docs/notes/world-renderer.md, "Light").
 #include "crash2/render/world_steps.h"
 
+#include "crash2/entry/executable_symbols.h"
 #include "gte_registers.h"
 
 namespace crash2::world {
@@ -35,7 +36,7 @@ inline constexpr std::uint32_t kLastZ = 0x224u;
 inline constexpr std::uint32_t kFirstColour = 0x228u;
 
 // The strip list: grid indices, a set top bit starting a strip, -1 ending the list.
-inline constexpr std::uint32_t kStrips = 0x8005C6D0u;
+inline constexpr std::uint32_t kStrips = exe::g_LightStrips;
 inline constexpr std::uint32_t kGridPointBytes = 12u;
 inline constexpr std::uint32_t kGridRows = 8u;
 inline constexpr std::uint32_t kNearMask = 0xFC00u;
@@ -78,10 +79,10 @@ std::uint32_t nearCorner(Pass &pass, LightLane lane) {
   const bool alongZ = lane == LightLane::Z;
   const std::uint32_t light = word(pass, alongZ ? scratch::kLightZ : scratch::kLightX);
   const std::uint32_t firstVector = alongZ ? psx::gte::kVz0 : psx::gte::kVxy0;
-  pass.charge(run(0x80045D9Cu, 0x80045DB4u));
+  pass.charge(run(exe::Gfx_WorldLightProjectTriangle, 0x14u, 0x2Cu));
   for (std::uint32_t corner = 0; corner < 3; ++corner) {
     if (corner > 0) {
-      pass.charge(run(0x80045DB8u, 0x80045DC0u));
+      pass.charge(run(exe::Gfx_WorldLightProjectTriangle, 0x30u, 0x38u));
     }
     if (((light - pass.gteData(firstVector + corner * 2u)) & kNearMask) == 0u) {
       return corner;
@@ -120,12 +121,12 @@ struct LitPoint {
 // 0x80045C5C / 0x80045CAC: a lit triangle at `slot`, or (own slot) at its own depth less 5 unless a corner was unlit.
 void emitLit(Pass &pass, const std::array<LitPoint, 3> &points, bool textured, bool ownSlot, std::uint32_t slot) {
   if (ownSlot) {
-    pass.charge(run(0x80045C5Cu, 0x80045C64u));
+    pass.charge(run(exe::Gfx_WorldLightLinkOwn, 0x0u, 0x8u));
     if (negative(points[0].colour | points[1].colour | points[2].colour)) {
-      pass.charge(run(0x80045C6Cu, 0x80045C70u));
+      pass.charge(run(exe::Gfx_WorldLightLinkOwn, 0x10u, 0x14u));
       return;
     }
-    pass.charge(run(0x80045C74u, 0x80045C98u) + run(0x80045CA0u, 0x80045CA4u));
+    pass.charge(run(exe::Gfx_WorldLightLinkOwn, 0x18u, 0x3Cu) + run(exe::Gfx_WorldLightLinkOwn, 0x44u, 0x48u));
     const std::uint32_t sum = lowHalf(points[0].depth + points[1].depth + points[2].depth);
     std::uint32_t index = kDeepest - (sum >> 5) - 5u;
     if (!negative(index - kDeepest)) {
@@ -143,9 +144,9 @@ void emitLit(Pass &pass, const std::array<LitPoint, 3> &points, bool textured, b
   }
   const std::uint32_t primitive = pass.next;
   std::uint32_t words = 0;
-  pass.charge(run(0x80045CACu, 0x80045CB0u));
+  pass.charge(run(exe::Gfx_WorldLightLink, 0x0u, 0x4u));
   if (!textured) {
-    pass.charge(run(0x80045CB4u, 0x80045CD8u));
+    pass.charge(run(exe::Gfx_WorldLightLink, 0x8u, 0x2Cu));
     pass.store(primitive + 0x04u, points[0].colour | kPolyG3);
     pass.store(primitive + 0x0Cu, points[1].colour);
     pass.store(primitive + 0x14u, points[2].colour);
@@ -154,7 +155,7 @@ void emitLit(Pass &pass, const std::array<LitPoint, 3> &points, bool textured, b
     pass.copyScreen(primitive + 0x18u, points[2].screen);
     words = 7;
   } else {
-    pass.charge(run(0x80045CDCu, 0x80045D18u));
+    pass.charge(run(exe::Gfx_WorldLightLink, 0x30u, 0x6Cu));
     pass.store(primitive + 0x0Cu, word(pass, scratch::kLightTexture));
     pass.store(primitive + 0x18u, word(pass, scratch::kLightTexture + 4u));
     pass.store(primitive + 0x24u, word(pass, scratch::kLightTexture + 8u));
@@ -166,24 +167,25 @@ void emitLit(Pass &pass, const std::array<LitPoint, 3> &points, bool textured, b
     pass.store(primitive + 0x1Cu, points[2].colour);
     words = 10;
   }
-  pass.charge(run(0x80045D1Cu, 0x80045D20u));
+  pass.charge(run(exe::Gfx_WorldLightLink, 0x70u, 0x74u));
   const bool above = !negative(slot - pass.lowest);
   if (ownSlot) {
-    pass.charge(run(0x80045D24u, 0x80045D28u));
+    pass.charge(run(exe::Gfx_WorldLightLink, 0x78u, 0x7Cu));
     if (above) {
       // Put at the head of its own slot, the lowest left as it was.
-      pass.charge(run(0x80045D2Cu, 0x80045D44u));
+      pass.charge(run(exe::Gfx_WorldLightLink, 0x80u, 0x98u));
       pass.store(primitive, pass.word(slot) | ((words - 1u) << 24));
       pass.store(slot, primitive & 0x00FFFFFFu);
       pass.next += words * 4u;
       return;
     }
   }
-  pass.charge(run(0x80045D48u, 0x80045D4Cu));
+  pass.charge(run(exe::Gfx_WorldLightLink, 0x9Cu, 0xA0u));
   if (!above) {
-    pass.charge(run(0x80045D50u, 0x80045D5Cu) + pass.relinkDown(slot) * run(0x80045D60u, 0x80045D6Cu));
+    pass.charge(run(exe::Gfx_WorldLightLink, 0xA4u, 0xB0u) +
+                pass.relinkDown(slot) * run(exe::Gfx_WorldLightLink, 0xB4u, 0xC0u));
   }
-  pass.charge(run(0x80045D70u, 0x80045D84u));
+  pass.charge(run(exe::Gfx_WorldLightLink, 0xC4u, 0xD8u));
   pass.appendAtLowest(words);
 }
 
@@ -200,23 +202,26 @@ void walkTexture(Pass &pass) {
   const TextureLookup lookup = pass.lookupTexture();
   switch (lookup.path) {
   case TexturePath::Fixed:
-    pass.charge(run(0x800463E4u, 0x800463FCu));
+    pass.charge(run(exe::Gfx_WorldLightWalk, 0x204u, 0x21Cu));
     break;
   case TexturePath::Frame:
-    pass.charge(run(0x800463E4u, 0x800463ECu) + run(0x80046400u, 0x80046418u) + run(0x8004641Cu, 0x80046448u) +
-                run(0x8004646Cu, 0x80046474u));
+    pass.charge(run(exe::Gfx_WorldLightWalk, 0x204u, 0x20Cu) + run(exe::Gfx_WorldLightWalk, 0x220u, 0x238u) +
+                run(exe::Gfx_WorldLightWalk, 0x23Cu, 0x268u) + run(exe::Gfx_WorldLightWalk, 0x28Cu, 0x294u));
     break;
   case TexturePath::FrameLevel:
-    pass.charge(run(0x800463E4u, 0x800463ECu) + run(0x80046400u, 0x80046418u) + run(0x8004641Cu, 0x80046448u) +
-                run(0x8004644Cu, 0x80046458u) + run(0x8004645Cu, 0x80046474u));
+    pass.charge(run(exe::Gfx_WorldLightWalk, 0x204u, 0x20Cu) + run(exe::Gfx_WorldLightWalk, 0x220u, 0x238u) +
+                run(exe::Gfx_WorldLightWalk, 0x23Cu, 0x268u) + run(exe::Gfx_WorldLightWalk, 0x26Cu, 0x278u) +
+                run(exe::Gfx_WorldLightWalk, 0x27Cu, 0x294u));
     break;
   case TexturePath::Level:
-    pass.charge(run(0x800463E4u, 0x800463ECu) + run(0x80046400u, 0x80046418u) + run(0x8004645Cu, 0x80046474u));
+    pass.charge(run(exe::Gfx_WorldLightWalk, 0x204u, 0x20Cu) + run(exe::Gfx_WorldLightWalk, 0x220u, 0x238u) +
+                run(exe::Gfx_WorldLightWalk, 0x27Cu, 0x294u));
     break;
   }
   const bool rotated = word(pass, scratch::kRotated) != 0u;
-  pass.charge(run(0x80046478u, 0x8004648Cu) + (rotated ? run(0x80046490u, 0x800464B0u) : 0u) +
-              run(0x800464B4u, 0x80046520u));
+  pass.charge(run(exe::Gfx_WorldLightWalk, 0x298u, 0x2ACu) +
+              (rotated ? run(exe::Gfx_WorldLightWalk, 0x2B0u, 0x2D0u) : 0u) +
+              run(exe::Gfx_WorldLightWalk, 0x2D4u, 0x340u));
   const std::array<std::uint32_t, 3> texture = pass.textureWords(lookup.address);
   for (std::uint32_t i = 0; i < 3; ++i) {
     setWord(pass, scratch::kLightTexture + i * 4u, texture[i]);
@@ -237,15 +242,15 @@ void litPoint(Pass &pass, std::uint32_t point, bool textured) {
   pass.store(point, 0xFFFFFFFFu);
   const std::uint32_t along = half(pass, kGridLight + 4u);
   const std::uint32_t across = half(pass, kGridLight + 6u);
-  pass.charge(run(0x80046540u, 0x80046558u));
+  pass.charge(run(exe::Gfx_WorldLightWalk, 0x360u, 0x378u));
   if ((along & kMapMask) != 0u) {
     return;
   }
-  pass.charge(run(0x8004655Cu, 0x80046560u));
+  pass.charge(run(exe::Gfx_WorldLightWalk, 0x37Cu, 0x380u));
   if ((across & kMapMask) != 0u) {
     return;
   }
-  pass.charge(run(0x80046564u, 0x800465C4u));
+  pass.charge(run(exe::Gfx_WorldLightWalk, 0x384u, 0x3E4u));
   const std::uint32_t cell = along + (across << 4);
   const std::uint32_t colour = (half(pass, kGridColour + 4u) >> 3) | ((half(pass, kGridColour + 6u) >> 3) << 8) |
                                ((half(pass, kGridColour + 0x12u) >> 3) << 16);
@@ -259,8 +264,9 @@ void litPoint(Pass &pass, std::uint32_t point, bool textured) {
   if (height == kNoHeight) {
     return;
   }
-  pass.charge(run(0x800465C8u, 0x8004660Cu) + (textured ? run(0x80046610u, 0x8004661Cu) : 0u) +
-              run(0x80046620u, 0x80046628u));
+  pass.charge(run(exe::Gfx_WorldLightWalk, 0x3E8u, 0x42Cu) +
+              (textured ? run(exe::Gfx_WorldLightWalk, 0x430u, 0x43Cu) : 0u) +
+              run(exe::Gfx_WorldLightWalk, 0x440u, 0x448u));
   const std::uint32_t x = sra(word(pass, kGridX + 4u), 3) & 0xFFFFu;
   const std::uint32_t y = sra(word(pass, kGridY + 4u) + (height << 3), 4) << 17;
   pass.setGteData(psx::gte::kVxy0, x | y);
@@ -284,7 +290,7 @@ void stepPair(Pass &pass, std::uint32_t offset, std::uint32_t step) {
 // 0x800461E0: the triangle in the GTE with `colours` divided into the lit grid and drawn as strips, then whole
 // 40 slots farther back.
 void lightWalk(Pass &pass, const std::array<std::uint32_t, 3> &colours, std::uint32_t returnAddress) {
-  pass.charge(run(0x800461E0u, 0x800463E0u));
+  pass.charge(run(exe::Gfx_WorldLightWalk, 0x0u, 0x200u));
   setWord(pass, kLightReturn, returnAddress);
   for (std::uint32_t i = 0; i < 3; ++i) {
     setWord(pass, kLightColours + i * 4u, colours[i]);
@@ -344,13 +350,13 @@ void lightWalk(Pass &pass, const std::array<std::uint32_t, 3> &colours, std::uin
     walkTexture(pass);
   }
 
-  pass.charge(run(0x80046524u, 0x80046538u));
+  pass.charge(run(exe::Gfx_WorldLightWalk, 0x344u, 0x358u));
   std::uint32_t point = word(pass, kLightGrid);
   for (std::uint32_t row = 0; row <= kGridRows; ++row) {
     pass.charge(1);
     for (std::uint32_t column = row; column <= kGridRows; ++column) {
       litPoint(pass, point, textured);
-      pass.charge(run(0x8004662Cu, 0x800466B0u));
+      pass.charge(run(exe::Gfx_WorldLightWalk, 0x44Cu, 0x4D0u));
       stepPair(pass, kGridLight + 4u, kGridLight + 8u);
       stepPair(pass, kGridTexture + 4u, kGridTexture + 8u);
       stepPair(pass, kGridColour + 4u, kGridColour + 8u);
@@ -360,7 +366,7 @@ void lightWalk(Pass &pass, const std::array<std::uint32_t, 3> &colours, std::uin
       }
       point += kGridPointBytes;
     }
-    pass.charge(run(0x800466B4u, 0x80046750u));
+    pass.charge(run(exe::Gfx_WorldLightWalk, 0x4D4u, 0x570u));
     stepPair(pass, kGridLight, kGridLight + 0xCu);
     stepPair(pass, kGridTexture, kGridTexture + 0xCu);
     setWord(pass, kGridLight + 4u, word(pass, kGridLight));
@@ -376,7 +382,7 @@ void lightWalk(Pass &pass, const std::array<std::uint32_t, 3> &colours, std::uin
   }
 
   // The strips: each new point a triangle with the two before it.
-  pass.charge(run(0x80046754u, 0x80046758u));
+  pass.charge(run(exe::Gfx_WorldLightWalk, 0x574u, 0x578u));
   const auto gridPoint = [&](std::uint32_t index) {
     const std::uint32_t address = word(pass, kLightGrid) + index * kGridPointBytes;
     return LitPoint{.colour = pass.word(address),
@@ -391,13 +397,13 @@ void lightWalk(Pass &pass, const std::array<std::uint32_t, 3> &colours, std::uin
   };
   std::uint32_t strip = kStrips;
   std::uint32_t entry = stripByte(strip++);
-  pass.charge(run(0x8004675Cu, 0x80046764u));
+  pass.charge(run(exe::Gfx_WorldLightWalk, 0x57Cu, 0x584u));
   while (true) {
-    pass.charge(run(0x80046768u, 0x8004676Cu));
+    pass.charge(run(exe::Gfx_WorldLightWalk, 0x588u, 0x58Cu));
     if (entry == 0xFFFFFFFFu) {
       break;
     }
-    pass.charge(run(0x80046770u, 0x800467C4u));
+    pass.charge(run(exe::Gfx_WorldLightWalk, 0x590u, 0x5E4u));
     std::array<LitPoint, 3> points{};
     points[0] = gridPoint(entry & 0x7Fu);
     setHalf(pass, scratch::kLightTexture, pointUv(entry & 0x7Fu));
@@ -407,16 +413,16 @@ void lightWalk(Pass &pass, const std::array<std::uint32_t, 3> &colours, std::uin
     entry = stripByte(strip + 1u);
     strip += 2u;
     while (true) {
-      pass.charge(run(0x800467C8u, 0x800467F4u));
+      pass.charge(run(exe::Gfx_WorldLightWalk, 0x5E8u, 0x614u));
       points[2] = gridPoint(entry);
       setHalf(pass, scratch::kLightTexture + 8u, pointUv(entry));
       emitLit(pass, points, textured, true, 0);
-      pass.charge(run(0x800467F8u, 0x80046804u));
+      pass.charge(run(exe::Gfx_WorldLightWalk, 0x618u, 0x624u));
       entry = stripByte(strip++);
       if (negative(entry)) {
         break;
       }
-      pass.charge(run(0x80046808u, 0x80046830u));
+      pass.charge(run(exe::Gfx_WorldLightWalk, 0x628u, 0x650u));
       points[0] = points[1];
       points[1] = points[2];
       setHalf(pass, scratch::kLightTexture, half(pass, scratch::kLightTexture + 4u));
@@ -424,19 +430,19 @@ void lightWalk(Pass &pass, const std::array<std::uint32_t, 3> &colours, std::uin
     }
   }
 
-  pass.charge(run(0x80046834u, 0x80046870u));
+  pass.charge(run(exe::Gfx_WorldLightWalk, 0x654u, 0x690u));
   std::array<LitPoint, 3> whole{};
   for (std::uint32_t i = 0; i < 3; ++i) {
     whole[i] = {.colour = word(pass, kLightColours + i * 4u), .screen = scratch::kBase + kLightCorners + i * 8u};
     setWord(pass, scratch::kLightTexture + i * 4u, word(pass, kSavedTexture + i * 4u));
   }
   emitLit(pass, whole, textured, false, word(pass, kLightSlot) - kFarther);
-  pass.charge(run(0x80046874u, 0x80046880u));
+  pass.charge(run(exe::Gfx_WorldLightWalk, 0x694u, 0x6A0u));
 }
 
 // The projector's start shared with the default one: RTPT, the first colour and the next entry decoded.
 void projectStart(Pass &pass) {
-  pass.charge(run(0x80045E04u, 0x80045E20u));
+  pass.charge(run(exe::Gfx_WorldLightProjectTriangle, 0x7Cu, 0x98u));
   pass.command(kRtpt);
   pass.colour[0] = pass.vertexColour(0);
   pass.decodeNext();
@@ -445,13 +451,13 @@ void projectStart(Pass &pass) {
 } // namespace
 
 void projectLightTriangle(Pass &pass) {
-  pass.charge(run(0x80045D88u, 0x80045D98u));
+  pass.charge(run(exe::Gfx_WorldLightProjectTriangle, 0x0u, 0x10u));
   if (!markedForLight(pass, 3) || !nearLight(pass)) {
     projectTriangle(pass);
     return;
   }
   projectStart(pass);
-  pass.charge(run(0x80045E78u, 0x80045EC0u));
+  pass.charge(run(exe::Gfx_WorldLightProjectTriangle, 0xF0u, 0x138u));
   const std::uint32_t screens[3] = {pass.screen(0), pass.screen(1), pass.screen(2)};
   const Cull cull = pass.offScreen(screens, 3);
   if (cull == Cull::Rows) {
@@ -462,16 +468,17 @@ void projectLightTriangle(Pass &pass) {
   }
   pass.colour[1] = pass.vertexColour(1);
   pass.colour[2] = pass.vertexColour(2);
-  pass.charge(run(0x80045ECCu, 0x80045F18u) + pass.depthSlot() + run(0x80045F20u, 0x80045F2Cu));
+  pass.charge(run(exe::Gfx_WorldLightProjectTriangle, 0x144u, 0x190u) + pass.depthSlot() +
+              run(exe::Gfx_WorldLightProjectTriangle, 0x198u, 0x1A4u));
   setWord(pass, kLightDepth, pass.depth);
   setWord(pass, kLightSlot, pass.slot);
-  lightWalk(pass, {pass.colour[0], pass.colour[1], pass.colour[2]}, 0x80045F30u);
-  pass.charge(run(0x80045F30u, 0x80045F3Cu));
+  lightWalk(pass, {pass.colour[0], pass.colour[1], pass.colour[2]}, exe::Gfx_WorldLightProjectTriangle + 0x1A8u);
+  pass.charge(run(exe::Gfx_WorldLightProjectTriangle, 0x1A8u, 0x1B4u));
   pass.ending = Ending::Skipped;
 }
 
 void projectLightQuad(Pass &pass) {
-  pass.charge(run(0x80045F40u, 0x80045F54u));
+  pass.charge(run(exe::Gfx_WorldLightProjectQuad, 0x0u, 0x14u));
   if (!markedForLight(pass, 4) || !nearLight(pass)) {
     projectQuad(pass);
     return;
@@ -489,7 +496,7 @@ void projectLightQuad(Pass &pass) {
   pass.command(kRtps);
   pass.colour[1] = pass.vertexColour(1);
   screens[3] = pass.screen(2);
-  pass.charge(run(0x80046034u, 0x800460CCu));
+  pass.charge(run(exe::Gfx_WorldLightProjectQuad, 0xF4u, 0x18Cu));
   const Cull cull = pass.offScreen(screens, 4);
   if (cull == Cull::Rows) {
     return;
@@ -499,7 +506,8 @@ void projectLightQuad(Pass &pass) {
   }
   pass.colour[2] = pass.vertexColour(2);
   pass.colour[3] = pass.vertexColour(3);
-  pass.charge(run(0x800460D8u, 0x80046134u) + pass.depthSlot() + run(0x8004613Cu, 0x80046190u));
+  pass.charge(run(exe::Gfx_WorldLightProjectQuad, 0x198u, 0x1F4u) + pass.depthSlot() +
+              run(exe::Gfx_WorldLightProjectQuad, 0x1FCu, 0x250u));
   setWord(pass, kLightSlot, pass.slot);
   setWord(pass, kLightDepth, pass.depth);
   // The second triangle first (corners 1, 2, 3, its texture turned), from vectors kept in the scratchpad.
@@ -515,9 +523,9 @@ void projectLightQuad(Pass &pass) {
   pass.setGteData(psx::gte::kVxy2, word(pass, kLastXy));
   pass.setGteData(psx::gte::kVz2, word(pass, kLastZ));
   setWord(pass, kFirstColour, pass.colour[0]);
-  lightWalk(pass, {pass.colour[1], pass.colour[2], pass.colour[3]}, 0x80046194u);
+  lightWalk(pass, {pass.colour[1], pass.colour[2], pass.colour[3]}, exe::Gfx_WorldLightProjectQuad + 0x254u);
 
-  pass.charge(run(0x80046194u, 0x800461CCu));
+  pass.charge(run(exe::Gfx_WorldLightProjectQuad, 0x254u, 0x28Cu));
   pass.material = word(pass, kMaterial);
   const std::uint32_t second = word(pass, kLightColours);
   const std::uint32_t third = word(pass, kLightColours + 4u);
@@ -531,8 +539,8 @@ void projectLightQuad(Pass &pass) {
   pass.setGteData(psx::gte::kVxy0, word(pass, scratch::kQuadFirstVxy));
   pass.setGteData(psx::gte::kVz0, word(pass, scratch::kQuadFirstVz));
   setWord(pass, scratch::kRotated, 0);
-  lightWalk(pass, {word(pass, kFirstColour), second, third}, 0x800461D0u);
-  pass.charge(run(0x800461D0u, 0x800461DCu));
+  lightWalk(pass, {word(pass, kFirstColour), second, third}, exe::Gfx_WorldLightProjectQuad + 0x290u);
+  pass.charge(run(exe::Gfx_WorldLightProjectQuad, 0x290u, 0x29Cu));
   pass.ending = Ending::Skipped;
 }
 
