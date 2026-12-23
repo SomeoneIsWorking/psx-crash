@@ -11,13 +11,21 @@ updated: 2026-12-23
 
 # 0060 — Levels whose picture ends inside the widescreen margins
 
-Seen at 16:9 on 2026-12-22 and 23, the same in v0.3.1 and after issue 0044's fix. None is traced.
+Seen at 16:9 on 2026-12-22 and 23, the same in v0.3.1 and after issue 0044's fix.
 
-- Crash 1 `warp scene 0x14` and `0x16` (the rope bridges): the white haze over the picture stops at the 4:3 edges, so a
-  vertical seam runs down both sides, and the sky ends short at the top corners.
+## Left
+
 - Crash 1 `warp scene 0x12`: the world stops exactly at the 4:3 edges and the sky fills the margins.
 - Crash 1 `warp scene 0x20` (left), `0x22` (right) and `0x11` after the first fall (both): the walls or plants end and
   the clear colour shows.
 - Crash 1 title screen: a narrow darker strip just outside the 4:3 picture's right edge.
-- Crash 1 N. Sanity Beach at 21:9: the sky ends at both top corners.
 - Crash 3 N. Gin (`warp scene 0x05`): the moon and the sky end in ragged black edges.
+
+## Fixed on 2026-12-23
+
+- The haze over the rope bridges (`warp scene 0x14`, `0x16`) stopped at the 4:3 edges and left a seam down both sides. It is
+  an additive sprite about 520 columns wide held in front of the camera; `crash1::ScreenSprites` carries it on as its
+  mirror image. The factory's steam (`0x05`) is the same kind.
+- The sky ended short on the bridges at 16:9, and at N. Sanity Beach's top corners at 21:9. Crash 1's skies are rings or
+  curtains fixed to the camera; `crash1::SkyMirror` carries them on past their side edges. Seen filling the margins in
+  0x14 at 16:9 and 21:9 and in 0x09 and 0x16 at 21:9; 0x12 and 0x22, whose skies already reached, look the same.

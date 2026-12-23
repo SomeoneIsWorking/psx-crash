@@ -4,28 +4,16 @@
 // margins only, right after the sky, so the level's scenery is always in front of them.
 #pragma once
 
-#include <cstddef>
+#include "crash1/render/world_sheet.h"
+
 #include <cstdint>
-#include <span>
 
 class Core;
 
 namespace crash1::beach_dunes {
 
-// A WGEO vertex: colour and z's low bits, then x, y and z's high bits.
-struct Vertex {
-  std::uint32_t first = 0;
-  std::uint32_t second = 0;
-};
-// A WGEO polygon: corner 2 and the texture, then corners 0 and 1.
-struct Polygon {
-  std::uint32_t first = 0;
-  std::uint32_t second = 0;
-};
-
 // Whether the world with this WGEO header is the beach the sheets belong to.
 [[nodiscard]] bool isBeach(Core &core, std::uint32_t worldHeader);
-[[nodiscard]] std::span<const Vertex> vertices();
-[[nodiscard]] std::span<const Polygon> polygons();
+[[nodiscard]] WorldSheet sheet();
 
 } // namespace crash1::beach_dunes

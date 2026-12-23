@@ -72,5 +72,5 @@ drawn right in front of the sky and only in the margins. `crash1::clipNear` cuts
 plane and draws the part in view.
 
 Seen on 2026-12-23: the walk from the start to the first crab at 16:9 has no patch except a sliver at the right edge by
-the second palm, and the first steps at 21:9 have only the sky's two top corners. The start at 4:3 and scenes 0x05, 0x0E,
+the second palm, and the first steps at 21:9 have none (issue 0060's sky). The start at 4:3 and scenes 0x05, 0x0E,
 0x11, 0x12, 0x14, 0x16, 0x1C, 0x20 and 0x22 at 16:9 look the same as in v0.3.1. What is left elsewhere is issue 0060.

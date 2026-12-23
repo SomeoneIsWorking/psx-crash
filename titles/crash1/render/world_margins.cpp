@@ -4,6 +4,8 @@
 #include "crash1/render/beach_dunes.h"
 #include "crash1/render/draw_context.h"
 #include "crash1/render/near_clip.h"
+#include "crash1/render/sky_mirror.h"
+#include "crash1/render/world_sheet.h"
 
 #include "core.h"
 #include "emit_memory.h"
@@ -103,11 +105,9 @@ std::int16_t high(std::uint32_t word) {
 
 // A vertex as the routine loads it: x and y in the second word, z from the first word's top byte and its low bits.
 void loadVertex(Core &core, Gte &gte, std::uint32_t address, std::uint32_t xyReg, std::uint32_t zReg) {
-  const std::uint32_t first = core.mem_r32(address);
-  const std::uint32_t second = core.mem_r32(address + 4u);
-  const std::uint32_t low = second & 0x70006u;
-  gte.writeData(xyReg, second & 0xFFF8FFF8u);
-  gte.writeData(zReg, ((first >> 24) << 3) | (low << 10) | (low >> 3));
+  const WorldVertex vertex{.first = core.mem_r32(address), .second = core.mem_r32(address + 4u)};
+  gte.writeData(xyReg, vertex.second & 0xFFF8FFF8u);
+  gte.writeData(zReg, vertex.zWord());
 }
 
 // A polygon's three corners, as the routine loads them.
@@ -160,7 +160,9 @@ private:
   // The routine over a batch's list at `list`, its packets read out in the order it built them.
   void
   runBatch(psx::present::GuestRedraw &redraw, std::uint32_t list, std::span<const Candidate> batch, const Call &call);
-  void drawDunes(std::uint32_t world, const Call &call);
+  void drawSkies(std::uint32_t worlds, const Call &call);
+  void drawDunes(std::uint32_t worlds, const Call &call);
+  void drawSheet(std::uint32_t world, const WorldSheet &sheet, std::uint32_t slot, const Call &call);
   [[nodiscard]] bool crossesMargin(Gte &gte) const;
   void insertPackets(const Call &call);
 
@@ -354,11 +356,8 @@ void Margins::draw(const Call &call) {
     }
   }
   placeAsListed(call);
-  for (std::uint32_t world = 0; world < worlds; ++world) {
-    if (beach_dunes::isBeach(c_, c_.mem_r32(kWorldTable + world * kWorldBytes + kWorldHeader))) {
-      drawDunes(world, call);
-    }
-  }
+  drawSkies(worlds, call);
+  drawDunes(worlds, call);
   // Farthest slot first, and the farthest first within a slot: each slot's packets are linked in drawing order.
   std::sort(candidates_.begin(), candidates_.end(), [](const Candidate &a, const Candidate &b) {
     return a.slot != b.slot ? a.slot < b.slot : a.depth > b.depth;
@@ -376,19 +375,39 @@ void Margins::draw(const Call &call) {
   insertPackets(call);
 }
 
-// The port's dunes beside the beach, through the beach's own table entry with its polygons and vertices swapped for the
-// sheets'. They are linked before everything in the slot after the sky's last, and packets_ holds them first, so they
-// cover only the sky.
-void Margins::drawDunes(std::uint32_t world, const Call &call) {
-  const std::span<const beach_dunes::Vertex> vertices = beach_dunes::vertices();
-  const std::span<const beach_dunes::Polygon> polygons = beach_dunes::polygons();
+// Each sky's mirror image at both sides, in the sky's own slot.
+void Margins::drawSkies(std::uint32_t worlds, const Call &call) {
+  for (std::uint32_t world = 0; world < worlds; ++world) {
+    const std::uint32_t table = kWorldTable + world * kWorldBytes;
+    const std::uint32_t header = c_.mem_r32(table + kWorldHeader);
+    if (SkyMirror::isSky(c_, header)) {
+      const SkyMirror mirror(c_, header, c_.mem_r32(table + kWorldPolygons), c_.mem_r32(table + kWorldVertices));
+      drawSheet(world, mirror.sheet(), nearest_[world], call);
+    }
+  }
+}
+
+// The port's dunes beside the beach. They are linked before everything in the slot after the sky's last, and packets_
+// holds them before the margins' own, so they cover only the sky.
+void Margins::drawDunes(std::uint32_t worlds, const Call &call) {
+  for (std::uint32_t world = 0; world < worlds; ++world) {
+    if (beach_dunes::isBeach(c_, c_.mem_r32(kWorldTable + world * kWorldBytes + kWorldHeader))) {
+      drawSheet(world, beach_dunes::sheet(), std::min(nearest_[kSkyWorld] + 1u, kSlotMask), call);
+    }
+  }
+}
+
+// The sheet through the world's own table entry, with its polygons and vertices swapped for the sheet's.
+void Margins::drawSheet(std::uint32_t world, const WorldSheet &sheet, std::uint32_t slot, const Call &call) {
+  const std::span<const WorldVertex> vertices = sheet.vertices;
+  const std::span<const WorldPolygon> polygons = sheet.polygons;
   const std::uint32_t vertexAt = call.end - static_cast<std::uint32_t>(vertices.size_bytes());
   const std::uint32_t polygonAt = vertexAt - static_cast<std::uint32_t>(polygons.size_bytes());
   if (polygonAt < call.tail + kListEntries + 4u + kPacketBytes + 2u) {
     return;
   }
   const std::uint32_t table = kWorldTable + world * kWorldBytes;
-  const auto writeSheets = [&](psx::present::GuestRedraw &redraw) {
+  const auto writeSheet = [&](psx::present::GuestRedraw &redraw) {
     for (std::uint32_t i = 0; i < vertices.size(); ++i) {
       redraw.writeWord(vertexAt + i * 8u, vertices[i].first);
       redraw.writeWord(vertexAt + i * 8u + 4u, vertices[i].second);
@@ -403,12 +422,11 @@ void Margins::drawDunes(std::uint32_t world, const Call &call) {
   std::vector<Candidate> seen;
   {
     psx::present::GuestRedraw redraw(c_);
-    writeSheets(redraw);
+    writeSheet(redraw);
     Gte &gte = c_.gte();
     for (std::uint32_t axis = 0; axis < psx::gte::kTranslationWords; ++axis) {
       gte.writeControl(psx::gte::kTranslationX + axis, c_.mem_r32(table + kWorldTranslation + axis * 4u));
     }
-    const std::uint32_t slot = std::min(nearest_[kSkyWorld] + 1u, kSlotMask);
     for (std::uint32_t polygon = 0; polygon < polygons.size(); ++polygon) {
       loadPolygon(c_, gte, polygonAt + polygon * 8u, vertexAt);
       gte.execute(psx::gte::kRtpt);
@@ -425,7 +443,7 @@ void Margins::drawDunes(std::uint32_t world, const Call &call) {
   for (std::size_t begin = 0; begin < all.size(); begin += perBatch) {
     const std::span<const Candidate> batch = all.subspan(begin, std::min<std::size_t>(perBatch, all.size() - begin));
     psx::present::GuestRedraw redraw(c_);
-    writeSheets(redraw);
+    writeSheet(redraw);
     runBatch(redraw, (polygonAt - (kListEntries + static_cast<std::uint32_t>(batch.size()) * 2u)) & ~3u, batch, call);
   }
 }

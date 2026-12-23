@@ -4,6 +4,7 @@
 #include "crash1/entry/session.h"
 #include "crash1/frame/frame_driver.h"
 #include "crash1/render/object_cull.h"
+#include "crash1/render/screen_sprites.h"
 #include "crash1/render/world_margins.h"
 #include "crash1/save/game_save.h"
 #include "crash1/title/menu_continue.h"
@@ -19,6 +20,7 @@ void Runtime::registerOverrides(Game &game) {
   BlockPool::registerOverride(game.core);
   ObjectCull::registerOverride(game.core);
   WorldMargins::registerOverride(game.core);
+  ScreenSprites::registerOverride(game.core);
   DrawReplay::registerOverrides(game.core);
   GameSave::registerOverrides(game);
   MenuContinue::registerOverrides(game);

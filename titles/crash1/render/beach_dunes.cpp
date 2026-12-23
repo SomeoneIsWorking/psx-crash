@@ -4,6 +4,7 @@
 
 #include <algorithm>
 #include <array>
+#include <cstddef>
 
 namespace crash1::beach_dunes {
 namespace {
@@ -43,17 +44,8 @@ inline constexpr std::int32_t kOpenLight = 0x60;
 inline constexpr std::int32_t kClimbFrom = 4;
 inline constexpr std::int32_t kClimbColumns = 7;
 
-constexpr Vertex vertex(std::int32_t x, std::int32_t y, std::int32_t z, std::uint32_t light) {
-  const auto ux = static_cast<std::uint32_t>(x) & 0xFFF8u;
-  const auto uy = static_cast<std::uint32_t>(y) & 0xFFF8u;
-  const auto uz = static_cast<std::uint32_t>(z) & 0xFFF8u;
-  // z's bits 3-10 are the first word's top byte; 11-12 and 13-15 the second word's bits 1-2 and 16-18.
-  return {.first = (((uz >> 3) & 0xFFu) << 24) | (light << 16) | (light << 8) | light,
-          .second = (uy << 16) | ux | ((uz >> 10) & 0x6u) | ((uz << 3) & 0x70000u)};
-}
-
-constexpr std::array<Vertex, kSides * kSideVertices> buildVertices() {
-  std::array<Vertex, kSides * kSideVertices> sheet{};
+constexpr std::array<WorldVertex, kSides * kSideVertices> buildVertices() {
+  std::array<WorldVertex, kSides * kSideVertices> sheet{};
   for (std::uint32_t side = 0; side < kSides; ++side) {
     for (std::uint32_t row = 0; row < kRows; ++row) {
       for (std::uint32_t column = 0; column < kColumns; ++column) {
@@ -64,10 +56,10 @@ constexpr std::array<Vertex, kSides * kSideVertices> buildVertices() {
         const std::int32_t swell = static_cast<std::int32_t>((column * 5u + row * 3u) % 7u) * 16 - 48;
         const std::int32_t x = kInner + static_cast<std::int32_t>(column) * kCell;
         sheet[(side * kRows + row) * kColumns + column] =
-            vertex(side == 0u ? -x : x,
-                   border.height + border.rise * climbed / kClimbColumns + swell,
-                   kNear - static_cast<std::int32_t>(row) * kCell,
-                   static_cast<std::uint32_t>(light + (kOpenLight - light) * climbed / kClimbColumns));
+            worldVertex(side == 0u ? -x : x,
+                        border.height + border.rise * climbed / kClimbColumns + swell,
+                        kNear - static_cast<std::int32_t>(row) * kCell,
+                        static_cast<std::uint32_t>(light + (kOpenLight - light) * climbed / kClimbColumns) * 0x10101u);
       }
     }
   }
@@ -78,7 +70,7 @@ constexpr std::uint32_t kCells = kSides * (kRows - 1u) * (kColumns - 1u);
 
 // Every vertex keeps one corner of the texture's triangle, (row + 2 * column) mod 3, in all the triangles around it, so
 // the sand runs on across every edge.
-constexpr Polygon triangle(std::array<std::uint32_t, 3> grid) {
+constexpr WorldPolygon triangle(std::array<std::uint32_t, 3> grid) {
   std::array<std::uint32_t, 3> corner{};
   for (const std::uint32_t at : grid) {
     corner[((at / kColumns) % kRows + 2u * (at % kColumns)) % 3u] = at;
@@ -86,8 +78,8 @@ constexpr Polygon triangle(std::array<std::uint32_t, 3> grid) {
   return {.first = (corner[2] << 20) | (kSand << 8), .second = (corner[0] << 20) | (corner[1] << 8)};
 }
 
-constexpr std::array<Polygon, kCells * 2u> buildPolygons() {
-  std::array<Polygon, kCells * 2u> sheet{};
+constexpr std::array<WorldPolygon, kCells * 2u> buildPolygons() {
+  std::array<WorldPolygon, kCells * 2u> sheet{};
   std::size_t next = 0;
   for (std::uint32_t side = 0; side < kSides; ++side) {
     for (std::uint32_t row = 0; row + 1u < kRows; ++row) {
@@ -115,11 +107,8 @@ bool isBeach(Core &core, std::uint32_t worldHeader) {
   return true;
 }
 
-std::span<const Vertex> vertices() {
-  return kVertices;
-}
-std::span<const Polygon> polygons() {
-  return kPolygons;
+WorldSheet sheet() {
+  return {.vertices = kVertices, .polygons = kPolygons};
 }
 
 } // namespace crash1::beach_dunes
