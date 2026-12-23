@@ -11,6 +11,7 @@ own PlayStation discs. One program holds all three and asks which one to play.
 - **60 fps.** The originals run at 30; the frames in between are drawn from the game's own movement.
 - **Sharper picture.** 3D is drawn at up to 8 times the original resolution.
 - **No waiting for the disc.** The game's own loading waits are cut short.
+- **Infinite lives.** An option in the port's menu: you never see a game over.
 
 ## What you need
 

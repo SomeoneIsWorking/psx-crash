@@ -1,5 +1,7 @@
 #include "crash3/entry/facts.h"
 
+#include "front_end/title_objects.h"
+
 #include <array>
 
 #ifndef CRASH_STATIC_CONSTRUCTORS_ENTRY
@@ -8,6 +10,9 @@
 
 namespace crash3 {
 namespace {
+
+// The word holding the player's object.
+constexpr std::uint32_t kPlayer = 0x80060A90u;
 
 constexpr psx::game::Crt0Image kCrt0{.entry = 0x800489F8u};
 
@@ -140,7 +145,7 @@ constexpr crash::ReplayFacts kReplay{
          .objectPool = 0x80068E9Cu,
          .objectStride = 0x23Cu,
          .objectCount = 0x60u,
-         .player = 0x80060A90u,
+         .player = kPlayer,
          .object = {.exec = 0x0Cu, .trans = 0x60u, .rot = 0x6Cu, .scale = 0x78u, .anim = 0xE8u, .animFrame = 0xECu}},
 };
 
@@ -289,6 +294,10 @@ constexpr crash::TitleFacts kFacts{
     .callbackBoot = kCallbackBoot,
     .gpuWatchdog = std::nullopt,
     .frame = kFrame,
+    .lifeScript = {.player = kPlayer,
+                   .objectEntry = crash::kObjectEntry,
+                   .noLifeLeft = 0x3427C003u,
+                   .takeLife = 0x009FFE41u},
     .vsync = {CRASH_TITLE_VSYNC_ENTRY, CRASH_TITLE_VSYNC_END},
     .vsyncQueryCounter = CRASH_TITLE_VSYNC_QUERY_COUNTER,
     .codeModuleArena = {0x0006EA78u, 0x00200000u},

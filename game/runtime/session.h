@@ -5,6 +5,7 @@
 #include "frame/frame_state.h"
 #include "front_end/front_end.h"
 #include "game_runtime.h"
+#include "gool/spare_life.h"
 #include "replay/draw_replay.h"
 #include "replay/object_walk.h"
 #include "replay/pose_blend.h"
@@ -27,6 +28,7 @@ public:
 
   FrameCut frameCut;
   FrameState frameState;
+  SpareLife spareLife;
 
   // The title's front end at a frame start, before the guest turn: its Start skips, title menu and autosave.
   virtual void frontEndFrame(Core &core);

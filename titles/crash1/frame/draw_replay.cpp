@@ -34,9 +34,8 @@ void updateObjectsOverride(Core *core) {
     replay.poses().openPass();
     replay.screen().openPass();
   }
-  psx::cpu::callOriginalToReturn(
-      *core, facts::kGoolUpdateObjects, psx::cpu::ExecutionBudget::currentTurn(*core), "Crash 1 object update");
-  if (real) {
+  // An update that outruns its turn is finished by the turns after it; its frame is shown as it is, with no replay.
+  if (psx::cpu::callOriginalOrPropagate(*core, facts::kGoolUpdateObjects) && real) {
     replay.poses().closePass();
     // The sample and the replays read the objects as they were drawn; the frame goes on from the walk's end.
     psx::present::GuestRedraw drawn(*core);

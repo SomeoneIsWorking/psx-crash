@@ -26,6 +26,7 @@ bool treeLink(std::uint32_t word) {
 
 void ObjectWalk::openPass() {
   count_ = 0;
+  list_.reset();
 }
 
 void ObjectWalk::putDrawn(Core &core, psx::present::GuestRedraw &redraw) const {
@@ -42,7 +43,8 @@ void ObjectWalk::putDrawn(Core &core, psx::present::GuestRedraw &redraw) const {
 void ObjectWalk::traverse(Core &core, bool replaying) {
   const std::uint32_t list = core.r[psx::cpu::kA0];
   if (core.r[psx::cpu::kA1] != facts::kGoolUpdateObject) {
-    psx::cpu::callOriginalToReturn(core, facts::kTraverseList, psx::cpu::ExecutionBudget::currentTurn(core), kOwner);
+    list_.reset();
+    (void)psx::cpu::callOriginalOrPropagate(core, facts::kTraverseList);
     return;
   }
   if (replaying) {
@@ -56,8 +58,11 @@ void ObjectWalk::traverse(Core &core, bool replaying) {
     return;
   }
   list_ = list;
-  psx::cpu::callOriginalToReturn(core, facts::kTraverseList, psx::cpu::ExecutionBudget::currentTurn(core), kOwner);
-  list_.reset();
+  // A script can wait for a page past the turn (the player's death does): the exit is the caller's, and the list stays
+  // named for the objects the resumed walk draws.
+  if (psx::cpu::callOriginalOrPropagate(core, facts::kTraverseList)) {
+    list_.reset();
+  }
 }
 
 void ObjectWalk::transform(Core &core, bool replaying) {

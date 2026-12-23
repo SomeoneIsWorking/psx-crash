@@ -1,5 +1,7 @@
 #include "crash1/entry/facts.h"
 
+#include "crash1/frame/frame_facts.h"
+
 #ifndef CRASH_STATIC_CONSTRUCTORS_ENTRY
 #error "Crash 1 native facts must come from titles/crash1/executable.json"
 #endif
@@ -127,6 +129,10 @@ constexpr crash::TitleFacts kFacts{
     .callbackBoot = kCallbackBoot,
     .gpuWatchdog = kGpuWatchdog,
     .frame = kFrame,
+    .lifeScript = {.player = frame_facts::kPlayer,
+                   .objectEntry = frame_facts::object::kExec,
+                   .noLifeLeft = 0x8227C003u,
+                   .takeLife = 0x01801E41u},
     .vsync = {CRASH_TITLE_VSYNC_ENTRY, CRASH_TITLE_VSYNC_END},
     .vsyncQueryCounter = CRASH_TITLE_VSYNC_QUERY_COUNTER,
     .codeModuleArena = {},

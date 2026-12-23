@@ -10,6 +10,7 @@
 
 #include <memory>
 #include <optional>
+#include <span>
 
 namespace crash {
 
@@ -39,6 +40,7 @@ public:
   std::uint16_t panelSceneButtons(Core &core, std::uint32_t padFrame) const override;
   // The title menu with nothing chosen.
   bool panelSceneShowing(Core &core) const override;
+  std::span<const psx::game::TitleIntSetting> titleIntSettings() const override;
   const psx::game::TitleDebugMenu &debugMenu() const override {
     return debugMenu_;
   }

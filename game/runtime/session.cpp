@@ -10,7 +10,8 @@
 namespace crash {
 
 Session::Session(const TitleFacts &facts, Game &game)
-    : frameCut(facts.frame), frameState(game), drawReplay_(facts.replay ? std::make_unique<DrawReplay>(*facts.replay) : nullptr),
+    : frameCut(facts.frame), frameState(game), spareLife(facts.lifeScript),
+      drawReplay_(facts.replay ? std::make_unique<DrawReplay>(*facts.replay) : nullptr),
       poses_(facts.poses ? std::make_unique<PoseBlend>(*facts.poses) : nullptr) {
   if (facts.cameraCuts) {
     cameraCuts_.emplace(*facts.cameraCuts);

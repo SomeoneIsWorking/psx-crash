@@ -161,6 +161,7 @@ add_library(
   "${CMAKE_CURRENT_SOURCE_DIR}/game/replay/replay_tracks.cpp"
   "${CMAKE_CURRENT_SOURCE_DIR}/game/replay/view_entry.cpp"
   "${CMAKE_CURRENT_SOURCE_DIR}/game/gool/text_change.cpp"
+  "${CMAKE_CURRENT_SOURCE_DIR}/game/gool/spare_life.cpp"
   "${CMAKE_CURRENT_SOURCE_DIR}/game/gool/word_patch.cpp"
   "${CMAKE_CURRENT_SOURCE_DIR}/game/front_end/game_save.cpp"
   "${CMAKE_CURRENT_SOURCE_DIR}/game/front_end/logo_skip.cpp"

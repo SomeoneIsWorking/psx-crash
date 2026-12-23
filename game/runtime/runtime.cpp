@@ -12,9 +12,11 @@
 #include "game.h"
 #include "guest_code_module.h"
 #include "host_input.h"
+#include "infinite_lives.h"
 #include "native_dispatch.h"
 #include "runtime/session.h"
 
+#include <array>
 #include <cstdlib>
 #include <lucent/log.h>
 
@@ -75,6 +77,11 @@ void Runtime::registerOverrides(Game &game) {
     GameSave::registerOverrides(game, *facts_.frontEnd);
     TitleObjects::registerOverrides(game, *facts_.frontEnd);
   }
+}
+
+std::span<const psx::game::TitleIntSetting> Runtime::titleIntSettings() const {
+  static const std::array<psx::game::TitleIntSetting, 1> settings{psx::game::infiniteLivesSetting()};
+  return settings;
 }
 
 std::unique_ptr<psx::game::TitleSessionState> Runtime::createSession(Game &game) {
