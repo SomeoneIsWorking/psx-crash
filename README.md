@@ -63,7 +63,7 @@ Pictures in widescreen with the resolution raised.
 
 ## Known problems
 
-In v0.3.3, the current release:
+In v0.3.4, the current release:
 
 - **None of the three games has been played through to the end in this port.** Levels in all three load and play.
 - In widescreen, scenery at the left and right edges is missing in a few levels of Crash Bandicoot, the sky shows
