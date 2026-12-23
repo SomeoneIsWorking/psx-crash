@@ -46,7 +46,25 @@ Each is a `VSync(n)` that holds the picture still for n fields; there is no card
 
 Crash 2's five were matched to Crash 1's by their arguments and order, not by reading its code.
 
-## Crash 2 and 3
+These waits are still in the card code; the saves played below ended within a few frames, their waits not measured.
+Crash 3's card code is in the hub's code module, so its waits are not in the resident executable's calls.
 
-Their card screens are their own `CardC`, in the warp room and the time twister (issue 0053). Their messages are not
-listed yet. Crash 3's card code is in the hub's code module, so its waits are not in the resident executable's calls.
+## Crash 2 and 3 (done)
+
+Their card screens are `CardC` in the warp room and the time twister (issue 0053), one script with the same states and
+the same text table (at 0xEA8 and 0xAC0 of its animations). `crash::SaveScreens` changes it as its first object is
+spawned; the words are in `game/front_end/save_screens.cpp`, the code words in each title's `FrontEndFacts::cardCode`.
+
+| retail | state | now |
+|---|---|---|
+| CHECKING FORMAT, READING MEMORY CARD DIRECTORY, PLEASE WAIT | 5, 9 | no message; they are over in a few frames |
+| LOAD/SAVE: LOAD GAME, SAVE GAME, DELETE GAME, EXIT | 11 | stays |
+| the four places of LOAD GAME, SAVE GAME and DELETE GAME | 14, 12, 13 | stay |
+| OVERWRITE? YES / NO | 12 | always asked, on NO; retail wrote unasked over the save last loaded or made (global 159) |
+| ENTER NAME, for an empty place | 15 | stays |
+| UPDATING MEMORY CARD, PLEASE WAIT | 10 | SAVING, PLEASE WAIT |
+| SAVED GAME DATA IS BAD, ERASE / EXIT | 3 | stays, under SAVED GAMES (seen with a damaged save) |
+| no card, no format, no free block, read and write errors | 2, 4, 6-8 | words about saved games; the first two are not reached on the port's card |
+
+In each game a new save, the question answered NO (the card file unchanged) and YES (written), a load of that save and
+a damaged save were played hidden through the debug server on 2026-12-23. It is the first save shown in Crash 3.

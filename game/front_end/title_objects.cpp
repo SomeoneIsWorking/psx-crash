@@ -3,6 +3,7 @@
 #include "core.h"
 #include "front_end/front_end_facts.h"
 #include "front_end/logo_skip.h"
+#include "front_end/save_screens.h"
 #include "game.h"
 #include "guest_call.h"
 #include "native_dispatch.h"
@@ -71,6 +72,8 @@ void TitleObjects::spawn(Core *host) {
   } else if (eid == facts.gamOC) {
     menu.requestSpawned(core, requested, argument);
     frontEnd.menuUp = frontEnd.menuUp && requested != facts.requestSubtype;
+  } else if (eid == facts.cardC) {
+    SaveScreens::spawned(core, facts, entry);
   }
   core.r[2] = object;
 }

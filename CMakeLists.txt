@@ -165,6 +165,7 @@ add_library(
   "${CMAKE_CURRENT_SOURCE_DIR}/game/front_end/game_save.cpp"
   "${CMAKE_CURRENT_SOURCE_DIR}/game/front_end/logo_skip.cpp"
   "${CMAKE_CURRENT_SOURCE_DIR}/game/front_end/menu_continue.cpp"
+  "${CMAKE_CURRENT_SOURCE_DIR}/game/front_end/save_screens.cpp"
   "${CMAKE_CURRENT_SOURCE_DIR}/game/front_end/title_objects.cpp"
 )
 crash_include_roots(crash_game)

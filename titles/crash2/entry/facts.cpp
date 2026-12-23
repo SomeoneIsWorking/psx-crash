@@ -238,6 +238,15 @@ constexpr std::array<crash::SavedGlobal, 29> kSavedGlobals{{
 }};
 constexpr std::array<std::uint32_t, 4> kClearedGlobals{56, 57, 48, 49};
 
+// CardC's save list (state 12): `(load-global 40704)`, the mark of the save last loaded or made, which let
+// that save be written over unasked -> `(push 0)`; the format check (state 5) and the directory read (state 9) go
+// to their waits past their messages: `(move 7936 ..)` -> `(bra ..)`.
+constexpr std::array<crash::WordPatch, 3> kCardCode{{
+    {0x8A2u * 4, 0x1FBE089Fu, 0x11800E1Fu},
+    {0x508u * 4, 0x1181FE59u, 0x32094016u},
+    {0x682u * 4, 0x1181FE59u, 0x3209402Au},
+}};
+
 constexpr crash::FrontEndFacts kFrontEnd{
     .tag = "crash2",
     .objSpawn = 0x80019800u,
@@ -254,6 +263,9 @@ constexpr crash::FrontEndFacts kFrontEnd{
     .continueFrame = 256u,
     .menuText = kMenuText,
     .menuRowGlobal = std::nullopt,
+    .cardC = 0x4C5366CDu,
+    .cardCode = kCardCode,
+    .cardText = 0xEA8u,
     .openLevel = 0x80014C68u,     // Nsf_OpenLevel
     .resetGameInfo = 0x8002F0DCu, // Sys_ResetGameInfo
     .hubLevel = 2u,

@@ -44,6 +44,11 @@ struct FrontEndFacts {
   // A GOOL global that drops a menu row when set (Crash 3's 109 drops LOAD GAME); the menu then keeps retail rows.
   std::optional<std::uint32_t> menuRowGlobal;
 
+  // The hub's card screens, CardC: its changed code (SaveScreens) and its text animation (bytes into its animations).
+  std::uint32_t cardC;
+  std::span<const WordPatch> cardCode;
+  std::uint32_t cardText;
+
   std::uint32_t openLevel;     // the level open (level, id)
   std::uint32_t resetGameInfo; // Sys_ResetGameInfo(1), the card screen's reset before a load
   std::uint32_t hubLevel;      // where CardC runs: the warp room, the time twister
