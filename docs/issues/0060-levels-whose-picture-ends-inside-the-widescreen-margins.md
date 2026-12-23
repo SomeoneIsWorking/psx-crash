@@ -4,7 +4,7 @@ title: Levels whose picture ends inside the widescreen margins
 status: open
 symptom: "At 16:9 the sky, the haze or the world stops at or just past the 4:3 edge in some levels"
 state_items: S006
-tags: crash1,crash3,widescreen
+tags: crash1,crash2,crash3,widescreen
 created: 2026-12-23
 updated: 2026-12-23
 ---
@@ -20,6 +20,8 @@ Seen at 16:9 on 2026-12-22 and 23, the same in v0.3.1 and after issue 0044's fix
   the clear colour shows.
 - Crash 1 title screen: a narrow darker strip just outside the 4:3 picture's right edge.
 - Crash 3 N. Gin (`warp scene 0x05`): the moon and the sky end in ragged black edges.
+- Crash 2's level entrance rooms (`warp scene 0x0E`, `0x1E`, the first room): the sky shows through openings high on both
+  side walls, outside the 4:3 picture. In the factory's (`0x10`, `0x1A`) a pale pipe end shows at the top left.
 
 ## Fixed on 2026-12-23
 

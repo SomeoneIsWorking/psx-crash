@@ -3,7 +3,7 @@
 Play *Crash Bandicoot*, *Crash Bandicoot 2: Cortex Strikes Back* and *Crash Bandicoot: Warped* on your PC, from your
 own PlayStation discs. One program holds all three and asks which one to play.
 
-![Crash runs a jungle path beside a warthog](docs/media/crash1-jungle.png)
+![Crash runs along N. Sanity Beach past the wreck of a ship](docs/media/crash1-beach.jpg)
 
 ## What the port adds
 
@@ -11,6 +11,8 @@ own PlayStation discs. One program holds all three and asks which one to play.
 - **60 fps.** The originals run at 30; the frames in between are drawn from the game's own movement.
 - **Sharper picture.** 3D is drawn at up to 8 times the original resolution.
 - **No waiting for the disc.** The game's own loading waits are cut short.
+- **Autosave and Continue.** The game saves by itself after each level, and Continue at the top of the menu picks up
+  from there. The saves you make yourself are kept separately.
 - **Infinite lives.** An option in the port's menu: you never see a game over.
 
 ## What you need
@@ -52,21 +54,21 @@ above; F11 switches full screen.
 
 ## Screenshots
 
-Pictures at 4:3 with the resolution raised.
+Pictures in widescreen with the resolution raised.
 
 | Crash Bandicoot | Crash Bandicoot 2 | Crash Bandicoot: Warped |
 |---|---|---|
-| ![Crash at a rope bridge by a Danger sign](docs/media/crash1-bridge.png) | ![Crash faces Tiny on the boss arena's platforms](docs/media/crash2-tiny.png) | ![Coco on the Great Wall at night](docs/media/crash3-great-wall.png) |
-| ![Crash fights Papu Papu in his hut](docs/media/crash1-papu-papu.png) | ![Crash rides the jet board down a jungle river](docs/media/crash2-river.png) | ![Crash on his motorbike at a night race start](docs/media/crash3-motorbike.png) |
-| | ![Crash in a warp room](docs/media/crash2-warp-room.png) | ![The N. Gin mech battle on the moon](docs/media/crash3-n-gin.png) |
+| ![Crash faces Ripper Roo by a waterfall](docs/media/crash1-ripper-roo.jpg) | ![Crash runs through a sewer towards a lab worker](docs/media/crash2-sewer.jpg) | ![Coco on the Great Wall](docs/media/crash3-great-wall.jpg) |
+| ![Crash at a rope bridge by a Danger sign](docs/media/crash1-bridge.jpg) | ![Crash in an ice canyon with TNT and Nitro crates](docs/media/crash2-ice.jpg) | ![Crash meets a two-headed giant in a medieval village](docs/media/crash3-medieval.jpg) |
 
 ## Known problems
 
-In v0.3.2, the current release:
+In v0.3.3, the current release:
 
 - **None of the three games has been played through to the end in this port.** Levels in all three load and play.
-- In widescreen, scenery at the left and right edges is missing in a few levels of Crash Bandicoot, and ends in jagged
-  edges at N. Gin in Warped. Setting the picture to 4:3 avoids it.
+- In widescreen, scenery at the left and right edges is missing in a few levels of Crash Bandicoot, the sky shows
+  through the walls of some level entrances in Crash Bandicoot 2, and the sky ends in jagged edges at N. Gin in Warped.
+  Setting the picture to 4:3 avoids it.
 - Crash Bandicoot can drop frames.
 - On a Mac, only the first game has been played, briefly, on an Apple silicon model. The other two are untried there.
 
