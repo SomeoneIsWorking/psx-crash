@@ -71,6 +71,7 @@ add_library(
   "${CMAKE_CURRENT_SOURCE_DIR}/game/load/load_removal.cpp"
   "${CMAKE_CURRENT_SOURCE_DIR}/game/runtime/runtime.cpp"
   "${CMAKE_CURRENT_SOURCE_DIR}/game/runtime/session.cpp"
+  "${CMAKE_CURRENT_SOURCE_DIR}/game/render/edge_mirror.cpp"
   "${CMAKE_CURRENT_SOURCE_DIR}/game/render/hud_queue.cpp"
   "${CMAKE_CURRENT_SOURCE_DIR}/game/render/morph_reader.cpp"
   "${CMAKE_CURRENT_SOURCE_DIR}/game/render/world_default.cpp"
@@ -134,6 +135,7 @@ add_crash_title(
   "${CMAKE_CURRENT_SOURCE_DIR}/titles/crash1/save/save_screens.cpp"
   "${CMAKE_CURRENT_SOURCE_DIR}/titles/crash1/title/logo_skip.cpp"
   "${CMAKE_CURRENT_SOURCE_DIR}/titles/crash1/title/menu_continue.cpp"
+  "${CMAKE_CURRENT_SOURCE_DIR}/titles/crash1/title/spare_column.cpp"
   "${CMAKE_CURRENT_SOURCE_DIR}/titles/crash1/title/title_screen.cpp"
 )
 add_crash_title(
@@ -144,6 +146,8 @@ add_crash_title(
 )
 add_crash_title(
   crash3
+  "${CMAKE_CURRENT_SOURCE_DIR}/titles/crash3/render/far_mirror.cpp"
+  "${CMAKE_CURRENT_SOURCE_DIR}/titles/crash3/render/scene_margins.cpp"
   "${CMAKE_CURRENT_SOURCE_DIR}/titles/crash3/render/water_grid.cpp"
   "${CMAKE_CURRENT_SOURCE_DIR}/titles/crash3/render/world_renderer.cpp"
   "${CMAKE_CURRENT_SOURCE_DIR}/titles/crash3/render/world_underwater.cpp"

@@ -50,6 +50,9 @@ void HudQueue::drawObjects(Core &core) {
   for (const Drawn &drawn : nodes_) {
     move(core, frame + facts_.orderingTable, drawn);
   }
+  if (facts_.afterObjects != nullptr) {
+    facts_.afterObjects(core, frame + facts_.orderingTable);
+  }
 }
 
 void HudQueue::move(Core &core, std::uint32_t orderingTable, const Drawn &drawn) {

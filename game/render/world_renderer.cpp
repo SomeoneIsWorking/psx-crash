@@ -211,6 +211,7 @@ void drawWorlds(Core &c, const Title &title) {
     pass.storeScratch(scratch::kDepthShifts + i * 4u, pass.word(title.depthShiftTable + i * 4u));
   }
   pass.next = pass.word(frame + kFrameNext);
+  const std::uint32_t buffer = pass.next;
   pass.storeScratch(scratch::kVertexMask, kVertexMask);
   pass.storeScratch(scratch::kPairMask, kPairMask);
   pass.storeScratch(scratch::kScreenEnd, kScreenEnd);
@@ -265,7 +266,7 @@ void drawWorlds(Core &c, const Title &title) {
   pass.store(frame + kFrameNext, pass.next);
   accountGuestInstructions(c, pass.charged());
   if (pass.widened()) {
-    drawMargins(pass, mode, list);
+    drawMargins(pass, mode, list, buffer);
   }
 }
 

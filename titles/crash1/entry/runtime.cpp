@@ -8,6 +8,7 @@
 #include "crash1/render/world_margins.h"
 #include "crash1/save/game_save.h"
 #include "crash1/title/menu_continue.h"
+#include "crash1/title/spare_column.h"
 #include "crash1/title/title_screen.h"
 #include "game.h"
 
@@ -21,6 +22,7 @@ void Runtime::registerOverrides(Game &game) {
   ObjectCull::registerOverride(game.core);
   WorldMargins::registerOverride(game.core);
   ScreenSprites::registerOverride(game.core);
+  SpareColumn::registerOverride(game.core);
   DrawReplay::registerOverrides(game.core);
   GameSave::registerOverrides(game);
   MenuContinue::registerOverrides(game);

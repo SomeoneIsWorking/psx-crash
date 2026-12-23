@@ -1,6 +1,7 @@
 #include "crash3/entry/facts.h"
 
 #include "crash3/entry/executable_symbols.h"
+#include "crash3/render/far_mirror.h"
 #include "front_end/title_objects.h"
 
 #include <array>
@@ -322,6 +323,7 @@ constexpr crash::HudQueueFacts kHudQueue{
     .drawCursor = 0x1F800014u,
     .orderingTable = kReplay.orderingTable,
     .drawText = exe::Gfx_DrawText,
+    .afterObjects = mirrorSky,
 };
 
 constexpr crash::TitleFacts kFacts{

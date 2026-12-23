@@ -12,8 +12,8 @@
 
 namespace crash::world {
 
-// After `pass` walked the sort list at `list` in `mode`.
-void drawMargins(Pass &pass, const Mode &mode, std::uint32_t list);
+// After `pass` walked the sort list at `list` in `mode`, its packets lying from `first` on.
+void drawMargins(Pass &pass, const Mode &mode, std::uint32_t list, std::uint32_t first);
 
 // The title's Gfx_ResetOt(ot, slots), which rebuilds a table: the margins' packets inserted into it go. A table can
 // be rebuilt without a walk (a frame that draws no world).

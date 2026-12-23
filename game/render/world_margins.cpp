@@ -1,5 +1,6 @@
 #include "render/world_margins.h"
 
+#include "render/edge_mirror.h"
 #include "render/world_renderer.h"
 
 #include "core.h"
@@ -23,17 +24,25 @@
 namespace crash::world {
 namespace {
 
+// A zone's entry id.
+inline constexpr std::uint32_t kZoneId = 0x04u;
 // The zone's world records (the core loop's copy into scratch::kWorlds): a count, then 0x30 bytes a world whose word
 // 0x10 is its WGEO header.
 inline constexpr std::uint32_t kZoneWorlds = 0x10u;
 inline constexpr std::uint32_t kFirstRecord = 0x04u;
 inline constexpr std::uint32_t kRecordBytes = 0x30u;
 inline constexpr std::uint32_t kRecordHeader = 0x10u;
+// The record's first word names the world's page table word once the level has met the world (an odd entry id before),
+// and that word the entry while its page is loaded, whose first item is the header.
+inline constexpr std::uint32_t kRecordReference = 0x00u;
+inline constexpr std::uint32_t kEntryFirstItem = 0x10u;
 // WGEO header: the triangle and quad counts (the core loop moves the triangle table's base by the first).
 inline constexpr std::uint32_t kHeaderTriangles = 0x14u;
 inline constexpr std::uint32_t kHeaderQuads = 0x18u;
 // And the vertex count (the core loop moves the vertex table's base by it).
 inline constexpr std::uint32_t kHeaderVertices = 0x10u;
+// Set for a backdrop, a world that stands for the distance (its sky): it ends just outside the 4:3 view.
+inline constexpr std::uint32_t kHeaderBackdrop = 0x0Cu;
 // The retail screen's rows (world_screen.h, kScreenEnd's high half).
 inline constexpr double kScreenRows = 217.0;
 inline constexpr double kWaveReach = 255.0;
@@ -195,12 +204,10 @@ public:
       : pass_(pass), mode_(mode), perspective_(perspective), canvas_(pass.columns()), places_(vertices),
         done_(vertices, false) {}
 
+  [[nodiscard]] bool holds(std::uint32_t index) const {
+    return index < places_.size();
+  }
   std::uint8_t at(std::uint32_t index) {
-    if (index >= places_.size()) {
-      lucent::error(
-          "crash-world-margins", "{}: a polygon names vertex {} of {}", pass_.title().owner, index, places_.size());
-      std::abort();
-    }
     if (!done_[index]) {
       const Vertex vertex = vertexAt(pass_, index);
       const double reach = vertexReach(pass_, mode_, vertex.word);
@@ -224,6 +231,12 @@ private:
 bool mayReachMargin(Pass &pass, VertexSides &sides) {
   std::array<std::uint32_t, 4> indices{};
   const int corners = cornerIndices(pass.current, indices);
+  // An odd count of records ends in one of padding, which names vertices the world lacks and no list names.
+  if (!std::all_of(indices.begin(), indices.begin() + corners, [&](std::uint32_t index) {
+        return sides.holds(index);
+      })) {
+    return false;
+  }
   std::uint8_t every = 0xFFu;
   std::uint8_t some = 0u;
   for (int corner = 0; corner < corners; ++corner) {
@@ -241,6 +254,20 @@ bool mayReachMargin(Pass &pass, VertexSides &sides) {
          (every & (kPastCanvasLeft | kPastCanvasRight | kAbove | kBelow)) == 0u;
 }
 
+// A world's header, 0 while its page is not loaded: its record then holds nothing yet or the addresses it last had.
+std::uint32_t loadedHeader(Core &core, std::uint32_t record) {
+  const std::uint32_t reference = core.mem_r32(record + kRecordReference);
+  if (reference == 0u || (reference & 1u) != 0u) {
+    return 0u;
+  }
+  const std::uint32_t entry = core.mem_r32(reference);
+  if (entry == 0u || (entry & 1u) != 0u) {
+    return 0u;
+  }
+  const std::uint32_t header = core.mem_r32(record + kRecordHeader);
+  return core.mem_r32(entry + kEntryFirstItem) == header ? header : 0u;
+}
+
 [[noreturn]] void refuse(const Title &title, std::string_view what, std::uint32_t a, std::uint32_t b) {
   lucent::error("crash-world-margins", "{}: {} (0x{:X}, 0x{:X})", title.owner, what, a, b);
   std::abort();
@@ -248,17 +275,26 @@ bool mayReachMargin(Pass &pass, VertexSides &sides) {
 
 } // namespace
 
-void drawMargins(Pass &pass, const Mode &mode, std::uint32_t list) {
+void drawMargins(Pass &pass, const Mode &mode, std::uint32_t list, std::uint32_t first) {
   Core &c = pass.core();
   const Title &title = pass.title();
-  const std::uint32_t records = c.mem_r32(c.mem_r32(title.currentZone) + kZoneWorlds);
+  const std::uint32_t end = pass.next;
+  const std::uint32_t zone = c.mem_r32(title.currentZone);
+  const std::uint32_t records = c.mem_r32(zone + kZoneWorlds);
+  const bool listedOnly = title.levelId != 0u && isLevelIn(c, title.levelId, title.listedOnly);
+  const bool room = std::ranges::find(title.rooms, c.mem_r32(zone + kZoneId)) != title.rooms.end();
   const std::uint32_t worlds = c.mem_r32(records);
   if (worlds > kMaxWorlds) {
     refuse(title, "the zone holds more worlds than the scratchpad's blocks", records, worlds);
   }
   std::array<Listed, kMaxWorlds> listed;
+  std::array<std::uint32_t, kMaxWorlds> headers{};
   for (std::uint32_t world = 0; world < worlds; ++world) {
-    const std::uint32_t header = c.mem_r32(records + kFirstRecord + world * kRecordBytes + kRecordHeader);
+    const std::uint32_t header = loadedHeader(c, records + kFirstRecord + world * kRecordBytes);
+    headers[world] = header;
+    if (header == 0u) {
+      continue;
+    }
     listed[world].triangles.assign(std::min(c.mem_r32(header + kHeaderTriangles), kEntryIndices), 0u);
     listed[world].quads.assign(std::min(c.mem_r32(header + kHeaderQuads), kEntryIndices), 0u);
   }
@@ -271,6 +307,9 @@ void drawMargins(Pass &pass, const Mode &mode, std::uint32_t list) {
     if (world >= worlds) {
       refuse(title, "a sort list entry names a world the zone lacks", entry, worlds);
     }
+    if (headers[world] == 0u) {
+      continue;
+    }
     std::vector<std::uint8_t> &table = kind == kKindTriangle ? listed[world].triangles : listed[world].quads;
     if (index >= table.size()) {
       refuse(title, "a sort list entry's index is past its world's count", entry, table.size());
@@ -281,7 +320,8 @@ void drawMargins(Pass &pass, const Mode &mode, std::uint32_t list) {
                                              : kQuadWhole;
   }
 
-  // The left-out polygons that may reach a margin, found without a store.
+  // The left-out polygons that may reach a margin, found without a store, and the backdrops' blocks.
+  std::vector<std::uint32_t> backdrops;
   std::vector<std::uint32_t> kept;
   const Perspective perspective(pass.gte());
   for (std::uint32_t world = 0; world < worlds; ++world) {
@@ -289,7 +329,14 @@ void drawMargins(Pass &pass, const Mode &mode, std::uint32_t list) {
     const Listed &names = listed[world];
     pass.current.world = scratch::kBase + scratch::kWorlds + world * kWorldBlockBytes;
     pass.enterWorld();
-    const std::uint32_t header = c.mem_r32(records + kFirstRecord + world * kRecordBytes + kRecordHeader);
+    const std::uint32_t header = headers[world];
+    const bool backdrop = header != 0u && c.mem_r32(header + kHeaderBackdrop) != 0u;
+    if (header == 0u || listedOnly || (room && backdrop)) {
+      continue;
+    }
+    if (backdrop) {
+      backdrops.push_back(pass.current.world);
+    }
     VertexSides sides(pass, mode, perspective, c.mem_r32(header + kHeaderVertices));
     const auto consider = [&](std::uint32_t entry) {
       pass.read(entry, pass.current);
@@ -338,10 +385,18 @@ void drawMargins(Pass &pass, const Mode &mode, std::uint32_t list) {
 
   lucent::debug(
       kChannel, "{}: {} listed, {} through the mode, {} drawn", title.owner, count, kept.size(), packets.size());
+  if (title.levelId != 0u && isLevelIn(c, title.levelId, title.mirrored)) {
+    mirrorEdges(
+        c,
+        {.root = pass.ot, .first = first, .end = end, .retail = {.right = kScreenColumns}, .canvas = pass.columns()});
+  }
   for (MarginPacket &packet : packets) {
     const std::uint32_t nearest = pass.nearestLinked(packet.world);
     if (nearest != 0u) {
       packet.slot = std::min(packet.slot, nearest);
+    } else if (std::ranges::find(backdrops, packet.world) != backdrops.end()) {
+      // A backdrop the list leaves out whole lies behind everything.
+      packet.slot = pass.ot;
     }
   }
   // The table is walked from its first slot, the farthest; within a slot the farthest polygon first.

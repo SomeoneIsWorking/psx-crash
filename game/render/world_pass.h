@@ -295,6 +295,13 @@ struct Title {
   std::uint32_t frameOt = 0;
   // The word holding the current zone, whose + 0x10 points to its world records (copied to scratch::kWorlds).
   std::uint32_t currentZone = 0;
+  // Zones inside a closed room, by entry id: the backdrop shows there only through walls the 4:3 view never reached.
+  std::span<const std::uint32_t> rooms;
+  // The levels whose worlds end inside the wide picture (edge_mirror.h), by the id in the word at `levelId`.
+  std::uint32_t levelId = 0;
+  std::span<const std::uint32_t> mirrored;
+  // The levels whose margins hold only what the 4:3 list names: it leaves out pieces that stand in the way.
+  std::span<const std::uint32_t> listedOnly;
   // The scene's setup word; the four steps follow it.
   std::uint32_t sceneModes = 0;
   // Crash 3: the scene's link tail (copied to scratchpad 0x70) and texture level shift (0x22C).

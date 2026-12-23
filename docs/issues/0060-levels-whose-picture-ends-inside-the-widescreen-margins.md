@@ -6,7 +6,7 @@ symptom: "At 16:9 the sky, the haze or the world stops at or just past the 4:3 e
 state_items: S006
 tags: crash1,crash2,crash3,widescreen
 created: 2026-12-23
-updated: 2026-12-23
+updated: 2026-12-24
 ---
 
 # 0060 — Levels whose picture ends inside the widescreen margins
@@ -15,13 +15,39 @@ Seen at 16:9 on 2026-12-22 and 23, the same in v0.3.1 and after issue 0044's fix
 
 ## Left
 
-- Crash 1 `warp scene 0x12`: the world stops exactly at the 4:3 edges and the sky fills the margins.
-- Crash 1 `warp scene 0x20` (left), `0x22` (right) and `0x11` after the first fall (both): the walls or plants end and
-  the clear colour shows.
-- Crash 1 title screen: a narrow darker strip just outside the 4:3 picture's right edge.
-- Crash 3 N. Gin (`warp scene 0x05`): the moon and the sky end in ragged black edges.
-- Crash 2's level entrance rooms (`warp scene 0x0E`, `0x1E`, the first room): the sky shows through openings high on both
-  side walls, outside the 4:3 picture. In the factory's (`0x10`, `0x1A`) a pale pipe end shows at the top left.
+- Crash 3 `warp scene 0x21` (the lava jet-ski level): beside the start the lava itself ends, inside the 4:3 picture
+  too; in the margin the black part is larger.
+- Crash 1 `warp scene 0x1A` (a start in front of the same gate as 0x12): the sky still fills the margins beside and below the
+  walls, as the 4:3 list names it there.
+- Crash 2 and 3's pause menu covers the 4:3 picture; in the margins the level's own picture stops and shows cut-off
+  pieces and the clear colour.
+- Crash 3 N. Gin (`warp scene 0x05`): the sky has a hole behind the Earth, so its mirror image can show a dark disc near the
+  right edge.
+- Mirrored edges repeat what stands near the 4:3 edge. Where a level's picture turns, the repeat turns the other way.
+
+## Fixed on 2026-12-24
+
+What a level lacks past the 4:3 edge is now drawn as its own mirror image across that edge, behind everything else
+(`crash::mirrorEdges`; each title lists its levels):
+
+- Crash 1: scenes 0x06, 0x07, 0x08, 0x0C, 0x0D, 0x11, 0x13, 0x18, 0x1E, 0x20, 0x22, 0x23, 0x2D, 0x37 and 0x39. In 0x12
+  the level's sky filled the margins beside the start in front of the gate; a sky the 4:3 list leaves out whole stays
+  out there.
+- Crash 2: the opening beach (0x29).
+- Crash 3: N. Tropy (0x04), the underwater levels (0x0E, 0x1C), the prehistoric bonus level (0x26) and the opening (0x28).
+  N. Gin, the jet-ski levels and the night plane level (0x05, 0x0D, 0x17, 0x19, 0x21, 0x27) draw no world: their sky is an
+  object, and its untextured polygons are mirrored (`crash3::mirrorSky`).
+
+Also:
+
+- Crash 3's ground, stars and lane markers (`Gfx_DrawTerrain`, `Gfx_DrawStars`, `Gfx_DrawBuoys`) stopped at the 4:3 edges in
+  the plane, motorcycle and space levels; `crash3::SceneMargins` draws them in the margins.
+- Crash 2's entrance rooms showed the level's sky through their side walls; the margins leave the backdrop out in those
+  rooms (`Title::rooms`).
+- Crash 2's space chase (0x07) showed pieces of the passed tunnel in the margins, cut off at the 4:3 edge; its margins hold
+  only what the 4:3 list names (`Title::listedOnly`).
+- Crash 1's title pictures had a strip of a tile column past their right end (`crash1::SpareColumn`).
+- Not a defect: the pale pipe end at the top left of Crash 2's factory rooms is the lit end of the game's own pipe.
 
 ## Fixed on 2026-12-23
 

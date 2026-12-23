@@ -7,6 +7,7 @@
 #include "crash1/render/near_clip.h"
 #include "crash1/render/sky_mirror.h"
 #include "crash1/render/world_sheet.h"
+#include "render/edge_mirror.h"
 
 #include "core.h"
 #include "emit_memory.h"
@@ -47,6 +48,24 @@ inline constexpr std::array<std::uint32_t, 6> kEntries{
     exe::Gte_RTransformWorldsDark,
     exe::Gte_RTransformWorldsDark2,
 };
+// The levels whose worlds end inside the wide picture, with nothing or a hard-edged clear colour past them.
+inline constexpr std::array<std::uint32_t, 17> kMirrored{0x06u,
+                                                         0x07u,
+                                                         0x08u,
+                                                         0x0Cu,
+                                                         0x0Du,
+                                                         0x11u,
+                                                         0x12u,
+                                                         0x13u,
+                                                         0x18u,
+                                                         0x1Au,
+                                                         0x1Eu,
+                                                         0x20u,
+                                                         0x22u,
+                                                         0x23u,
+                                                         0x2Du,
+                                                         0x37u,
+                                                         0x39u};
 inline constexpr std::uint32_t kListEntries = 4u;
 inline constexpr std::uint32_t kWorldShift = 12u;
 inline constexpr std::uint32_t kPolygonMask = 0xFFFu;
@@ -149,8 +168,9 @@ std::uint32_t linkOf(std::uint32_t tag) {
 
 class Margins {
 public:
-  Margins(Core &core, psx::present::CullWindow canvas)
-      : c_(core), canvas_(canvas), listedSlots_(kMaxWorlds * kMaxPolygons, kNoSlot) {}
+  // `mirrored`: the edges' mirror image lies behind the margins.
+  Margins(Core &core, psx::present::CullWindow canvas, bool mirrored)
+      : c_(core), canvas_(canvas), mirrored_(mirrored), listedSlots_(kMaxWorlds * kMaxPolygons, kNoSlot) {}
 
   void draw(const Call &call);
 
@@ -169,6 +189,7 @@ private:
 
   Core &c_;
   psx::present::CullWindow canvas_;
+  bool mirrored_;
   // Each listed polygon's own slot, by world and polygon.
   std::vector<std::uint16_t> listedSlots_;
   std::vector<Candidate> candidates_;
@@ -177,6 +198,8 @@ private:
   Lens lens_{};
   // The nearest slot each world's listed polygons are linked at.
   std::array<std::uint32_t, kMaxWorlds> nearest_{};
+  // The worlds the list names a polygon of.
+  std::array<bool, kMaxWorlds> listed_{};
 };
 
 // Whether the triangle just projected reaches the canvas but not only its retail columns.
@@ -245,9 +268,10 @@ void Margins::collect(std::uint32_t world, std::uint32_t slotBase) {
 
 // The routine's walk over the sort list links each polygon at the nearer of its own slot and the walk's farthest so
 // far (0x800357E8): the list's order, not depth alone, decides. A world the list puts first, as the sky, ends at the
-// farthest slot whatever its depth. A candidate is linked no nearer than its world's listed polygons end.
+// farthest slot whatever its depth. A candidate is linked no nearer than its world's listed polygons end,
+// and one of a sky the list leaves out whole at the farthest slot. Where the edges are mirrored such a sky stays out:
+// the 4:3 picture is indoors, and the walls' mirror image goes on.
 void Margins::placeAsListed(const Call &call) {
-  std::array<bool, kMaxWorlds> listed{};
   const std::uint32_t count = c_.mem_r32(call.list);
   std::uint32_t walk = kSlotMask;
   for (std::uint32_t i = count; i-- > 0;) {
@@ -258,13 +282,21 @@ void Margins::placeAsListed(const Call &call) {
     }
     walk = std::min<std::uint32_t>(walk, listedSlots_[world * kMaxPolygons + (entry & kPolygonMask)]);
     nearest_[world] = std::max(nearest_[world], walk);
-    listed[world] = true;
+    listed_[world] = true;
   }
   for (Candidate &candidate : candidates_) {
     const std::uint32_t world = candidate.entry >> kWorldShift;
-    if (listed[world]) {
+    if (listed_[world]) {
       candidate.slot = std::min(candidate.slot, nearest_[world]);
+    } else if (SkyMirror::isSky(c_, c_.mem_r32(kWorldTable + world * kWorldBytes + kWorldHeader))) {
+      candidate.slot = 0u;
     }
+  }
+  if (mirrored_) {
+    std::erase_if(candidates_, [this](const Candidate &candidate) {
+      const std::uint32_t world = candidate.entry >> kWorldShift;
+      return !listed_[world] && SkyMirror::isSky(c_, c_.mem_r32(kWorldTable + world * kWorldBytes + kWorldHeader));
+    });
   }
 }
 
@@ -381,7 +413,7 @@ void Margins::drawSkies(std::uint32_t worlds, const Call &call) {
   for (std::uint32_t world = 0; world < worlds; ++world) {
     const std::uint32_t table = kWorldTable + world * kWorldBytes;
     const std::uint32_t header = c_.mem_r32(table + kWorldHeader);
-    if (SkyMirror::isSky(c_, header)) {
+    if (SkyMirror::isSky(c_, header) && (listed_[world] || !mirrored_)) {
       const SkyMirror mirror(c_, header, c_.mem_r32(table + kWorldPolygons), c_.mem_r32(table + kWorldVertices));
       drawSheet(world, mirror.sheet(), nearest_[world], call);
     }
@@ -467,6 +499,7 @@ template <std::uint32_t Entry> void transformWorlds(Core *core) {
   Call call{
       .entry = Entry, .list = core->r[kA0], .ot = core->r[kA1], .slotBase = core->r[kA2], .animFrame = core->r[kA3]};
   call.tailWord = core->mem_r32(core->r[kSp] + kTailWordArgument);
+  const std::uint32_t first = core->mem_r32(call.tailWord);
   if (!callOriginalOrPropagate(*core, Entry)) {
     return;
   }
@@ -480,7 +513,16 @@ template <std::uint32_t Entry> void transformWorlds(Core *core) {
     lucent::error("crash1-world-margins", "world transform 0x{:08X} draws outside the current draw context", Entry);
     std::abort();
   }
-  Margins(*core, canvas).draw(call);
+  const bool mirrored = crash::isLevelIn(*core, exe::gp_pbak_mode, kMirrored);
+  if (mirrored) {
+    crash::mirrorEdges(*core,
+                       {.root = call.ot,
+                        .first = first,
+                        .end = call.tail,
+                        .retail = {.left = -kHalfWidth, .right = kHalfWidth},
+                        .canvas = {.left = canvas.left - kHalfWidth, .right = canvas.right - kHalfWidth}});
+  }
+  Margins(*core, canvas, mirrored).draw(call);
 }
 
 // Gpu_RResetOT(ot, entries) rebuilds a table, and the margin packets inserted into it go with its links: Gpu_Update

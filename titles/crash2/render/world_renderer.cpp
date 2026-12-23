@@ -172,6 +172,25 @@ constexpr Costs kCosts{
     .linkAppend = run(exe::Gfx_WorldDefaultDrawQuad, 0x15Cu, 0x168u),
 };
 
+// The opening beach ends inside a wide picture; the space chase leaves out the passed tunnel's pieces.
+inline constexpr std::array<std::uint32_t, 1> kMirrored{0x29u};
+inline constexpr std::array<std::uint32_t, 1> kListedOnly{0x07u};
+
+// The rooms the levels with a sky start in, by the zone the level's data starts the player in.
+inline constexpr std::array<std::uint32_t, 11> kRooms{
+    0x000FC67Bu, // 01_cZ, level 0x0C
+    0x0007C77Bu, // 00_eZ, level 0x0E
+    0x0017C7FBu, // 02_fZ, level 0x0F
+    0x0057C8FBu, // 0a_hZ, level 0x11
+    0x0057CAFBu, // 0a_lZ, level 0x15
+    0x000FCB7Bu, // 01_mZ, level 0x16
+    0x000FCEFBu, // 01_tZ, level 0x1D
+    0x000FCF7Bu, // 01_uZ, level 0x1E
+    0x000FD17Bu, // 01_yZ, level 0x22
+    0x0057D27Bu, // 0a_AZ, level 0x24
+    0x000FD2FBu, // 01_BZ, level 0x25
+};
+
 inline constexpr crash::world::Title kTitle{
     .owner = "Crash 2 Gfx_DrawWorlds",
     .drawWorlds = exe::Gfx_DrawWorlds,
@@ -181,6 +200,10 @@ inline constexpr crash::world::Title kTitle{
     .depthShiftTable = exe::g_WorldDepthShifts,
     .frameOt = 0x18u,
     .currentZone = exe::g_CurrentZone,
+    .rooms = kRooms,
+    .levelId = exe::g_LevelId,
+    .mirrored = kMirrored,
+    .listedOnly = kListedOnly,
     .sceneModes = 0x10u,
     .modes = kModes,
     .costs = kCosts,

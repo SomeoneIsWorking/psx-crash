@@ -144,6 +144,10 @@ constexpr Costs kCosts{
     .ownSlot = run(exe::Gfx_WorldLinkOwnSlot, 0x0u, 0x14u),
 };
 
+// N. Tropy, the underwater levels, the prehistoric bonus level and the opening (render/far_mirror.h has the levels
+// without a world).
+inline constexpr std::array<std::uint32_t, 5> kMirrored{0x04u, 0x0Eu, 0x1Cu, 0x26u, 0x28u};
+
 inline constexpr Title kTitle{
     .owner = "Crash 3 world renderer",
     .drawWorlds = exe::Gfx_DrawWorlds,
@@ -153,6 +157,8 @@ inline constexpr Title kTitle{
     .depthShiftTable = exe::g_WorldDepthShifts,
     .frameOt = 0x20u,
     .currentZone = exe::g_CurrentZone,
+    .levelId = exe::g_LevelId,
+    .mirrored = kMirrored,
     .sceneModes = 0x14u,
     .sceneLinkTail = 0x28u,
     .sceneLevelShift = 0x30u,
