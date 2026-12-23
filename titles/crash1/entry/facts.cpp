@@ -1,100 +1,97 @@
 #include "crash1/entry/facts.h"
 
+#include "crash1/entry/executable_symbols.h"
 #include "crash1/frame/frame_facts.h"
-
-#ifndef CRASH_STATIC_CONSTRUCTORS_ENTRY
-#error "Crash 1 native facts must come from titles/crash1/executable.json"
-#endif
 
 namespace crash1 {
 namespace {
 
-constexpr psx::game::Crt0Image kCrt0{.entry = 0x8003E018u};
+constexpr psx::game::Crt0Image kCrt0{.entry = exe::__SN_ENTRY_POINT};
 
 // libcd state reset by CD_init 0x80044E8C (decompiled): callbacks, status, last command, 10-word workspace.
 constexpr crash::libcd_init::Program kLibcdInit{
-    .initialize = {CRASH_CD_INITIALIZE_ENTRY, CRASH_CD_INITIALIZE_END},
-    .lastSyncCallback = 0x800555A0u,
-    .lastReadyCallback = 0x800555A4u,
-    .lastStatus = 0x800555B0u,
-    .lastResult = 0x800555B4u,
-    .lastCommand = 0x800555C0u,
-    .pendingCommand = 0x800555C1u,
-    .commandWorkspace = 0x80055880u,
+    .initialize = {exe::CD_reset, exe::CD_reset + exe::CD_reset_size},
+    .lastSyncCallback = exe::g_cd_sync_cb,
+    .lastReadyCallback = exe::g_cd_ready_cb,
+    .lastStatus = exe::g_cd_read_sectors,
+    .lastResult = exe::g_cd_read_buf_ptr,
+    .lastCommand = exe::g_cd_read_mode_val,
+    .pendingCommand = exe::g_cd_com_flags_tab,
+    .commandWorkspace = exe::g_cd_read_state,
     .commandWorkspaceWords = 10u,
-    .syncStatus = 0x8005587Cu,
+    .syncStatus = exe::g_cd_status,
 };
 
 constexpr psx::cd::StockLibcd::Entries kStockLibcd{
-    .read = CRASH_CD_READ_ENTRY,
-    .readSync = CRASH_CD_READ_SYNC_ENTRY,
-    .control = CRASH_CD_CONTROL_ENTRY,
-    .controlFire = CRASH_CD_CONTROL_F_ENTRY,
-    .sync = CRASH_CD_SYNC_ENTRY,
+    .read = exe::CdRead,
+    .readSync = exe::CdReadSync,
+    .control = exe::CdControl,
+    .controlFire = exe::CdControlF,
+    .sync = exe::CD_sync,
 };
 
 // BIOS leaves FUN_8003CB9C calls: EnterCriticalSection, OpenEvent, ExitCriticalSection, CloseEvent,
 // InitCARD(1), StartCARD, ChangeClearPad; the handles land in gp-relative slots.
 constexpr crash::callback_boot::Program kCallbackBoot{
-    .initialize = {CRASH_CALLBACK_INITIALIZE_ENTRY, CRASH_CALLBACK_INITIALIZE_END},
-    .enterCritical = 0x8003E1F8u,
-    .openEvent = 0x8003E1A8u,
-    .exitCritical = 0x8003E208u,
-    .closeEvent = 0x8003E1D8u,
-    .initializePad = 0x80051444u,
-    .startPad = 0x80051454u,
-    .changeClearPad = 0x8003E198u,
+    .initialize = {exe::Card_Init, exe::Card_Init + exe::Card_Init_size},
+    .enterCritical = exe::EnterCriticalSection,
+    .openEvent = exe::OpenEvent,
+    .exitCritical = exe::ExitCriticalSection,
+    .closeEvent = exe::EnableEvent,
+    .initializePad = exe::_card_auto,
+    .startPad = exe::InitCARD,
+    .changeClearPad = exe::_bu_init,
     .handleOffsets = {712u, 716u, 720u, 724u, 752u, 756u, 764u, 768u},
 };
 
 constexpr crash::gpu_watchdog::Program kGpuWatchdog{
-    .start = {CRASH_GPU_WATCHDOG_START_ENTRY, CRASH_GPU_WATCHDOG_START_END},
-    .check = {CRASH_GPU_WATCHDOG_CHECK_ENTRY, CRASH_GPU_WATCHDOG_CHECK_END},
-    .deadline = 0x80054B84u,
-    .pollCount = 0x80054B88u,
-    .queueRead = 0x80054B74u,
-    .queueWrite = 0x80054B70u,
-    .gp0Pointer = 0x80054B40u,
-    .statusPointer = 0x80054B44u,
-    .gp1Pointer = 0x80054B4Cu,
-    .dmaControlPointer = 0x80054B5Cu,
-    .lastCallback = 0x80054B60u,
-    .lastPayload = 0x80054B64u,
-    .lastArgument = 0x80054B68u,
-    .criticalToken = 0x80054B80u,
-    .diagnosticFormat = 0x80011350u,
-    .callbackFormat = 0x80011384u,
-    .log = 0x8003D730u,
-    .critical = 0x8003E870u,
+    .start = {exe::set_alarm, exe::set_alarm + exe::set_alarm_size},
+    .check = {exe::get_alarm, exe::get_alarm + exe::get_alarm_size},
+    .deadline = exe::g_gpu_alarm_active,
+    .pollCount = exe::g_gpu_alarm_timeout_cnt,
+    .queueRead = exe::g_gpu_q_read,
+    .queueWrite = exe::g_gpu_q_write,
+    .gp0Pointer = exe::g_gpu_stat_reg,
+    .statusPointer = exe::g_gpu_dma2_madr_reg,
+    .gp1Pointer = exe::g_gpu_dma2_chcr_reg,
+    .dmaControlPointer = exe::g_gpu_dpcr_reg,
+    .lastCallback = exe::g_gpu_queue_enabled,
+    .lastPayload = exe::g_gpu_alarm_deadline,
+    .lastArgument = exe::g_gpu_alarm_counters,
+    .criticalToken = exe::g_gpu_reset_cnt,
+    .diagnosticFormat = exe::g_str_timeout_init,
+    .callbackFormat = exe::g_str_timeout_init_func_08x_08x_08x,
+    .log = exe::BIOS_Printf,
+    .critical = exe::SetIntrMask,
 };
 
 constexpr crash::FrameProgram kFrame{
-    .coreLoop = {CRASH_CORE_LOOP_ENTRY, CRASH_CORE_LOOP_END},
-    .initialScene = CRASH_INITIAL_SCENE,
-    .iteration = {CRASH_FRAME_ITERATION_ENTRY, CRASH_FRAME_ITERATION_END},
-    .transition = {CRASH_FRAME_TRANSITION_ENTRY, CRASH_FRAME_TRANSITION_END},
-    .transitionReturn = CRASH_FRAME_TRANSITION_RETURN,
-    .gpuUpdate = {CRASH_GPU_UPDATE_ENTRY, CRASH_GPU_UPDATE_END},
-    .firstVSync = CRASH_FIRST_VSYNC,
-    .afterFirstVSync = CRASH_AFTER_FIRST_VSYNC,
-    .secondVSync = CRASH_SECOND_VSYNC,
-    .afterVSync = CRASH_AFTER_VSYNC,
+    .coreLoop = {exe::CORE_Loop, exe::CORE_Loop + exe::CORE_Loop_size},
+    .initialScene = 0x19u,
+    .iteration = {exe::CORE_Loop + 0x6Cu, exe::CORE_Loop + 0x54Cu},
+    .transition = {exe::CORE_Loop + 0x54Cu, exe::CORE_Loop + exe::CORE_Loop_size},
+    .transitionReturn = exe::CORE_Loop + 0x54Cu,
+    .gpuUpdate = {exe::Gpu_Update, exe::Gpu_Update + exe::Gpu_Update_size},
+    .firstVSync = exe::Gpu_Update + 0x298u,
+    .afterFirstVSync = exe::Gpu_Update + 0x2A0u,
+    .secondVSync = exe::Gpu_Update + 0x2C8u,
+    .afterVSync = exe::Gpu_Update + 0x2D0u,
     .limiter = std::nullopt,
     .loadingSwap =
         crash::DisplaySwap{
-            .body = {CRASH_LOADING_SWAP_ENTRY, CRASH_LOADING_SWAP_END},
-            .afterVSync = CRASH_LOADING_SWAP_AFTER_VSYNC,
+            .body = {exe::Gpu_SwapBuffers, exe::Gpu_SwapBuffers + exe::Gpu_SwapBuffers_size},
+            .afterVSync = exe::Gpu_SwapBuffers + 0x40u,
         },
     .loaderPoll = std::nullopt,
-    .doneAddress = CRASH_DONE_ADDRESS,
-    .sceneIdAddress = CRASH_SCENE_ID_ADDRESS,
-    .sceneRequestAddress = CRASH_SCENE_REQUEST_ADDRESS,
-    .sceneTable = {0x8005E03Cu, 0x3Du, 12u, 0x1FFFFu},
+    .doneAddress = exe::gp_bonus_return,
+    .sceneIdAddress = exe::gp_pbak_mode,
+    .sceneRequestAddress = exe::gp_pbak_frame_idx,
+    .sceneTable = {exe::g_file_map, 0x3Du, 12u, 0x1FFFFu},
     .spawns = std::nullopt,
-    .rootCounterIncrement = CRASH_ROOT_COUNTER_INCREMENT,
-    .setRootCounter = CRASH_SET_ROOT_COUNTER,
-    .startRootCounter = CRASH_START_ROOT_COUNTER,
-    .stopRootCounter = CRASH_STOP_ROOT_COUNTER,
+    .rootCounterIncrement = exe::RIncTickCount,
+    .setRootCounter = exe::SetRCnt,
+    .startRootCounter = exe::StartRCnt,
+    .stopRootCounter = exe::StopRCnt,
 };
 
 constexpr psx::host::TitleIdentity kIdentity{
@@ -117,13 +114,13 @@ constexpr psx::host::TitleIdentity kIdentity{
 // Level_Restart, the checkpoint restore a death's GOOL op and a bonus round's return call: its Level_Update puts the
 // camera on the saved path in the tick it runs (crash-bandicoot-decomp src/main/level/checkpoint.c, update.c).
 // Cam_Update has no prepared cut or zone walk mode.
-constexpr crash::CameraCutFacts kCameraCuts{.loadCheckpoint = 0x80026650u};
+constexpr crash::CameraCutFacts kCameraCuts{.loadCheckpoint = exe::Level_Restart};
 
 constexpr crash::TitleFacts kFacts{
     .crt0 = kCrt0,
-    .staticConstructors = CRASH_STATIC_CONSTRUCTORS_ENTRY,
-    .useCdAddress = CRASH_USE_CD_ADDRESS,
-    .init = CRASH_INIT_ENTRY,
+    .staticConstructors = exe::__main,
+    .useCdAddress = exe::gp_use_cd,
+    .init = exe::Core_Init,
     .libcdInit = kLibcdInit,
     .stockLibcd = kStockLibcd,
     .callbackBoot = kCallbackBoot,
@@ -133,8 +130,8 @@ constexpr crash::TitleFacts kFacts{
                    .objectEntry = frame_facts::object::kExec,
                    .noLifeLeft = 0x8227C003u,
                    .takeLife = 0x01801E41u},
-    .vsync = {CRASH_TITLE_VSYNC_ENTRY, CRASH_TITLE_VSYNC_END},
-    .vsyncQueryCounter = CRASH_TITLE_VSYNC_QUERY_COUNTER,
+    .vsync = {exe::VSync, exe::VSync + exe::VSync_size},
+    .vsyncQueryCounter = exe::g_vsync_cb_active_cnt,
     .codeModuleArena = {},
     .padBuffers = std::nullopt,
     // Crash 1 predates the DualShock: its pad routine reads the digital packet.

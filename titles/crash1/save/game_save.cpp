@@ -1,6 +1,7 @@
 #include "crash1/save/game_save.h"
 
 #include "core.h"
+#include "crash1/entry/executable_symbols.h"
 #include "crash1/entry/session.h"
 #include "crash1/title/title_screen.h"
 #include "game.h"
@@ -17,10 +18,10 @@ namespace crash1 {
 using crash::GuestStackBuffer;
 namespace {
 
-constexpr std::uint32_t kSaveGlobals = 0x8003BE40u; // Card_SaveGlobals(record)
-constexpr std::uint32_t kLoadGlobals = 0x8003BF34u; // Card_LoadGlobals(record), 1 when its checksum holds
-constexpr std::uint32_t kChecksum = 0x8003BFFCu;    // Card_Checksum(bytes, count)
-constexpr std::uint32_t kChecksumOffset = 0x7Cu;    // the record's last word, zero while it is summed
+constexpr std::uint32_t kSaveGlobals = exe::Card_SaveGlobals; // (record)
+constexpr std::uint32_t kLoadGlobals = exe::Card_LoadGlobals; // (record), 1 when its checksum holds
+constexpr std::uint32_t kChecksum = exe::Card_Checksum;       // (bytes, count)
+constexpr std::uint32_t kChecksumOffset = 0x7Cu;              // the record's last word, zero while it is summed
 // The card names its files BASCUS-94900 with two numbers; the host copies carry the product code alone.
 constexpr const char *kCopyName = "BASCUS-94900";
 
@@ -53,7 +54,8 @@ void GameSave::saveGlobals(Core *host) {
   }
   const bool autosave = session(core).gameSave.autosaving_;
   if (core.game->cardAutosave.keptBytes(kCopyName, bytes, autosave)) {
-    lucent::info("crash1-save", "{} record kept, level word 0x{:x}", autosave ? "autosave" : "card save", word(bytes, 4));
+    lucent::info(
+        "crash1-save", "{} record kept, level word 0x{:x}", autosave ? "autosave" : "card save", word(bytes, 4));
   }
 }
 

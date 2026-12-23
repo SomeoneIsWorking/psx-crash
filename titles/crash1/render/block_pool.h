@@ -2,6 +2,8 @@
 // `while (cell->class != request) cell += 1`; the class is the whole request word.
 #pragma once
 
+#include "crash1/entry/executable_symbols.h"
+
 #include <cstddef>
 #include <cstdint>
 
@@ -9,10 +11,10 @@ class Core;
 
 namespace crash1 {
 
-inline constexpr std::uint32_t kFindCell = 0x80015978u;
-inline constexpr std::uint32_t kFindCellEnd = 0x800159C4u;
-inline constexpr std::uint32_t kFindCellBounded = 0x800159C4u;
-inline constexpr std::uint32_t kFindCellBoundedEnd = 0x80015A3Cu;
+inline constexpr std::uint32_t kFindCell = exe::Ns_Probe;
+inline constexpr std::uint32_t kFindCellEnd = exe::Ns_ProbeSafe;
+inline constexpr std::uint32_t kFindCellBounded = exe::Ns_ProbeSafe;
+inline constexpr std::uint32_t kFindCellBoundedEnd = exe::Ns_ProbeAndOpen;
 
 // Decoded from the instructions that produce them.
 inline constexpr std::uint32_t kClassShift = 13u;          // srl v0,a0,13 at 0x80015978
@@ -21,16 +23,16 @@ inline constexpr std::uint32_t kCellStride = 8u;           // addiu v1,v1,8 at 0
 inline constexpr std::uint32_t kClassFieldOffset = 4u;     // lw v0,4(v1) at 0x80015994
 
 // The pool's globals, each reached by a `lui 0x8006` + `lw` pair, so no immediate carries the address.
-inline constexpr std::uint32_t kBucketTablePointer = 0x8005C530u;    // -> 256 bucket cell pointers
-inline constexpr std::uint32_t kPoolBasePointer = 0x8005C534u;       // -> a pool base, for the bound form
-inline constexpr std::uint32_t kCellCountBlockPointer = 0x8005C540u; // -> a block, +0x404 is the count
+inline constexpr std::uint32_t kBucketTablePointer = exe::g_ns_hash_buckets;  // -> 256 bucket cell pointers
+inline constexpr std::uint32_t kPoolBasePointer = exe::g_ns_entry_table;      // -> a pool base, for the bound form
+inline constexpr std::uint32_t kCellCountBlockPointer = exe::g_ns_nsd_header; // -> a block, +0x404 is the count
 inline constexpr std::uint32_t kCellCountOffset = 0x404u;
 
 // The bounded sibling's "no cell" result (`addiu v0,zero,-10` at 0x80015A18); 0x80015174 dereferences it,
 // so this owner never returns it.
 inline constexpr std::int32_t kPoolExhausted = -10;
 
-inline constexpr std::uint32_t kFaultSite = 0x800159A8u;
+inline constexpr std::uint32_t kFaultSite = exe::Ns_Probe + 0x30u;
 
 // One 8-byte pool cell; `payload` is stored by the allocate path at 0x80013020. A layout description
 // only: guest bytes are read through `CellClassReader`.

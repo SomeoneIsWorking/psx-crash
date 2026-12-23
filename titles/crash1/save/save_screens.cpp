@@ -1,6 +1,7 @@
 #include "crash1/save/save_screens.h"
 
 #include "core.h"
+#include "crash1/entry/executable_symbols.h"
 #include "gool/text_change.h"
 #include "gool/word_patch.h"
 
@@ -55,7 +56,7 @@ constexpr std::array<TextChange, 13> kWords{{
 }};
 
 // GOOL globals 82..96, one word a place of the card: 1 used, 8 a save of this game.
-constexpr std::uint32_t kPlaces = 0x800619D4u;
+constexpr std::uint32_t kPlaces = exe::g_card_slot_valid_flags;
 constexpr std::uint32_t kPlaceCount = 15u;
 constexpr std::uint32_t kUsed = 1u;
 constexpr std::uint32_t kThisGame = 8u;

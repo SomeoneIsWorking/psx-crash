@@ -1,6 +1,7 @@
 #include "crash1/title/menu_continue.h"
 
 #include "core.h"
+#include "crash1/entry/executable_symbols.h"
 #include "crash1/entry/session.h"
 #include "crash1/save/game_save.h"
 #include "crash1/title/title_screen.h"
@@ -23,8 +24,8 @@ using namespace title;
 using crash::PatchState;
 using crash::WordPatch;
 
-constexpr std::uint32_t kCreateObject = 0x8001C6C8u; // GOOL_CreateObject(parent, exec_id, subtype, ...)
-constexpr std::uint32_t kNotCreated = 0xFFFFFFEAu;   // its answer when no object is free
+constexpr std::uint32_t kCreateObject = exe::GOOL_CreateObject; // (parent, exec_id, subtype, ...)
+constexpr std::uint32_t kNotCreated = 0xFFFFFFEAu;              // its answer when no object is free
 constexpr std::uint32_t kGamOC = 52u;
 constexpr std::uint32_t kMenuSubtype = 21u;
 // GoolObj: the executable at 0x20, register a0 (0x26) at 0xF8; the executable's code item at 0x14, anims at 0x24.

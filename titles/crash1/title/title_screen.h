@@ -1,5 +1,7 @@
 #pragma once
 
+#include "crash1/entry/executable_symbols.h"
+
 #include <cstdint>
 #include <optional>
 
@@ -10,20 +12,20 @@ class Core;
 namespace crash1::title {
 
 // gp_pbak_mode: 0x19 while the title level runs.
-inline constexpr std::uint32_t kLevelMode = 0x80056710u;
+inline constexpr std::uint32_t kLevelMode = exe::gp_pbak_mode;
 inline constexpr std::uint32_t kTitleLevel = 0x19u;
-// gp_title (gp 0x800563FC + 0x2E4): Title_Init's state; word35D0 the loaded screen, word35D4 the one requested.
-inline constexpr std::uint32_t kStatePointer = 0x800566E0u;
+// Title_Init's state; word35D0 the loaded screen, word35D4 the one requested.
+inline constexpr std::uint32_t kStatePointer = exe::gp_title;
 inline constexpr std::uint32_t kLoadedScreen = 0x35D0u;
 inline constexpr std::uint32_t kRequestedScreen = 0x35D4u;
 // g_island_cam_state, GOOL global 18: the screen an object asks for; Title_Update requests it when it differs.
-inline constexpr std::uint32_t kScreenRequest = 0x800618D4u;
+inline constexpr std::uint32_t kScreenRequest = exe::g_island_cam_state;
 
-inline constexpr std::uint32_t kLoadState = 0x80031EB4u;     // Title_LoadState
-inline constexpr std::uint32_t kLoadNextState = 0x80031BF8u; // Title_LoadNextState, the title level's open
+inline constexpr std::uint32_t kLoadState = exe::Title_LoadState;
+inline constexpr std::uint32_t kLoadNextState = exe::Title_LoadNextState; // the title level's open
 
 // g_pad_driver_state.slots[0].word00: the buttons Pad_Update saw pressed this frame, in the BIOS word's byte order.
-inline constexpr std::uint32_t kPadPressed = 0x8005E71Cu;
+inline constexpr std::uint32_t kPadPressed = exe::g_gool_pads;
 inline constexpr std::uint32_t kStartButton = 0x0800u;
 
 enum Screen : std::uint32_t {

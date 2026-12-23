@@ -4,64 +4,67 @@
 // executable's disassembly.
 #pragma once
 
+#include "crash1/entry/executable_symbols.h"
+
 #include <array>
 #include <cstdint>
 
 namespace crash1::frame_facts {
 
-inline constexpr std::uint32_t kCoreLoop = 0x80011FC4u;
+inline constexpr std::uint32_t kCoreLoop = exe::CORE_Loop;
 // CORE_Loop's jal Gfx_UpdateMatrices after Cam_Update: the picture half's first block.
-inline constexpr std::uint32_t kMatricesCall = 0x800123BCu;
+inline constexpr std::uint32_t kMatricesCall = exe::CORE_Loop + 0x3F8u;
 // CORE_Loop's jal Gool_UpdateObjects; the call returns to the Title_Update test.
-inline constexpr std::uint32_t kObjectsReturn = 0x800124DCu;
+inline constexpr std::uint32_t kObjectsReturn = exe::CORE_Loop + 0x518u;
 // CORE_Loop's jal Gpu_Update, the iteration's last call.
-inline constexpr std::uint32_t kGpuUpdateCall = 0x80012508u;
-inline constexpr std::uint32_t kGoolUpdateObjects = 0x8001D5ECu;
+inline constexpr std::uint32_t kGpuUpdateCall = exe::CORE_Loop + 0x544u;
+inline constexpr std::uint32_t kGoolUpdateObjects = exe::Gool_UpdateObjects;
 // Gool_ObjectHandleTraverseTreePreorder(list, visit, argument): Gool_UpdateObjects walks each of its eight lists with
 // GOOL_UpdateObject(object, argument), which runs the object's logic and then its draw, Gool_ObjectTransform(object).
-inline constexpr std::uint32_t kTraverseList = 0x8001B84Cu;
-inline constexpr std::uint32_t kGoolUpdateObject = 0x8001DA0Cu;
-inline constexpr std::uint32_t kObjectTransform = 0x8001DE78u;
-inline constexpr std::uint32_t kGpuUpdate = 0x80016E5Cu;
+inline constexpr std::uint32_t kTraverseList = exe::Gool_ObjectHandleTraverseTreePreorder;
+inline constexpr std::uint32_t kGoolUpdateObject = exe::GOOL_UpdateObject;
+inline constexpr std::uint32_t kObjectTransform = exe::Gool_ObjectTransform;
+inline constexpr std::uint32_t kGpuUpdate = exe::Gpu_Update;
 // Gpu_Update's jal Audio_Update, after the fade overlay and the backdrop rectangles; DrawSync, the swap, the waits and
 // DrawOTag follow.
-inline constexpr std::uint32_t kAudioUpdateCall = 0x8001704Cu;
-inline constexpr std::uint32_t kGpuRResetOt = 0x800342D8u;
+inline constexpr std::uint32_t kAudioUpdateCall = exe::Gpu_Update + 0x1F0u;
+inline constexpr std::uint32_t kGpuRResetOt = exe::Gpu_RResetOT;
 // Gfx_TransformSvtx(frame, ot, object): Gool_ObjectTransform's draw of a vertex-animated model's one frame.
-inline constexpr std::uint32_t kTransformSvtx = 0x80018964u;
+inline constexpr std::uint32_t kTransformSvtx = exe::Gfx_TransformSvtx;
 // Gfx_TransformCvtx(frame, ot, object): the same for a vertex-coloured model's CVTX frame.
-inline constexpr std::uint32_t kTransformCvtx = 0x80018A40u;
+inline constexpr std::uint32_t kTransformCvtx = exe::Gfx_TransformCvtx;
 // Gfx_UpdateMatrices, the section's first call; it reads the screen shake and steps it for the next tick.
-inline constexpr std::uint32_t kUpdateMatrices = 0x80017A14u;
+inline constexpr std::uint32_t kUpdateMatrices = exe::Gfx_UpdateMatrices;
 // g_cam_mat_dirty_flag, the screen shake: bits 8 and up offset the projection centre vertically, and each
 // Gfx_UpdateMatrices flips the sign and takes one off the size.
-inline constexpr std::uint32_t kScreenShake = 0x80061894u;
+inline constexpr std::uint32_t kScreenShake = exe::g_cam_mat_dirty_flag;
 // Gpu_DrawOverlay(fade): the full-screen fade, 0 drawing nothing; Gpu_Update's three calls return here.
-inline constexpr std::uint32_t kDrawOverlay = 0x80017448u;
-inline constexpr std::array<std::uint32_t, 3> kFadeReturns{0x80016F14u, 0x80016F2Cu, 0x80016F50u};
+inline constexpr std::uint32_t kDrawOverlay = exe::Gpu_DrawOverlay;
+inline constexpr std::array<std::uint32_t, 3> kFadeReturns{
+    exe::Gpu_Update + 0xB8u, exe::Gpu_Update + 0xD0u, exe::Gpu_Update + 0xF4u};
 // Pad_Update: the BIOS pad read, which GOOL_UpdateObject calls for the player before anything else; nothing reads its
 // result back.
-inline constexpr std::uint32_t kPadUpdate = 0x800167A4u;
+inline constexpr std::uint32_t kPadUpdate = exe::Pad_Update;
 
 // g_ot_cur: the render buffer being built. Gpu_Update ends each frame by setting its primitive cursor (+0x78) to its
 // base (+0x74) and clearing its 0x800-entry ordering table (+0x88), which it hands DrawOTag a frame later.
-inline constexpr std::uint32_t kOtCur = 0x8005840Cu;
+inline constexpr std::uint32_t kOtCur = exe::g_ot_cur;
 inline constexpr std::uint32_t kPrimBase = 0x74u;
 inline constexpr std::uint32_t kPrimCursor = 0x78u;
 inline constexpr std::uint32_t kOrderingTable = 0x88u;
 inline constexpr std::uint32_t kOrderingTableEntries = 0x800u;
 
 // g_cur_lid_ro, the frame flags: GOOL_UpdateObject runs an object's code and physics only while bit 3 is set.
-inline constexpr std::uint32_t kFrameFlags = 0x800618B0u;
+inline constexpr std::uint32_t kFrameFlags = exe::g_cur_lid_ro;
 inline constexpr std::uint32_t kObjectLogic = 0x8u;
 
 // g_cam_trans_x/y/z (24.8), then g_cam_rot_x/y/z (4096 a turn): what Gfx_UpdateMatrices builds the view from.
-inline constexpr std::uint32_t kCamera = 0x80057864u;
+inline constexpr std::uint32_t kCamera = exe::g_cam_trans_x;
 
 // gool_alloc.db0, the player's record, and gool_alloc.db4, the pool of 0x60 objects of 0x25C bytes; a record's first
 // word is 1 while it is live (GOOL_InitObject) and 0 once killed.
-inline constexpr std::uint32_t kPlayer = 0x80060DB0u;
-inline constexpr std::uint32_t kObjectPool = 0x80060DB4u;
+inline constexpr std::uint32_t kPlayer = exe::g_player;
+inline constexpr std::uint32_t kObjectPool = exe::g_objects;
 inline constexpr std::uint32_t kObjectStride = 0x25Cu;
 inline constexpr std::uint32_t kObjectCount = 0x60u;
 

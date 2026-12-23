@@ -1,12 +1,13 @@
 #include "crash1/render/draw_context.h"
 
 #include "core.h"
+#include "crash1/entry/executable_symbols.h"
 
 namespace crash1 {
 namespace {
 
-inline constexpr std::uint32_t kContext = 0x8005840Cu;
-inline constexpr std::uint32_t kLevel = 0x80056710u;
+inline constexpr std::uint32_t kContext = exe::g_ot_cur;
+inline constexpr std::uint32_t kLevel = exe::gp_pbak_mode;
 inline constexpr std::uint32_t kPrimsBytes = 0x16000u;
 inline constexpr std::uint32_t kPrimsBytes19 = 0x1E000u;
 inline constexpr std::uint32_t kPrimsBytes38 = 0x1CC00u;

@@ -16,6 +16,9 @@ add_subdirectory("${PSXPORT_DIR}" psxport_build)
 
 # Each title's guest addresses, generated from its decomp's symbol map (docs/plans/0001).
 include("${CMAKE_CURRENT_SOURCE_DIR}/external/symbol-constants/cmake/symbol_constants.cmake")
+symbol_constants(crash1_symbols
+  IMAGES "${CMAKE_CURRENT_SOURCE_DIR}/external/crash-bandicoot-decomp/config/images.toml"
+  NAMESPACE crash1::symbols)
 symbol_constants(crash3_symbols
   IMAGES "${CMAKE_CURRENT_SOURCE_DIR}/external/crash3-decomp/config/images.toml"
   NAMESPACE crash3::symbols)
@@ -220,9 +223,6 @@ add_crash_title(
   "${CMAKE_CURRENT_SOURCE_DIR}/titles/crash1/title/menu_continue.cpp"
   "${CMAKE_CURRENT_SOURCE_DIR}/titles/crash1/title/title_screen.cpp"
 )
-file(READ "${CMAKE_CURRENT_SOURCE_DIR}/titles/crash1/executable.json" crash1_manifest_json)
-string(JSON crash1_bios_pad_word GET "${crash1_manifest_json}" runtime native_frame bios_pad_read address)
-target_compile_definitions(crash1_runtime PRIVATE "CRASH1_BIOS_PAD_READ_WORD_ADDRESS=${crash1_bios_pad_word}u")
 add_crash_title(
   crash2
   "${CMAKE_CURRENT_SOURCE_DIR}/titles/crash2/render/world_light.cpp"

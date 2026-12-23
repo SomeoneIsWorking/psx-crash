@@ -1,5 +1,6 @@
 #include "crash1/render/object_cull.h"
 
+#include "crash1/entry/executable_symbols.h"
 #include "crash1/render/draw_context.h"
 
 #include "core.h"
@@ -28,23 +29,26 @@ using namespace psx::cpu;
 inline constexpr std::string_view kOwner = "Crash 1 object cull";
 
 // Gfx_CalcObjectMatrices; the original body resumes where the test keeps the object or the level skips it.
-inline constexpr std::uint32_t kEntry = 0x800180CCu;
-inline constexpr std::uint32_t kKept = 0x8001838Cu;
-inline constexpr std::uint32_t kUntested = 0x800188ACu;
-inline constexpr GuestCallSite kSetRotMatrix = GuestCallSite::fromJal(0x80018124u, 0x80042E9Cu);
-inline constexpr GuestCallSite kSetTransMatrix = GuestCallSite::fromJal(0x80018134u, 0x80042F2Cu);
-inline constexpr GuestCallSite kRotTrans = GuestCallSite::fromJal(0x8001818Cu, 0x80042FECu);
-inline constexpr GuestCallSite kProjectBound = GuestCallSite::fromJal(0x80018260u, 0x800351C8u);
+inline constexpr std::uint32_t kEntry = exe::Gfx_CalcObjectMatrices;
+inline constexpr std::uint32_t kKept = exe::Gfx_CalcObjectMatrices + 0x2C0u;
+inline constexpr std::uint32_t kUntested = exe::Gfx_CalcObjectMatrices + 0x7E0u;
+inline constexpr GuestCallSite kSetRotMatrix =
+    GuestCallSite::fromJal(exe::Gfx_CalcObjectMatrices + 0x58u, exe::SetRotMatrix);
+inline constexpr GuestCallSite kSetTransMatrix =
+    GuestCallSite::fromJal(exe::Gfx_CalcObjectMatrices + 0x68u, exe::SetTransMatrix);
+inline constexpr GuestCallSite kRotTrans = GuestCallSite::fromJal(exe::Gfx_CalcObjectMatrices + 0xC0u, exe::RotTrans);
+inline constexpr GuestCallSite kProjectBound =
+    GuestCallSite::fromJal(exe::Gfx_CalcObjectMatrices + 0x194u, exe::Gte_RProjectBound);
 
 // Globals: the world view rotation and translation, the camera eye, the projection distance H, the level's flags
 // and the zone the camera is in.
-inline constexpr std::uint32_t kViewRotation = 0x80057844u;
-inline constexpr std::uint32_t kViewTranslation = 0x8005726Cu;
-inline constexpr std::uint32_t kEye = 0x80057888u;
-inline constexpr std::uint32_t kProjection = 0x800578D0u;
-inline constexpr std::uint32_t kLevelFlags = 0x800618B0u;
+inline constexpr std::uint32_t kViewRotation = exe::g_m_wgeo_view;
+inline constexpr std::uint32_t kViewTranslation = exe::g_cams;
+inline constexpr std::uint32_t kEye = exe::g_cam_eye_x;
+inline constexpr std::uint32_t kProjection = exe::g_view_proj;
+inline constexpr std::uint32_t kLevelFlags = exe::g_cur_lid_ro;
 inline constexpr std::uint32_t kUntestedLevel = 0x10000u;
-inline constexpr std::uint32_t kCameraZone = 0x80057914u;
+inline constexpr std::uint32_t kCameraZone = exe::g_pads;
 inline constexpr std::uint32_t kZoneHeader = 0x10u;
 inline constexpr std::uint32_t kFarClip = 0x2E8u;
 inline constexpr std::int32_t kDefaultFar = 0x2EE0;
@@ -123,7 +127,8 @@ struct Caller {
   std::uint32_t site = 0;
   std::uint32_t savedRa = 0;
 };
-inline constexpr std::array<Caller, 2> kCallers{{{0x800189B4u, 0x3Cu}, {0x80018B08u, 0x44u}}};
+inline constexpr std::array<Caller, 2> kCallers{
+    {{exe::Gfx_TransformSvtx + 0x50u, 0x3Cu}, {exe::Gfx_TransformCvtx + 0xC8u, 0x44u}}};
 
 enum class Verdict : std::uint8_t {
   Kept,

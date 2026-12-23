@@ -1,5 +1,6 @@
 #include "crash1/render/world_margins.h"
 
+#include "crash1/entry/executable_symbols.h"
 #include "crash1/frame/frame_facts.h"
 #include "crash1/render/beach_dunes.h"
 #include "crash1/render/draw_context.h"
@@ -39,12 +40,12 @@ inline constexpr std::string_view kOwner = "Crash 1 world margins";
 // its own world drawer: walk the list from its last entry to its first, each entry a world in the top 4 bits and a
 // polygon in the low 12.
 inline constexpr std::array<std::uint32_t, 6> kEntries{
-    0x80035438u, // Gte_RTransformWorlds
-    0x80035898u, // ...Fog
-    0x80035E10u, // ...Ripple
-    0x80036340u, // ...Lightning
-    0x80036BF4u, // ...Dark
-    0x800375ECu, // ...Dark2
+    exe::Gte_RTransformWorlds,
+    exe::Gte_RTransformWorldsFog,
+    exe::Gte_RTransformWorldsRipple,
+    exe::Gte_RTransformWorldsLightning,
+    exe::Gte_RTransformWorldsDark,
+    exe::Gte_RTransformWorldsDark2,
 };
 inline constexpr std::uint32_t kListEntries = 4u;
 inline constexpr std::uint32_t kWorldShift = 12u;
@@ -57,7 +58,7 @@ inline constexpr std::uint32_t kTailWordArgument = 0x10u;
 
 // The caller copies the camera zone's world table (zone header + 4) to the scratchpad: 0x40 bytes a world, 0x100
 // halfwords (RMemcpy 0x80033FBC counts halfwords), the zone's 8 worlds.
-inline constexpr std::uint32_t kCameraZone = 0x80057914u;
+inline constexpr std::uint32_t kCameraZone = exe::g_pads;
 inline constexpr std::uint32_t kZoneHeader = 0x10u;
 inline constexpr std::uint32_t kWorldTable = 0x1F800100u;
 inline constexpr std::uint32_t kWorldBytes = 0x40u;

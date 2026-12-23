@@ -1,6 +1,7 @@
 #include "crash1/render/screen_sprites.h"
 
 #include "core.h"
+#include "crash1/entry/executable_symbols.h"
 #include "emit_memory.h"
 #include "game.h"
 #include "host_packets.h"
@@ -23,7 +24,7 @@ inline constexpr std::string_view kOwner = "Crash 1 screen-wide sprites";
 
 // Gte_RTransformSprite(ot, frame, texture, size; slotBase, primsTailWord, uvTable) appends one FT4 packet at the
 // primitive buffer's tail, or nothing when the sprite cannot be projected.
-inline constexpr std::uint32_t kTransformSprite = 0x8003A76Cu;
+inline constexpr std::uint32_t kTransformSprite = exe::Gte_RTransformSprite;
 inline constexpr std::uint32_t kTailWordArgument = 0x14u;
 inline constexpr std::uint32_t kPacketWords = 9u;
 inline constexpr std::uint32_t kTranslucentQuad = 0x2Eu;
