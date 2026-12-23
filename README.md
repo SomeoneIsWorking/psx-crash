@@ -7,7 +7,8 @@ own PlayStation discs. One program holds all three and asks which one to play.
 
 ## What the port adds
 
-- **Widescreen.** The view is wider and shows more of the level. Nothing is stretched.
+- **Widescreen.** The view is wider and shows more of the level. Nothing is stretched. The
+  counters and boss health bars stand at the sides.
 - **60 fps.** The originals run at 30; the frames in between are drawn from the game's own movement.
 - **Sharper picture.** 3D is drawn at up to 8 times the original resolution.
 - **No waiting for the disc.** The game's own loading waits are cut short.
@@ -63,12 +64,13 @@ Pictures in widescreen with the resolution raised.
 
 ## Known problems
 
-In v0.3.4, the current release:
+In v0.3.5, the current release:
 
 - **None of the three games has been played through to the end in this port.** Levels in all three load and play.
-- In widescreen, scenery at the left and right edges is missing in a few levels of Crash Bandicoot, the sky shows
-  through the walls of some level entrances in Crash Bandicoot 2, and the sky ends in jagged edges at N. Gin in Warped.
-  Setting the picture to 4:3 avoids it.
+- In widescreen, a few spots at the sides are still wrong: the sky shows beside the walls in one level of Crash Bandicoot,
+  the lava stops short beside the start of one level of Warped, and cut-off pieces of the level show beside the pause menu
+  of the second and third games. Where a level has nothing past the original picture's edge, its mirror image fills the
+  side. Setting the picture to 4:3 avoids all of it.
 - Crash Bandicoot can drop frames.
 - On a Mac, only the first game has been played, briefly, on an Apple silicon model. The other two are untried there.
 
