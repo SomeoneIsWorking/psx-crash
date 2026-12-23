@@ -1,6 +1,7 @@
 #include "crash3/render/water_grid.h"
 
 #include "core.h"
+#include "crash3/entry/executable_symbols.h"
 #include "emit_memory.h"
 #include "execution_services.h"
 #include "game.h"
@@ -29,15 +30,15 @@ using crash::world::sra;
 using psx::gte::ProjectedVertex;
 
 inline constexpr std::string_view kOwner = "Crash 3 water grid";
-inline constexpr std::uint32_t kEntry = 0x80043FFCu;
+inline constexpr std::uint32_t kEntry = exe::Gfx_DrawWaterGrid;
 // The vertex routine's two entries (kept at scratchpad 0x380) and the row routines' return addresses (0x388).
-inline constexpr std::uint32_t kVertexAcross = 0x80044674u;
-inline constexpr std::uint32_t kVertexAlong = 0x800446B0u;
-inline constexpr std::uint32_t kRowReturnNear = 0x800441B8u;
-inline constexpr std::uint32_t kRowReturnFar = 0x80044464u;
+inline constexpr std::uint32_t kVertexAcross = exe::Gfx_WaterVertexAcross;
+inline constexpr std::uint32_t kVertexAlong = exe::Gfx_WaterVertexAlong;
+inline constexpr std::uint32_t kRowReturnNear = exe::Gfx_DrawWaterGrid + 0x1BCu;
+inline constexpr std::uint32_t kRowReturnFar = exe::Gfx_WaterFarRows + 0x1Cu;
 // Each row's first and last column, a byte pair a row; the far half reads it backwards from its end.
-inline constexpr std::uint32_t kRowColumns = 0x8005D31Cu;
-inline constexpr std::uint32_t kRowColumnsFar = 0x8005D37Eu;
+inline constexpr std::uint32_t kRowColumns = exe::g_WaterRowColumns;
+inline constexpr std::uint32_t kRowColumnsFar = kRowColumns + 0x62u;
 
 inline constexpr std::uint32_t kFrameSize = 0x40u;
 inline constexpr std::uint32_t kFrameNext = 0x08u;
@@ -215,7 +216,7 @@ void Grid::draw() {
   frame_ = core_.r[kA1];
   const std::uint32_t scene = core_.r[kA2];
 
-  charge(run(0x80043FFCu, 0x8004412Cu));
+  charge(run(exe::Gfx_DrawWaterGrid, 0x0u, 0x130u));
   gte_.writeControl(psx::gte::kZsf3, 0x555u);
   gte_.writeControl(psx::gte::kZsf4, 0x400u);
   const std::uint32_t phase = clock % kPhases;
@@ -255,8 +256,8 @@ void Grid::draw() {
   const std::uint32_t heading = word(word(scene + kSceneCamera) + kCameraHeading) + 0x200u;
   const bool far = negative(heading << 20);
   const bool acrossRows = negative(heading << 21);
-  facing_ = far ? (acrossRows ? Facing::AcrossFar : Facing::AlongFar)
-                : (acrossRows ? Facing::AcrossNear : Facing::AlongNear);
+  facing_ =
+      far ? (acrossRows ? Facing::AcrossFar : Facing::AlongFar) : (acrossRows ? Facing::AcrossNear : Facing::AlongNear);
   if (acrossRows) {
     mapX_ <<= 8;
   } else {
@@ -281,7 +282,7 @@ void Grid::draw() {
     }
     sweep_ = Sweep::Retail;
   }
-  charge(run(0x800441C8u, 0x80044208u));
+  charge(run(exe::Gfx_DrawWaterGrid, 0x1CCu, 0x20Cu));
   store(frame_ + kFrameNext, next_);
   accountGuestInstructions(core_, charged_);
 }
@@ -290,10 +291,10 @@ void Grid::walk() {
   for (std::uint32_t column = 0; column < kColumns; ++column) {
     storeScratch(scratch::kTexel + column * 4u, 0);
   }
-  charge(kColumns * run(0x80044130u, 0x8004413Cu));
+  charge(kColumns * run(exe::Gfx_DrawWaterGrid, 0x134u, 0x140u));
   // The quadrant's branches, the same count on each of the four paths.
-  charge(run(0x80044140u, 0x80044154u) + run(0x80044158u, 0x8004415Cu) + run(0x80044160u, 0x80044174u) +
-         run(0x80044190u, 0x80044198u));
+  charge(run(exe::Gfx_DrawWaterGrid, 0x144u, 0x158u) + run(exe::Gfx_DrawWaterGrid, 0x15Cu, 0x160u) +
+         run(exe::Gfx_DrawWaterGrid, 0x164u, 0x178u) + run(exe::Gfx_DrawWaterGrid, 0x194u, 0x19Cu));
   for (std::uint32_t entry = 0; entry < fifo_.size(); ++entry) {
     fifo_[entry] = gte_.projected(entry);
   }
@@ -301,20 +302,20 @@ void Grid::walk() {
     hint_ = 0;
     for (std::uint32_t z = 0; z < 0x1900u; z += kRowStep) {
       const std::uint32_t pair = kRowColumns + (z >> 7);
-      charge(run(0x8004419Cu, 0x800441B4u));
+      charge(run(exe::Gfx_DrawWaterGrid, 0x1A0u, 0x1B8u));
       row(core_.mem_r8(pair), core_.mem_r8(pair + 1u), z);
-      charge(run(0x800441B8u, 0x800441C4u));
+      charge(run(exe::Gfx_DrawWaterGrid, 0x1BCu, 0x1C8u));
     }
     return;
   }
   hint_ = 0x30u;
   for (std::uint32_t z = 0x3000u; z > 0x1700u; z -= kRowStep) {
     const std::uint32_t pair = kRowColumnsFar - (z >> 7);
-    charge(run(0x80044448u, 0x80044460u));
+    charge(run(exe::Gfx_WaterFarRows, 0x0u, 0x18u));
     row(core_.mem_r8(pair + 1u), core_.mem_r8(pair), z);
-    charge(run(0x80044464u, 0x80044470u));
+    charge(run(exe::Gfx_WaterFarRows, 0x1Cu, 0x28u));
   }
-  charge(run(0x80044474u, 0x80044478u));
+  charge(run(exe::Gfx_WaterFarRows, 0x2Cu, 0x30u));
 }
 
 // One row (0x8004420C near, 0x8004447C far, the far one mirrored): the cells are walked from `first` toward `last`;
@@ -328,32 +329,32 @@ void Grid::row(std::uint32_t first, std::uint32_t last, std::uint32_t z) {
     return static_cast<std::int32_t>(last - column) * step;
   };
 
-  charge(run(0x8004420Cu, 0x80044218u));
+  charge(run(exe::Gfx_WaterRowNear, 0x0u, 0xCu));
   std::uint32_t column = first;
   if (static_cast<std::int32_t>(first - hint_) * step < 0) {
-    charge(run(0x8004421Cu, 0x80044220u));
+    charge(run(exe::Gfx_WaterRowNear, 0x10u, 0x14u));
     column = hint_;
     // Past the centre column the row starts one short of the hint, whose cache entry is stale.
     const std::uint32_t pivot = far ? 0x19u : 0x17u;
     if (static_cast<std::int32_t>(hint_ - pivot) * step >= 0) {
-      charge(run(0x80044224u, 0x80044234u));
+      charge(run(exe::Gfx_WaterRowNear, 0x18u, 0x28u));
       hint_ -= static_cast<std::uint32_t>(step);
       column = hint_;
       storeScratchHalf(scratch::kValid + hint_ * 4u, 0);
     }
   }
   z_ = z;
-  charge(run(0x80044238u, 0x80044248u));
+  charge(run(exe::Gfx_WaterRowNear, 0x2Cu, 0x3Cu));
   Vertex corner = vertex(column, z, ~0u);
   colourA_ = corner.colour;
   storeScratchHalf(scratch::kTexture0, corner.texel);
-  charge(run(0x8004424Cu, 0x80044264u));
+  charge(run(exe::Gfx_WaterRowNear, 0x40u, 0x58u));
   corner = vertex(column, nextZ, 0);
   colourB_ = corner.colour;
   storeScratchHalf(scratch::kTexture1, corner.texel);
-  charge(run(0x80044268u, 0x80044278u));
+  charge(run(exe::Gfx_WaterRowNear, 0x5Cu, 0x6Cu));
   if (ahead(column) <= 0) {
-    charge(run(0x800443F4u, 0x80044400u));
+    charge(run(exe::Gfx_WaterRowNear, 0x1E8u, 0x1F4u));
     return;
   }
   column += static_cast<std::uint32_t>(step);
@@ -361,35 +362,35 @@ void Grid::row(std::uint32_t first, std::uint32_t last, std::uint32_t z) {
   bool drawing = false;
   while (true) {
     column_ = column;
-    charge(run(0x8004427Cu, 0x8004428Cu));
+    charge(run(exe::Gfx_WaterRowNear, 0x70u, 0x80u));
     corner = vertex(column, z, ~0u);
     colourC_ = corner.colour;
     storeScratchHalf(scratch::kTexture2, corner.texel);
     first_ = fifo_[0];
     storeScratch(scratch::kFirstScreen, first_.word());
-    charge(run(0x80044290u, 0x800442ACu));
+    charge(run(exe::Gfx_WaterRowNear, 0x84u, 0xA0u));
     corner = vertex(column, nextZ, 0);
     storeScratch(scratch::kLastColour, corner.colour);
     storeScratchHalf(scratch::kTexture2 + 2u, corner.texel);
-    charge(run(0x800442B0u, 0x80044300u));
+    charge(run(exe::Gfx_WaterRowNear, 0xA4u, 0xF4u));
     gte_.execute(psx::gte::kAvsz4);
     const std::array<std::uint32_t, 4> screens{first_.word(), fifo_[0].word(), fifo_[1].word(), fifo_[2].word()};
     const ScreenVerdict verdict = screen_.test(screens.data(), 4);
     const bool kept = verdict.cull == Cull::Visible && (sweep_ == Sweep::Margin || !verdict.margin);
     if (verdict.cull != Cull::Rows) {
-      charge(run(0x80044304u, 0x80044308u));
+      charge(run(exe::Gfx_WaterRowNear, 0xF8u, 0xFCu));
     }
     if (!kept && drawing) {
-      charge(run(0x800443F4u, 0x80044400u));
+      charge(run(exe::Gfx_WaterRowNear, 0x1E8u, 0x1F4u));
       return;
     }
     if (kept) {
-      charge(run(0x800443C8u, 0x800443CCu));
+      charge(run(exe::Gfx_WaterRowNear, 0x1BCu, 0x1C0u));
       drawCell(verdict.margin);
-      charge(run(0x800443D0u, 0x800443F0u));
+      charge(run(exe::Gfx_WaterRowNear, 0x1C4u, 0x1E4u));
       drawing = true;
     } else {
-      charge(run(0x8004430Cu, 0x80044330u));
+      charge(run(exe::Gfx_WaterRowNear, 0x100u, 0x124u));
       hint_ = column;
     }
     colourA_ = colourC_;
@@ -398,9 +399,9 @@ void Grid::row(std::uint32_t first, std::uint32_t last, std::uint32_t z) {
     storeScratchHalf(scratch::kTexture1, scratchHalf(scratch::kTexture2 + 2u));
     if (ahead(column) <= 0) {
       if (!drawing) {
-        charge(run(0x80044334u, 0x80044338u));
+        charge(run(exe::Gfx_WaterRowNear, 0x128u, 0x12Cu));
       }
-      charge(run(0x800443F4u, 0x80044400u));
+      charge(run(exe::Gfx_WaterRowNear, 0x1E8u, 0x1F4u));
       return;
     }
     column += static_cast<std::uint32_t>(step);
@@ -428,9 +429,9 @@ Vertex Grid::vertex(std::uint32_t column, std::uint32_t z, std::uint32_t mask) {
   }
   const std::uint32_t entry = column * 4u;
   const bool acrossRows = across();
-  charge(acrossRows ? run(0x80044674u, 0x8004468Cu) : run(0x800446B0u, 0x800446C8u));
+  charge(acrossRows ? run(exe::Gfx_WaterVertexAcross, 0x0u, 0x18u) : run(exe::Gfx_WaterVertexAlong, 0x0u, 0x18u));
   if ((static_cast<std::uint32_t>(core_.mem_r16s(scratch::kBase + scratch::kValid + entry)) & mask) != 0u) {
-    charge(run(0x80044844u, 0x80044874u));
+    charge(run(exe::Gfx_WaterVertexAlong, 0x194u, 0x1C4u));
     gte_.writeData(psx::gte::kSxy0, fifo_[1].word());
     gte_.writeData(psx::gte::kSz1, gte_.readData(psx::gte::kSz2));
     gte_.writeData(psx::gte::kSxy1, fifo_[2].word());
@@ -445,26 +446,26 @@ Vertex Grid::vertex(std::uint32_t column, std::uint32_t z, std::uint32_t mask) {
   std::uint32_t mapX = 0;
   std::uint32_t mapZ = 0;
   if (acrossRows) {
-    charge(run(0x80044690u, 0x800446ACu));
+    charge(run(exe::Gfx_WaterVertexAcross, 0x1Cu, 0x38u));
     x = z + originX_;
     depth = (column << 8) + originZ_;
     mapX = (z + mapX_) >> 8;
     mapZ = (column + mapZ_) << 8;
   } else {
-    charge(run(0x800446CCu, 0x800446DCu));
+    charge(run(exe::Gfx_WaterVertexAlong, 0x1Cu, 0x2Cu));
     x = (column << 8) + originX_;
     depth = z + originZ_;
     mapX = column + mapX_;
     mapZ = z + mapZ_;
   }
   gte_.writeData(psx::gte::kVz0, depth);
-  charge(run(0x800446E0u, 0x800446E4u));
+  charge(run(exe::Gfx_WaterVertexAlong, 0x30u, 0x34u));
   std::uint32_t height = 0x10u;
   if (heights_ != 0u) {
-    charge(run(0x800446E8u, 0x800446F8u) + run(0x80044700u, 0x80044704u));
+    charge(run(exe::Gfx_WaterVertexAlong, 0x38u, 0x48u) + run(exe::Gfx_WaterVertexAlong, 0x50u, 0x54u));
     height = heightAt(mapX, mapZ);
   }
-  charge(run(0x80044708u, 0x800447C0u));
+  charge(run(exe::Gfx_WaterVertexAlong, 0x58u, 0x110u));
   storeScratchHalf(scratch::kValid + entry, 0xFFFFu);
   // The two frames' words for this 32 x 32 cell: a colour-encoded texture coordinate, the height in the top byte.
   const std::uint32_t cell = ((mapX & 0x1Fu) | ((mapZ & 0x1F00u) >> 3)) << 2;
@@ -491,45 +492,45 @@ Vertex Grid::vertex(std::uint32_t column, std::uint32_t z, std::uint32_t mask) {
     charge(1);
     far = 0u - far;
   }
-  charge(run(0x800447C8u, 0x800447CCu));
+  charge(run(exe::Gfx_WaterVertexAlong, 0x118u, 0x11Cu));
   std::uint32_t side = x;
   if (negative(side)) {
     charge(1);
     side = 0u - side;
   }
   gte_.execute(psx::gte::kRtps);
-  charge(run(0x800447D4u, 0x800447E0u));
+  charge(run(exe::Gfx_WaterVertexAlong, 0x124u, 0x130u));
   // Distance as the larger axis plus a quarter of the smaller.
   std::uint32_t distance = side;
   std::uint32_t nearer = sra(far, 2);
   if (negative(side - far)) {
-    charge(run(0x800447E4u, 0x800447E8u));
+    charge(run(exe::Gfx_WaterVertexAlong, 0x134u, 0x138u));
     nearer = sra(side, 2);
     distance = far;
   }
-  charge(run(0x800447ECu, 0x800447F8u));
+  charge(run(exe::Gfx_WaterVertexAlong, 0x13Cu, 0x148u));
   distance = distance + nearer - 0x800u;
   std::uint32_t colour = 0;
   bool grey = true;
   if (negative(distance)) {
-    charge(run(0x800447FCu, 0x80044800u));
+    charge(run(exe::Gfx_WaterVertexAlong, 0x14Cu, 0x150u));
     shade >>= 5;
   } else {
-    charge(run(0x80044804u, 0x8004480Cu));
+    charge(run(exe::Gfx_WaterVertexAlong, 0x154u, 0x15Cu));
     const std::uint32_t left = 0x1000u - distance;
     if (static_cast<std::int32_t>(left) <= 0) {
-      charge(run(0x8004482Cu, 0x8004482Cu));
+      charge(run(exe::Gfx_WaterVertexAlong, 0x17Cu, 0x17Cu));
       grey = false;
     } else {
-      charge(run(0x80044810u, 0x80044814u));
+      charge(run(exe::Gfx_WaterVertexAlong, 0x160u, 0x164u));
       shade = sra(left * shade, 17);
     }
   }
   if (grey) {
-    charge(run(0x80044818u, 0x80044828u));
+    charge(run(exe::Gfx_WaterVertexAlong, 0x168u, 0x178u));
     colour = shade | (shade << 8) | (shade << 16);
   }
-  charge(run(0x80044830u, 0x80044840u));
+  charge(run(exe::Gfx_WaterVertexAlong, 0x180u, 0x190u));
   const ProjectedVertex projected = gte_.projected(2);
   fifo_ = {fifo_[1], fifo_[2], projected};
   cached_[column] = projected;
@@ -548,7 +549,7 @@ void Grid::drawCell(bool margin) {
     return;
   }
   if (heights_ == 0u) {
-    charge(run(0x80044878u, 0x8004487Cu) + run(0x800449B0u, 0x800449C4u));
+    charge(run(exe::Gfx_WaterCellNearAlong, 0x0u, 0x4u) + run(exe::Gfx_WaterCellFarAcross, 0x50u, 0x64u));
     drawQuad();
     return;
   }
@@ -558,50 +559,50 @@ void Grid::drawCell(bool margin) {
   bool splits = false;
   switch (facing_) {
   case Facing::AlongNear: {
-    charge(run(0x80044878u, 0x80044894u));
+    charge(run(exe::Gfx_WaterCellNearAlong, 0x0u, 0x1Cu));
     const std::uint32_t cell = heightAt(column + mapX_, z_ + mapZ_);
-    charge(run(0x8004489Cu, 0x800448B0u));
+    charge(run(exe::Gfx_WaterCellNearAlong, 0x24u, 0x38u));
     splits = (cell & 0x80u) != 0u;
     split = cell;
     kind = cell >> 5;
     if (!splits) {
-      charge(run(0x800448B4u, 0x800448B8u));
+      charge(run(exe::Gfx_WaterCellNearAlong, 0x3Cu, 0x40u));
     }
     break;
   }
   case Facing::AlongFar: {
-    charge(run(0x800448BCu, 0x800448C0u) + run(0x800448C4u, 0x800448E0u));
+    charge(run(exe::Gfx_WaterCellFarAlong, 0x0u, 0x4u) + run(exe::Gfx_WaterCellFarAlong, 0x8u, 0x24u));
     const std::uint32_t cell = heightAt(column + mapX_ + 1u, z_ + mapZ_ - kRowStep);
-    charge(run(0x800448E8u, 0x800448FCu));
+    charge(run(exe::Gfx_WaterCellFarAlong, 0x2Cu, 0x40u));
     splits = (cell & 0x80u) != 0u;
     split = cell + 0x40u;
     kind = cell >> 5;
     if (!splits) {
-      charge(run(0x80044900u, 0x80044904u));
+      charge(run(exe::Gfx_WaterCellFarAlong, 0x44u, 0x48u));
     }
     break;
   }
   case Facing::AcrossNear: {
-    charge(run(0x80044908u, 0x8004490Cu) + run(0x80044910u, 0x80044934u));
+    charge(run(exe::Gfx_WaterCellNearAcross, 0x0u, 0x4u) + run(exe::Gfx_WaterCellNearAcross, 0x8u, 0x2Cu));
     const std::uint32_t cell = heightAt(((z_ + mapX_) >> 8) + 1u, ((column + mapZ_) << 8) - kRowStep) & 0xE0u;
-    charge(run(0x8004493Cu, 0x80044954u));
+    charge(run(exe::Gfx_WaterCellNearAcross, 0x34u, 0x4Cu));
     splits = (cell & 0x80u) != 0u;
     split = 0x80u - cell;
     kind = cell >> 5;
     if (!splits) {
-      charge(run(0x80044958u, 0x8004495Cu));
+      charge(run(exe::Gfx_WaterCellNearAcross, 0x50u, 0x54u));
     }
     break;
   }
   case Facing::AcrossFar: {
-    charge(run(0x80044960u, 0x80044964u) + run(0x80044968u, 0x80044984u));
+    charge(run(exe::Gfx_WaterCellFarAcross, 0x0u, 0x4u) + run(exe::Gfx_WaterCellFarAcross, 0x8u, 0x24u));
     const std::uint32_t cell = heightAt((z_ + mapX_) >> 8, (column + mapZ_) << 8) & 0xE0u;
-    charge(run(0x8004498Cu, 0x800449A4u));
+    charge(run(exe::Gfx_WaterCellFarAcross, 0x2Cu, 0x44u));
     splits = (cell & 0x80u) != 0u;
     split = 0xC0u - cell;
     kind = cell >> 5;
     if (!splits) {
-      charge(run(0x800449A8u, 0x800449A8u));
+      charge(run(exe::Gfx_WaterCellFarAcross, 0x48u, 0x48u));
     }
     break;
   }
@@ -610,12 +611,12 @@ void Grid::drawCell(bool margin) {
     drawTriangles(split);
     return;
   }
-  charge(run(0x800449ACu, 0x800449B0u));
+  charge(run(exe::Gfx_WaterCellFarAcross, 0x4Cu, 0x50u));
   if (kind == 0u) {
-    charge(run(0x80044A60u, 0x80044A64u));
+    charge(run(exe::Gfx_WaterCellFarAcross, 0x100u, 0x104u));
     return;
   }
-  charge(run(0x800449B4u, 0x800449C4u));
+  charge(run(exe::Gfx_WaterCellFarAcross, 0x54u, 0x64u));
   drawQuad();
 }
 
@@ -641,12 +642,12 @@ std::uint32_t Grid::slot() {
 void Grid::drawQuad() {
   const std::uint32_t colourD = scratchWord(scratch::kLastColour);
   if ((colourA_ | colourB_ | colourC_ | colourD) == 0u) {
-    charge(run(0x80044A60u, 0x80044A64u));
+    charge(run(exe::Gfx_WaterCellFarAcross, 0x100u, 0x104u));
     return;
   }
-  charge(run(0x800449C8u, 0x800449E4u));
+  charge(run(exe::Gfx_WaterCellFarAcross, 0x68u, 0x84u));
   const std::uint32_t slotAddress = slot();
-  charge(run(0x800449FCu, 0x80044A5Cu));
+  charge(run(exe::Gfx_WaterCellFarAcross, 0x9Cu, 0xFCu));
   const std::uint32_t texture2 = scratchWord(scratch::kTexture2);
   store(next_ + 0x04u, colourA_ | kQuadCommand);
   memory_.storeVertex(next_ + 0x08u, first_);
@@ -673,7 +674,7 @@ void Grid::storeTriangle(std::uint32_t colour,
                          const ProjectedVertex &c,
                          std::uint32_t texture2,
                          std::uint32_t slotAddress) {
-  charge(run(0x80044C7Cu, 0x80044C9Cu));
+  charge(run(exe::Gfx_WaterCellFarAcross, 0x31Cu, 0x33Cu));
   store(next_ + 0x04u, colour | kTriangleCommand);
   memory_.storeVertex(next_ + 0x08u, a);
   store(next_ + 0x0Cu, texture0);
@@ -697,49 +698,50 @@ void Grid::drawTriangles(std::uint32_t split) {
   const std::uint32_t clutB = (texture0 & 0xFFFF0000u) | (texture1 & 0xFFFFu);
   const std::uint32_t pageC = (texture1 & 0xFFFF0000u) | (texture2 & 0xFFFFu);
   const std::uint32_t texelD = texture2 >> 16;
-  charge(run(0x80044A68u, 0x80044A70u));
+  charge(run(exe::Gfx_WaterCellFarAcross, 0x108u, 0x110u));
   const bool bit6 = negative(split << 25);
   const bool bit5 = negative(split << 26);
   if (bit6 && bit5) {
-    charge(run(0x80044B84u, 0x80044B88u) + run(0x80044BFCu, 0x80044C0Cu) + run(0x80044C10u, 0x80044C34u));
+    charge(run(exe::Gfx_WaterCellFarAcross, 0x224u, 0x228u) + run(exe::Gfx_WaterCellFarAcross, 0x29Cu, 0x2ACu) +
+           run(exe::Gfx_WaterCellFarAcross, 0x2B0u, 0x2D4u));
     const std::uint32_t slotAddress = slot();
-    charge(run(0x80044C4Cu, 0x80044C78u));
+    charge(run(exe::Gfx_WaterCellFarAcross, 0x2ECu, 0x318u));
     storeTriangle(colourA_, first_, texture0, colourC_, fifo_[1], pageC, colourD, fifo_[2], texelD, slotAddress);
     return;
   }
   if (bit6) {
-    charge(run(0x80044B84u, 0x80044B88u) + run(0x80044B8Cu, 0x80044B94u));
+    charge(run(exe::Gfx_WaterCellFarAcross, 0x224u, 0x228u) + run(exe::Gfx_WaterCellFarAcross, 0x22Cu, 0x234u));
     if ((colourA_ | colourB_ | colourC_) == 0u) {
-      charge(run(0x80044A60u, 0x80044A64u));
+      charge(run(exe::Gfx_WaterCellFarAcross, 0x100u, 0x104u));
       return;
     }
-    charge(run(0x80044B98u, 0x80044BB4u));
+    charge(run(exe::Gfx_WaterCellFarAcross, 0x238u, 0x254u));
     const std::uint32_t slotAddress = slot();
-    charge(run(0x80044BCCu, 0x80044BF8u));
+    charge(run(exe::Gfx_WaterCellFarAcross, 0x26Cu, 0x298u));
     storeTriangle(colourA_, first_, texture0, colourB_, fifo_[0], texture1, colourC_, fifo_[1], texture2, slotAddress);
     return;
   }
-  charge(run(0x80044A74u, 0x80044A78u));
+  charge(run(exe::Gfx_WaterCellFarAcross, 0x114u, 0x118u));
   if (bit5) {
-    charge(run(0x80044B08u, 0x80044B14u));
+    charge(run(exe::Gfx_WaterCellFarAcross, 0x1A8u, 0x1B4u));
     if ((colourA_ | colourB_ | colourD) == 0u) {
-      charge(run(0x80044A60u, 0x80044A64u));
+      charge(run(exe::Gfx_WaterCellFarAcross, 0x100u, 0x104u));
       return;
     }
-    charge(run(0x80044B18u, 0x80044B34u));
+    charge(run(exe::Gfx_WaterCellFarAcross, 0x1B8u, 0x1D4u));
     const std::uint32_t slotAddress = slot();
-    charge(run(0x80044B4Cu, 0x80044B80u));
+    charge(run(exe::Gfx_WaterCellFarAcross, 0x1ECu, 0x220u));
     storeTriangle(colourA_, first_, texture0, colourB_, fifo_[0], texture1, colourD, fifo_[2], texelD, slotAddress);
     return;
   }
-  charge(run(0x80044A7Cu, 0x80044A88u));
+  charge(run(exe::Gfx_WaterCellFarAcross, 0x11Cu, 0x128u));
   if ((colourB_ | colourC_ | colourD) == 0u) {
-    charge(run(0x80044A60u, 0x80044A64u));
+    charge(run(exe::Gfx_WaterCellFarAcross, 0x100u, 0x104u));
     return;
   }
-  charge(run(0x80044A8Cu, 0x80044ABCu));
+  charge(run(exe::Gfx_WaterCellFarAcross, 0x12Cu, 0x15Cu));
   const std::uint32_t slotAddress = slot();
-  charge(run(0x80044AD4u, 0x80044B04u));
+  charge(run(exe::Gfx_WaterCellFarAcross, 0x174u, 0x1A4u));
   storeTriangle(colourB_, fifo_[0], clutB, colourC_, fifo_[1], pageC, colourD, fifo_[2], texelD, slotAddress);
 }
 

@@ -21,6 +21,11 @@ constexpr std::uint32_t run(std::uint32_t first, std::uint32_t last) {
   return (last - first) / 4u + 1u;
 }
 
+// The run between two offsets in a retail routine.
+constexpr std::uint32_t run(std::uint32_t routine, std::uint32_t first, std::uint32_t last) {
+  return run(routine + first, routine + last);
+}
+
 // SRA and the sign bit of a guest word.
 constexpr std::uint32_t sra(std::uint32_t value, std::uint32_t shift) {
   return static_cast<std::uint32_t>(static_cast<std::int32_t>(value) >> (shift & 31u));

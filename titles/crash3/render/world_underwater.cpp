@@ -1,5 +1,6 @@
 #include "crash3/render/world_underwater.h"
 
+#include "crash3/entry/executable_symbols.h"
 #include "gte_registers.h"
 #include "render/world_default.h"
 #include "render/world_modes.h"
@@ -10,14 +11,18 @@ namespace {
 using namespace crash::world;
 
 // A corner's path through the projector: the sway called for bit 18 or for neither bit, skipped for bit 19 alone.
-inline constexpr std::uint32_t kFirstCornerMoved = run(0x800428F8u, 0x80042904u) + run(0x80042908u, 0x80042910u);
-inline constexpr std::uint32_t kFirstCornerUnmarked = run(0x800428F0u, 0x80042904u) + run(0x80042908u, 0x80042910u);
-inline constexpr std::uint32_t kFirstCornerSkipped = run(0x800428F0u, 0x800428F8u);
-inline constexpr std::uint32_t kCornerTest = run(0x8004291Cu, 0x80042924u);
-inline constexpr std::uint32_t kCornerMoved = run(0x8004292Cu, 0x80042938u) + run(0x8004293Cu, 0x80042944u);
-inline constexpr std::uint32_t kCornerUnmarked = run(0x80042928u, 0x80042938u) + run(0x8004293Cu, 0x80042944u);
-inline constexpr std::uint32_t kCornerSkipped = run(0x80042928u, 0x8004292Cu);
-inline constexpr std::uint32_t kWriteBack = run(0x80042914u, 0x80042918u);
+inline constexpr std::uint32_t kFirstCornerMoved = run(exe::Gfx_WorldUnderwaterProjectTriangle, 0x28u, 0x34u) +
+                                                   run(exe::Gfx_WorldUnderwaterProjectTriangle, 0x38u, 0x40u);
+inline constexpr std::uint32_t kFirstCornerUnmarked = run(exe::Gfx_WorldUnderwaterProjectTriangle, 0x20u, 0x34u) +
+                                                      run(exe::Gfx_WorldUnderwaterProjectTriangle, 0x38u, 0x40u);
+inline constexpr std::uint32_t kFirstCornerSkipped = run(exe::Gfx_WorldUnderwaterProjectTriangle, 0x20u, 0x28u);
+inline constexpr std::uint32_t kCornerTest = run(exe::Gfx_WorldUnderwaterProjectTriangle, 0x4Cu, 0x54u);
+inline constexpr std::uint32_t kCornerMoved = run(exe::Gfx_WorldUnderwaterProjectTriangle, 0x5Cu, 0x68u) +
+                                              run(exe::Gfx_WorldUnderwaterProjectTriangle, 0x6Cu, 0x74u);
+inline constexpr std::uint32_t kCornerUnmarked = run(exe::Gfx_WorldUnderwaterProjectTriangle, 0x58u, 0x68u) +
+                                                 run(exe::Gfx_WorldUnderwaterProjectTriangle, 0x6Cu, 0x74u);
+inline constexpr std::uint32_t kCornerSkipped = run(exe::Gfx_WorldUnderwaterProjectTriangle, 0x58u, 0x5Cu);
+inline constexpr std::uint32_t kWriteBack = run(exe::Gfx_WorldUnderwaterProjectTriangle, 0x44u, 0x48u);
 
 // One corner swayed into `point` (bit 18 moves it), its sample kept as the corner's shade.
 void swayCorner(Pass &pass, const SwayState &state, int corner, Point &point) {
@@ -59,19 +64,21 @@ Point swayPair(Pass &pass, const SwayState &state, int corner) {
   return point;
 }
 
-inline constexpr std::uint32_t kProjectHead = run(0x800428D0u, 0x800428ECu);
-inline constexpr std::uint32_t kProjectEnd = run(0x80042984u, 0x80042990u);
+inline constexpr std::uint32_t kProjectHead = run(exe::Gfx_WorldUnderwaterProjectTriangle, 0x0u, 0x1Cu);
+inline constexpr std::uint32_t kProjectEnd = run(exe::Gfx_WorldUnderwaterProjectTriangle, 0xB4u, 0xC0u);
 
 // Each corner's colour, its RGBC and IR0 (its shade) loaded, depth-cued unless bit 19. The quad's drawer (0x80042ADC)
 // runs the triangle's counts per corner.
 void shadeCorners(Pass &pass, int corners) {
   for (int corner = 0; corner < corners; ++corner) {
     const bool last = corner == corners - 1;
-    pass.charge(corner == 0 ? run(0x80042994u, 0x800429A4u) : run(0x800429B0u, 0x800429BCu));
+    pass.charge(corner == 0 ? run(exe::Gfx_WorldUnderwaterDrawTriangle, 0x0u, 0x10u)
+                            : run(exe::Gfx_WorldUnderwaterDrawTriangle, 0x1Cu, 0x28u));
     pass.setGteData(psx::gte::kIr0, pass.scratchWord(scratch::kCornerShades + static_cast<std::uint32_t>(corner) * 4u));
     pass.setGteData(psx::gte::kRgbc, pass.colour[corner]);
     if ((pass.words[corner] & kBit19) == 0u) {
-      pass.charge(last ? run(0x800429D8u, 0x800429E0u) : run(0x800429A8u, 0x800429ACu));
+      pass.charge(last ? run(exe::Gfx_WorldUnderwaterDrawTriangle, 0x44u, 0x4Cu)
+                       : run(exe::Gfx_WorldUnderwaterDrawTriangle, 0x14u, 0x18u));
       pass.command(psx::gte::kDpcs);
       pass.colour[corner] = pass.gteData(psx::gte::kRgb2);
     }

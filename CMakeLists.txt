@@ -14,6 +14,12 @@ if(NOT EXISTS "${PSXPORT_DIR}/cmake/psxport.cmake")
 endif()
 add_subdirectory("${PSXPORT_DIR}" psxport_build)
 
+# Each title's guest addresses, generated from its decomp's symbol map (docs/plans/0001).
+include("${CMAKE_CURRENT_SOURCE_DIR}/external/symbol-constants/cmake/symbol_constants.cmake")
+symbol_constants(crash3_symbols
+  IMAGES "${CMAKE_CURRENT_SOURCE_DIR}/external/crash3-decomp/config/images.toml"
+  NAMESPACE crash3::symbols)
+
 # Includes name the owning directory: "runtime/runtime.h" under game/, "crash1/entry/runtime.h" under titles/.
 function(crash_include_roots target)
   target_include_directories(${target} PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/game" "${CMAKE_CURRENT_SOURCE_DIR}/titles")
@@ -181,9 +187,13 @@ function(add_crash_title title)
               ${ARGN})
   target_compile_features(${title}_runtime PUBLIC cxx_std_20)
   target_link_libraries(${title}_runtime PUBLIC crash_game)
-  configure_title_vsync(${title}_runtime ${title})
   configure_title_identity(${title}_runtime ${title})
-  configure_title_native_facts(${title}_runtime ${title})
+  if(TARGET ${title}_symbols)
+    target_link_libraries(${title}_runtime PUBLIC ${title}_symbols)
+  else()
+    configure_title_vsync(${title}_runtime ${title})
+    configure_title_native_facts(${title}_runtime ${title})
+  endif()
 endfunction()
 
 add_crash_title(

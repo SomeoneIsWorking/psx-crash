@@ -7,3 +7,6 @@
 [submodule "external/crash3-decomp"]
 	path = external/crash3-decomp
 	url = https://github.com/SomeoneIsWorking/crash3-decomp.git
+[submodule "external/symbol-constants"]
+	path = external/symbol-constants
+	url = https://github.com/SomeoneIsWorking/symbol-constants.git
