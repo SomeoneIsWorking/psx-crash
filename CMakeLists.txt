@@ -134,6 +134,7 @@ add_crash_title(
   "${CMAKE_CURRENT_SOURCE_DIR}/titles/crash1/render/beach_dunes.cpp"
   "${CMAKE_CURRENT_SOURCE_DIR}/titles/crash1/render/block_pool.cpp"
   "${CMAKE_CURRENT_SOURCE_DIR}/titles/crash1/render/draw_context.cpp"
+  "${CMAKE_CURRENT_SOURCE_DIR}/titles/crash1/render/margin_clear.cpp"
   "${CMAKE_CURRENT_SOURCE_DIR}/titles/crash1/render/near_clip.cpp"
   "${CMAKE_CURRENT_SOURCE_DIR}/titles/crash1/render/screen_sprites.cpp"
   "${CMAKE_CURRENT_SOURCE_DIR}/titles/crash1/render/sky_mirror.cpp"

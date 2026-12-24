@@ -4,6 +4,7 @@
 #include "core.h"
 #include "crash1/entry/session.h"
 #include "crash1/frame/frame_facts.h"
+#include "crash1/render/margin_clear.h"
 #include "native_dispatch.h"
 #include "runtime/guest_calls.h"
 
@@ -28,6 +29,8 @@ void ScreenEffects::matrices(Core &core, bool replaying) {
     shake_ = core.mem_r32(frame_facts::kScreenShake);
   }
   (void)crash::completeOriginal(core, frame_facts::kUpdateMatrices);
+  // The picture half starts here, in the real frame and in a replay, before anything is drawn.
+  clearMargins(core);
 }
 
 void ScreenEffects::overlay(Core &core, std::optional<float> t) {

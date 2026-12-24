@@ -57,6 +57,8 @@ inline constexpr std::uint32_t kOrderingTableEntries = 0x800u;
 // g_cur_lid_ro, the frame flags: GOOL_UpdateObject runs an object's code and physics only while bit 3 is set.
 inline constexpr std::uint32_t kFrameFlags = exe::g_cur_lid_ro;
 inline constexpr std::uint32_t kObjectLogic = 0x8u;
+// Gpu_Update draws no backdrop rectangle: the scene covers the screen.
+inline constexpr std::uint32_t kNoBackdrop = 0x80000u;
 
 // g_cam_trans_x/y/z (24.8), then g_cam_rot_x/y/z (4096 a turn): what Gfx_UpdateMatrices builds the view from.
 inline constexpr std::uint32_t kCamera = exe::g_cam_trans_x;

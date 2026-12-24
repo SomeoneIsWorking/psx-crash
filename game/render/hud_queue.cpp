@@ -74,8 +74,13 @@ void HudQueue::drawText(Core &core) {
   const std::uint32_t orderingTable = core.r[psx::cpu::kA3];
   const std::uint32_t frame = orderingTable - facts_.orderingTable;
   const std::uint32_t first = cursor(core, frame);
-  if (completeOriginal(core, facts_.drawText)) {
-    move(core, orderingTable, {.object = object, .first = first, .end = cursor(core, frame)});
+  const bool under = !lastEntryEmpty(core, facts_.pause, orderingTable);
+  if (!completeOriginal(core, facts_.drawText)) {
+    return;
+  }
+  move(core, orderingTable, {.object = object, .first = first, .end = cursor(core, frame)});
+  if (!under && !lastEntryEmpty(core, facts_.pause, orderingTable)) {
+    holdPausedMargins(core, facts_.pause, frame, orderingTable);
   }
 }
 

@@ -7,6 +7,7 @@
 
 #include <array>
 #include <cstdint>
+#include <optional>
 #include <span>
 
 namespace crash {
@@ -30,7 +31,21 @@ std::uint32_t texel(std::int32_t u, std::int32_t v) {
   return static_cast<std::uint32_t>(u) | (static_cast<std::uint32_t>(v) << 8);
 }
 
+std::uint32_t lastEntry(const PauseFacts &facts, std::uint32_t orderingTable) {
+  return orderingTable + (facts.slots - 1u) * 4u;
+}
+
+// The node after `node`; the link that ends a table has bit 23 set.
+std::optional<std::uint32_t> next(Core &core, std::uint32_t node) {
+  const std::uint32_t link = core.mem_r32(node) & 0x00FFFFFFu;
+  return (link & 0x00800000u) != 0u ? std::nullopt : std::optional(link | 0x80000000u);
+}
+
 } // namespace
+
+bool lastEntryEmpty(Core &core, const PauseFacts &facts, std::uint32_t orderingTable) {
+  return !next(core, lastEntry(facts, orderingTable));
+}
 
 void holdPausedMargins(Core &core, const PauseFacts &facts, std::uint32_t frame, std::uint32_t orderingTable) {
   if (core.mem_r32(facts.paused) == 0u || psx::present::frameWindows(core).drawn.total() == 0) {
@@ -49,6 +64,10 @@ void holdPausedMargins(Core &core, const PauseFacts &facts, std::uint32_t frame,
   }
   const std::int32_t offsetY = environment(5);
   const std::int32_t held = left ^ kBufferWidth;
+  std::uint32_t last = lastEntry(facts, orderingTable);
+  while (const auto node = next(core, last)) {
+    last = *node;
+  }
   // A texture that maps the other buffer pixel for pixel continues into its margins (psxport docs/presentation.md,
   // Displayed-buffer read).
   for (const std::int32_t inside : {0, kBufferWidth - kStrip}) {
@@ -70,11 +89,8 @@ void holdPausedMargins(Core &core, const PauseFacts &facts, std::uint32_t frame,
                                              halves(x1, y1),
                                              texel(u1, bottom)};
     const std::array<psx::gte::WordPlace, words.size()> places{};
-    core.hostPackets.insertBefore(core,
-                                  orderingTable,
-                                  orderingTable + (facts.slots - 1u) * 4u,
-                                  {.words = std::span(words), .places = std::span(places), .marginsOnly = true},
-                                  0u);
+    core.hostPackets.insertAfter(
+        core, orderingTable, last, {.words = std::span(words), .places = std::span(places), .marginsOnly = true}, 0u);
   }
 }
 
