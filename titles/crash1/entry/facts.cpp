@@ -2,6 +2,8 @@
 
 #include "crash1/entry/executable_symbols.h"
 #include "crash1/frame/frame_facts.h"
+#include "crash1/render/draw_context.h"
+#include "host_input.h"
 
 namespace crash1 {
 namespace {
@@ -136,6 +138,22 @@ constexpr crash::HudFacts kHud{
     .arrival = std::nullopt,
 };
 
+// The buttons in the save screens' and the results screen's texts: "~c0~sx800~+~sx400~~c1 LOAD GAME".
+constexpr std::array<crash::PromptFacts::ButtonGlyph, 3> kButtonGlyphs{{
+    {'+', psx::input::kButtonCross},
+    {'^', psx::input::kButtonTriangle},
+    {'*', psx::input::kButtonCircle},
+}};
+constexpr crash::PromptFacts kPrompts{
+    .drawString = exe::Gool_TextStringTransform,
+    .drawGlyph = exe::Gfx_TransformFontChar,
+    .glyphBytes = 12u,
+    .buildBuffer = exe::g_ot_cur,
+    .packetCursor = DrawContext::kPrimsTail,
+    .buttons = kButtonGlyphs,
+    .unshadedOnly = false,
+};
+
 constexpr crash::TitleFacts kFacts{
     .crt0 = kCrt0,
     .staticConstructors = exe::__main,
@@ -169,6 +187,7 @@ constexpr crash::TitleFacts kFacts{
     .hudQueue = std::nullopt,
     .poses = std::nullopt,
     .cameraCuts = kCameraCuts,
+    .prompts = kPrompts,
 };
 
 static_assert(crash::isCoherent(kFacts));

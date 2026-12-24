@@ -7,6 +7,7 @@
 #include "game_runtime.h"
 #include "gool/hud_placement.h"
 #include "gool/spare_life.h"
+#include "input/prompt_icons.h"
 #include "options/game_options.h"
 #include "render/hud_queue.h"
 #include "replay/draw_replay.h"
@@ -56,6 +57,10 @@ public:
   [[nodiscard]] HudQueue *hudQueue() {
     return hudQueue_.get();
   }
+  // The buttons in the title's texts; none for a title whose texts have none.
+  [[nodiscard]] PromptIcons *promptIcons() {
+    return promptIcons_.get();
+  }
   // The morph reader the poses weigh; aborts for a title without pose facts.
   [[nodiscard]] MorphReader &morphReader();
   // The camera cut declarations; aborts for a title without their facts.
@@ -65,6 +70,7 @@ private:
   std::unique_ptr<DrawReplay> drawReplay_;
   std::unique_ptr<PoseBlend> poses_;
   std::unique_ptr<HudQueue> hudQueue_;
+  std::unique_ptr<PromptIcons> promptIcons_;
   std::optional<CameraCuts> cameraCuts_;
   std::unique_ptr<FrontEnd> frontEnd_;
 };

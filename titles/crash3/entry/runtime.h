@@ -15,6 +15,13 @@ public:
     return psx::game::PanelScene{.litWidth = 1755.0 / 1920.0, .litHeight = 969.0 / 1080.0, .settleMs = 12500};
   }
   const psx::ui::MenuSkin *menuSkin() const override;
+  psx::input::KeyLayout keyLayout() const override;
+  psx::input::TouchLayout touchLayout() const override;
+  // The mouse aims the fruit bazooka.
+  bool mouseLook() const override {
+    return true;
+  }
+  psx::input::PadPacket padAnswer(Core &core, const psx::input::PadPacket &packet) override;
   bool interpolates() const override {
     return true;
   }

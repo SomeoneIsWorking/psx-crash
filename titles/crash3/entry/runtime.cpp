@@ -1,6 +1,8 @@
 #include "crash3/entry/runtime.h"
 
 #include "crash3/entry/facts.h"
+#include "crash3/input/controls.h"
+#include "crash3/input/play_controls.h"
 #include "crash3/render/scene_margins.h"
 #include "crash3/render/water_grid.h"
 #include "crash3/render/world_renderer.h"
@@ -20,6 +22,19 @@ void Runtime::registerOverrides(Game &game) {
 
 const psx::ui::MenuSkin *Runtime::menuSkin() const {
   return &crash3_menu::skin;
+}
+
+psx::input::KeyLayout Runtime::keyLayout() const {
+  return crash3::keyLayout();
+}
+
+psx::input::TouchLayout Runtime::touchLayout() const {
+  return crash3::touchLayout();
+}
+
+psx::input::PadPacket Runtime::padAnswer(Core &core, const psx::input::PadPacket & /*packet*/) {
+  playControls(core);
+  return core.game->pad.packet(core.game->pad.buttons, core.game->pad.sticks);
 }
 
 } // namespace crash3

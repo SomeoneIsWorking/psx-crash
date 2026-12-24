@@ -70,6 +70,7 @@ add_library(
   "${CMAKE_CURRENT_SOURCE_DIR}/game/frame/frame_state.cpp"
   "${CMAKE_CURRENT_SOURCE_DIR}/game/frame/scene_warp.cpp"
   "${CMAKE_CURRENT_SOURCE_DIR}/game/load/load_removal.cpp"
+  "${CMAKE_CURRENT_SOURCE_DIR}/game/input/prompt_icons.cpp"
   "${CMAKE_CURRENT_SOURCE_DIR}/game/runtime/guest_calls.cpp"
   "${CMAKE_CURRENT_SOURCE_DIR}/game/options/game_options.cpp"
   "${CMAKE_CURRENT_SOURCE_DIR}/game/runtime/runtime.cpp"
@@ -129,6 +130,7 @@ add_crash_title(
   "${CMAKE_CURRENT_SOURCE_DIR}/titles/crash1/frame/pose_blend.cpp"
   "${CMAKE_CURRENT_SOURCE_DIR}/titles/crash1/frame/screen_effects.cpp"
   "${CMAKE_CURRENT_SOURCE_DIR}/titles/crash1/input/bios_pad_input.cpp"
+  "${CMAKE_CURRENT_SOURCE_DIR}/titles/crash1/input/controls.cpp"
   "${CMAKE_CURRENT_SOURCE_DIR}/titles/crash1/render/beach_dunes.cpp"
   "${CMAKE_CURRENT_SOURCE_DIR}/titles/crash1/render/block_pool.cpp"
   "${CMAKE_CURRENT_SOURCE_DIR}/titles/crash1/render/draw_context.cpp"
@@ -147,12 +149,15 @@ add_crash_title(
 )
 add_crash_title(
   crash2
+  "${CMAKE_CURRENT_SOURCE_DIR}/titles/crash2/input/controls.cpp"
   "${CMAKE_CURRENT_SOURCE_DIR}/titles/crash2/render/world_light.cpp"
   "${CMAKE_CURRENT_SOURCE_DIR}/titles/crash2/render/world_modes.cpp"
   "${CMAKE_CURRENT_SOURCE_DIR}/titles/crash2/render/world_renderer.cpp"
 )
 add_crash_title(
   crash3
+  "${CMAKE_CURRENT_SOURCE_DIR}/titles/crash3/input/controls.cpp"
+  "${CMAKE_CURRENT_SOURCE_DIR}/titles/crash3/input/play_controls.cpp"
   "${CMAKE_CURRENT_SOURCE_DIR}/titles/crash3/render/far_mirror.cpp"
   "${CMAKE_CURRENT_SOURCE_DIR}/titles/crash3/render/scene_margins.cpp"
   "${CMAKE_CURRENT_SOURCE_DIR}/titles/crash3/render/water_grid.cpp"
@@ -166,7 +171,7 @@ crash_menu(crash1 NAME "Crash Bandicoot" CHOSEN "#FF8A1E" ROW "#C9A06A" HEADING 
 crash_menu(
   crash2
   NAME "Crash 2" CHOSEN "#FF6A14" ROW "#B98B4C" HEADING "#FF7A1A" NOTE "#DDD8B4" OUTLINE "#1C0C02"
-  CONTROLS_HELP "The jetpack, and buttons on a touch screen."
+  CONTROLS_HELP "Keys, controller buttons, the jetpack, and buttons on a touch screen."
   CONTROLS_ROWS [[				<select-button adjust="title:jetpack_steering" help="How up and down steer the jetpack."><key>Jetpack steering</key><value></value></select-button>
 ]])
 crash_menu(crash3 NAME "Crash 3" CHOSEN "#FFB01E" ROW "#8FA6E0" HEADING "#FFD84A" NOTE "#CFE0FF" OUTLINE "#0A0630")

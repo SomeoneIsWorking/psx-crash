@@ -41,6 +41,9 @@ public:
   // The title menu with nothing chosen.
   bool panelSceneShowing(Core &core) const override;
   std::span<const psx::game::TitleIntSetting> titleIntSettings() const override;
+  // The buttons in the title's texts, drawn as the player's own keys and buttons.
+  std::span<const psx::present::OutlineFont> outlineFonts(Core &core) const override;
+  const psx::present::OutlineGlyphs *outlineGlyphs(Core &core) const override;
   bool autosaves() const override {
     return true;
   }

@@ -3,6 +3,7 @@
 #include "crash1/entry/facts.h"
 #include "crash1/entry/session.h"
 #include "crash1/frame/frame_driver.h"
+#include "crash1/input/controls.h"
 #include "crash1/render/object_cull.h"
 #include "crash1/render/screen_sprites.h"
 #include "crash1/render/world_margins.h"
@@ -53,6 +54,14 @@ void Runtime::reportRun(Core &core) const {
 
 const psx::ui::MenuSkin *Runtime::menuSkin() const {
   return &crash1_menu::skin;
+}
+
+psx::input::KeyLayout Runtime::keyLayout() const {
+  return crash1::keyLayout();
+}
+
+psx::input::TouchLayout Runtime::touchLayout() const {
+  return crash1::touchLayout();
 }
 
 } // namespace crash1

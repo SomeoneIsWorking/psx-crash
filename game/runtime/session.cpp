@@ -13,7 +13,8 @@ Session::Session(const TitleFacts &facts, Game &game)
     : frameCut(facts.frame), frameState(game), spareLife(facts.lifeScript), gameOptions(facts.options),
       hudPlacement(facts.hud), drawReplay_(facts.replay ? std::make_unique<DrawReplay>(*facts.replay) : nullptr),
       poses_(facts.poses ? std::make_unique<PoseBlend>(*facts.poses) : nullptr),
-      hudQueue_(facts.hudQueue ? std::make_unique<HudQueue>(*facts.hudQueue, hudPlacement) : nullptr) {
+      hudQueue_(facts.hudQueue ? std::make_unique<HudQueue>(*facts.hudQueue, hudPlacement) : nullptr),
+      promptIcons_(facts.prompts ? std::make_unique<PromptIcons>(*facts.prompts) : nullptr) {
   if (facts.cameraCuts) {
     cameraCuts_.emplace(*facts.cameraCuts);
   }

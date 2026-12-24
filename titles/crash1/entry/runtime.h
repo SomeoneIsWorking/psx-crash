@@ -22,6 +22,8 @@ public:
   }
   bool panelSceneShowing(Core &core) const override;
   const psx::ui::MenuSkin *menuSkin() const override;
+  psx::input::KeyLayout keyLayout() const override;
+  psx::input::TouchLayout touchLayout() const override;
   bool interpolates() const override {
     return true;
   }

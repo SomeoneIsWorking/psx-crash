@@ -23,13 +23,13 @@ constexpr std::array<std::pair<std::uint32_t, std::uint32_t>, 3> kNextScreen{{
 } // namespace
 
 void LogoSkip::frameStart(Core &core) {
-  if ((core.mem_r32(kPadPressed) & kStartButton) == 0u) {
+  if ((core.mem_r32(kPadPressed) & (kStartButton | kCrossButton)) == 0u) {
     return;
   }
   for (const auto &[logo, next] : kNextScreen) {
     if (settledOn(core, logo)) {
       core.mem_w32(kScreenRequest, next);
-      lucent::info("crash1-start", "Start leaves screen {} for {}", logo, next);
+      lucent::info("crash1-start", "a press leaves screen {} for {}", logo, next);
       return;
     }
   }

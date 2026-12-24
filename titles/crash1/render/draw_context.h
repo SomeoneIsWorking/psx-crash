@@ -24,6 +24,8 @@ public:
     return context_ + kPrimsTail;
   }
   std::uint32_t tail() const;
+  // The word holding the next free byte, in the context.
+  static constexpr std::uint32_t kPrimsTail = 0x78u;
   // One past the buffer's last byte; Gpu_SetupPrims sizes it by the level.
   std::uint32_t end() const {
     return end_;
@@ -31,7 +33,6 @@ public:
 
 private:
   static constexpr std::uint32_t kPrimsHead = 0x74u;
-  static constexpr std::uint32_t kPrimsTail = 0x78u;
   static constexpr std::uint32_t kOt = 0x88u;
 
   Core &core_;

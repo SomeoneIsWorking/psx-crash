@@ -1,8 +1,10 @@
 #include "crash3/entry/facts.h"
 
 #include "crash3/entry/executable_symbols.h"
+#include "crash3/input/play_controls.h"
 #include "crash3/render/far_mirror.h"
 #include "front_end/title_objects.h"
+#include "host_input.h"
 
 #include <array>
 
@@ -331,6 +333,24 @@ constexpr crash::HudQueueFacts kHudQueue{
     .afterObjects = mirrorSky,
 };
 
+// The buttons in a boss's reward page (crash3-decomp docs/notes/controls.md, "Text").
+constexpr std::array<crash::PromptFacts::ButtonGlyph, 4> kButtonGlyphs{{
+    {'(', psx::input::kButtonCross},
+    {')', psx::input::kButtonTriangle},
+    {'*', psx::input::kButtonCircle},
+    {';', psx::input::kButtonSquare},
+}};
+constexpr crash::PromptFacts kPrompts{
+    .drawString = exe::Gfx_DrawString,
+    .drawGlyph = exe::Gfx_DrawGlyph,
+    .glyphBytes = 20u,
+    .buildBuffer = exe::g_BuildBuffer,
+    .packetCursor = 0x8u,
+    .buttons = kButtonGlyphs,
+    .unshadedOnly = true, // '*' small is half of the percent sign
+    .nameButtons = nameButtons,
+};
+
 constexpr crash::TitleFacts kFacts{
     .crt0 = kCrt0,
     .staticConstructors = exe::__main,
@@ -365,6 +385,7 @@ constexpr crash::TitleFacts kFacts{
     .poses = kPoses,
     .cameraCuts = kCameraCuts,
     .frontEnd = kFrontEnd,
+    .prompts = kPrompts,
 };
 
 static_assert(crash::isCoherent(kFacts));

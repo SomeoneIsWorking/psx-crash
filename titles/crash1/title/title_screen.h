@@ -27,6 +27,7 @@ inline constexpr std::uint32_t kLoadNextState = exe::Title_LoadNextState; // the
 // g_pad_driver_state.slots[0].word00: the buttons Pad_Update saw pressed this frame, in the BIOS word's byte order.
 inline constexpr std::uint32_t kPadPressed = exe::g_gool_pads;
 inline constexpr std::uint32_t kStartButton = 0x0800u;
+inline constexpr std::uint32_t kCrossButton = 0x0040u;
 
 enum Screen : std::uint32_t {
   kMainMenu = 5,

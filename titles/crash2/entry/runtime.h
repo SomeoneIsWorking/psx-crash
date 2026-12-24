@@ -15,6 +15,8 @@ public:
     return psx::game::PanelScene{.litWidth = 1698.0 / 1920.0, .litHeight = 969.0 / 1080.0, .settleMs = 3500};
   }
   const psx::ui::MenuSkin *menuSkin() const override;
+  psx::input::KeyLayout keyLayout() const override;
+  psx::input::TouchLayout touchLayout() const override;
   bool interpolates() const override {
     return true;
   }

@@ -10,6 +10,7 @@
 #include "gool/hud_facts.h"
 #include "gool/spare_life.h"
 #include "guest_address_range.h"
+#include "input/prompt_icons.h"
 #include "options/game_options.h"
 #include "render/hud_queue.h"
 #include "replay/pose_blend.h"
@@ -59,6 +60,8 @@ struct TitleFacts {
   std::optional<CameraCutFacts> cameraCuts;
   // The title scene's Start skips, CONTINUE and the hub autosave (Crash 2 and 3); empty for a title with its own.
   std::optional<FrontEndFacts> frontEnd;
+  // The buttons the title's texts show or name; empty for a title whose texts have none (Crash 2).
+  std::optional<PromptFacts> prompts = std::nullopt;
 };
 
 // Compile-time check each title's facts file asserts: ranges are non-empty, the VSync seams sit inside GpuUpdate and a

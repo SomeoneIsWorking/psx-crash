@@ -14,6 +14,8 @@ own PlayStation discs. One program holds all three and asks which one to play.
 - **No waiting for the disc.** The game's own loading waits are cut short.
 - **Autosave and Continue.** The game saves by itself after each level, and Continue at the top of the menu picks up
   from there. The saves you make yourself are kept separately.
+- **Controls for a PC.** Keyboard and mouse, controller and touch screen each have a layout made for the game, and you can
+  change every key.
 - **Infinite lives.** An option in the port's menu: you never see a game over.
 
 ## What you need
@@ -43,15 +45,26 @@ raw data track, the `.bin` file; a `.chd` file has a different one.
 
    It needs a graphics card with Vulkan support.
 
-Play with a controller or the keyboard. Esc opens the port's own menu, with the picture settings and the options
-above; F11 switches full screen.
+Play with keyboard and mouse, a controller, or a touch screen. Esc opens the port's own menu, with the picture settings and
+the options above; F11 switches full screen. Every key and button can be changed there, under Controls, for each game by
+itself, and the games' texts show the one you set.
 
-| PlayStation button | Key |
-|---|---|
-| D-pad | Arrow keys or W A S D |
-| Cross, Circle, Square, Triangle | K, L, J, I |
-| L1, R1, L2, R2 | Q, E, 1, 3 |
-| Start, Select | Enter, Right Shift or Tab |
+| Action | Keyboard and mouse | Controller |
+|---|---|---|
+| Move | W A S D or arrow keys | Left stick or d-pad |
+| Jump; accelerate | Space | A |
+| Spin; brake | Left mouse button | X |
+| Crouch, slide, body slam (Crash 2 and Warped) | Left Ctrl or C | B |
+| Fly the jetpack forward, back (Crash 2) | Space, Left Ctrl | RT, LT |
+| Run with the speed shoes (Warped) | Left Shift | RT |
+| Aim the fruit bazooka (Warped), then fire | Right mouse button and mouse, left button | LT and stick, RT |
+| Show the counters | Tab | Y |
+| Confirm | Enter or Space | A |
+| Pause | P | Menu |
+| Leave the level (Crash 2 and Warped: while paused) | Q | View |
+
+On Warped's motorcycle and jet ski W accelerates too. [docs/controls.md](docs/controls.md) has every key, and what each
+does on the animals and machines.
 
 ## Screenshots
 

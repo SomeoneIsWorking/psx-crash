@@ -70,6 +70,9 @@ void Runtime::registerOverrides(Game &game) {
   if (facts_.hudQueue) {
     HudQueue::registerOverrides(game.core, *facts_.hudQueue);
   }
+  if (facts_.prompts) {
+    PromptIcons::registerOverrides(game.core, *facts_.prompts);
+  }
   if (facts_.poses) {
     MorphReader::registerOverrides(game.core, facts_.poses->reader);
   }
@@ -85,6 +88,15 @@ void Runtime::registerOverrides(Game &game) {
 
 std::span<const psx::game::TitleIntSetting> Runtime::titleIntSettings() const {
   return GameOptions::settings(facts_.options);
+}
+
+std::span<const psx::present::OutlineFont> Runtime::outlineFonts(Core &core) const {
+  PromptIcons *const icons = session(core).promptIcons();
+  return icons != nullptr ? icons->fonts(core) : std::span<const psx::present::OutlineFont>();
+}
+
+const psx::present::OutlineGlyphs *Runtime::outlineGlyphs(Core &core) const {
+  return session(core).promptIcons();
 }
 
 std::unique_ptr<psx::game::TitleSessionState> Runtime::createSession(Game &game) {

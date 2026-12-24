@@ -122,6 +122,9 @@ Frame loop: not owned. Each step runs the core loop iteration (`iteration` in ea
 | Crash 1 pad | `crash1::FrameDriver::publishInput` before retail `PadUpdate` |
 | Crash 2 pad | `crash::Runtime::deliverPad` → `StockPadBuffers` |
 | Crash 3 pad | the title's own libpad SIO path over psxport's SIO device |
+| actions, keys, touch buttons | `titles/<title>/input/controls.*` (`docs/controls.md` says why) |
+| Crash 3's machines and bazooka sight | `titles/crash3/input/play_controls.*`: `playControls` changes the pad's buttons before the guest reads them; `nameButtons` names L2 and R2 in texts |
+| button pictures in texts | `crash::PromptIcons` (`game/input/prompt_icons.*`) over each title's `PromptFacts` (`entry/facts.cpp`): the string and glyph drawers mark the packets, psxport's `OutlineGlyphs` draws the icon |
 | stock libcd | `StockLibcd` bound in `crash::Runtime::registerOverrides`; CD reads are synchronous |
 | level code | `crash::Runtime::stockCdReadLanded` → `publishStockReadLanding` over the title's arena |
 | widescreen | `crash::Runtime::guestWidescreenProjection` (stock aspect policy); the world's column cull is widened in `crash::world` (Crash 2 and 3); Crash 3's water grid in `crash3::WaterGrid`; not yet widened: Crash 1's world and the object culls (Crash 2 box test 0x80041D14, Crash 3 box test `D_8003DEF4` and model drawers; crash2-decomp and crash3-decomp `docs/notes/screen-culls.md`, issue 0030) |
