@@ -31,7 +31,7 @@ What a level lacks past the 4:3 edge is now drawn as its own mirror image across
 - Crash 1: scenes 0x06, 0x07, 0x08, 0x0C, 0x0D, 0x11, 0x13, 0x18, 0x1E, 0x20, 0x22, 0x23, 0x2D, 0x37 and 0x39. In 0x12
   the level's sky filled the margins beside the start in front of the gate; a sky the 4:3 list leaves out whole stays
   out there.
-- Crash 2: the opening beach (0x29).
+- Crash 2: the opening beach (0x29) and the snow levels 0x15 and 0x18 (issue 0069).
 - Crash 3: N. Tropy (0x04), the underwater levels (0x0E, 0x1C), the prehistoric bonus level (0x26) and the opening (0x28).
   N. Gin, the jet-ski levels and the night plane level (0x05, 0x0D, 0x17, 0x19, 0x21, 0x27) draw no world: their sky is an
   object, and its untextured polygons are mirrored (`crash3::mirrorSky`).

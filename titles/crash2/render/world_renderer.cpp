@@ -172,8 +172,9 @@ constexpr Costs kCosts{
     .linkAppend = run(exe::Gfx_WorldDefaultDrawQuad, 0x15Cu, 0x168u),
 };
 
-// The opening beach ends inside a wide picture; the space chase leaves out the passed tunnel's pieces.
-inline constexpr std::array<std::uint32_t, 1> kMirrored{0x29u};
+// The opening beach and the snow levels 0x15 and 0x18 end inside a wide picture; the space chase leaves out the passed
+// tunnel's pieces.
+inline constexpr std::array<std::uint32_t, 3> kMirrored{0x15u, 0x18u, 0x29u};
 inline constexpr std::array<std::uint32_t, 1> kListedOnly{0x07u};
 
 // The rooms the levels with a sky start in, by the zone the level's data starts the player in.

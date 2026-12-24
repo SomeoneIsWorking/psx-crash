@@ -389,10 +389,17 @@ void drawMargins(Pass &pass, const Mode &mode, std::uint32_t list, std::uint32_t
 
   lucent::debug(
       kChannel, "{}: {} listed, {} through the mode, {} drawn", title.owner, count, kept.size(), packets.size());
-  if (title.levelId != 0u && isLevelIn(c, title.levelId, title.mirrored)) {
+  const bool mirrored = title.levelId != 0u && isLevelIn(c, title.levelId, title.mirrored);
+  if (mirrored) {
     mirrorEdges(
         c,
         {.root = pass.ot, .first = first, .end = end, .retail = {.right = kScreenColumns}, .canvas = pass.columns()});
+  }
+  if (mirrored) {
+    // The mirror image stands behind the level, not a backdrop the list leaves out whole: 4:3 never shows it here.
+    std::erase_if(packets, [&](const MarginPacket &packet) {
+      return pass.nearestLinked(packet.world) == 0u && std::ranges::find(backdrops, packet.world) != backdrops.end();
+    });
   }
   for (MarginPacket &packet : packets) {
     const std::uint32_t nearest = pass.nearestLinked(packet.world);
