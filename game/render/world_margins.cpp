@@ -10,12 +10,13 @@
 #include "host_packets.h"
 #include "native_dispatch.h"
 #include "r3000.h"
+#include "runtime/guest_calls.h"
+#include "runtime/warn_once.h"
 
 #include <algorithm>
 #include <array>
 #include <cmath>
 #include <cstdint>
-#include <cstdlib>
 #include <limits>
 #include <lucent/log.h>
 #include <span>
@@ -268,11 +269,6 @@ std::uint32_t loadedHeader(Core &core, std::uint32_t record) {
   return core.mem_r32(entry + kEntryFirstItem) == header ? header : 0u;
 }
 
-[[noreturn]] void refuse(const Title &title, std::string_view what, std::uint32_t a, std::uint32_t b) {
-  lucent::error("crash-world-margins", "{}: {} (0x{:X}, 0x{:X})", title.owner, what, a, b);
-  std::abort();
-}
-
 } // namespace
 
 void drawMargins(Pass &pass, const Mode &mode, std::uint32_t list, std::uint32_t first) {
@@ -285,7 +281,13 @@ void drawMargins(Pass &pass, const Mode &mode, std::uint32_t list, std::uint32_t
   const bool room = std::ranges::find(title.rooms, c.mem_r32(zone + kZoneId)) != title.rooms.end();
   const std::uint32_t worlds = c.mem_r32(records);
   if (worlds > kMaxWorlds) {
-    refuse(title, "the zone holds more worlds than the scratchpad's blocks", records, worlds);
+    warnOnce(kChannel.name(),
+             "{}: the zone's records at 0x{:08X} hold {} worlds, past the scratchpad's {}: no margins",
+             title.owner,
+             records,
+             worlds,
+             kMaxWorlds);
+    return;
   }
   std::array<Listed, kMaxWorlds> listed;
   std::array<std::uint32_t, kMaxWorlds> headers{};
@@ -305,14 +307,16 @@ void drawMargins(Pass &pass, const Mode &mode, std::uint32_t list, std::uint32_t
     const std::uint32_t index = entry & (kEntryIndices - 1u);
     const std::uint32_t kind = entry & kKindMask;
     if (world >= worlds) {
-      refuse(title, "a sort list entry names a world the zone lacks", entry, worlds);
+      warnOnce(kChannel.name(), "{}: list entry 0x{:04X} names a world past the zone's {}", title.owner, entry, worlds);
+      continue;
     }
     if (headers[world] == 0u) {
       continue;
     }
     std::vector<std::uint8_t> &table = kind == kKindTriangle ? listed[world].triangles : listed[world].quads;
     if (index >= table.size()) {
-      refuse(title, "a sort list entry's index is past its world's count", entry, table.size());
+      warnOnce(kChannel.name(), "{}: list entry 0x{:04X} is past its world's {}", title.owner, entry, table.size());
+      continue;
     }
     table[index] |= kind == kKindTriangle    ? kQuadWhole
                     : kind == kKindQuadFirst ? kQuadFirst
@@ -416,7 +420,7 @@ void drawMargins(Pass &pass, const Mode &mode, std::uint32_t list, std::uint32_t
 
 void resetOrderingTable(Core &core, const Title &title) {
   core.hostPackets.discard(core.r[psx::cpu::kA0]);
-  callOriginalToReturn(core, title.resetOt, psx::cpu::ExecutionBudget::currentTurn(core), title.owner);
+  (void)completeOriginal(core, title.resetOt);
 }
 
 } // namespace crash::world

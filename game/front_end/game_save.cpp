@@ -3,8 +3,8 @@
 #include "core.h"
 #include "front_end/front_end_facts.h"
 #include "game.h"
-#include "guest_call.h"
 #include "native_dispatch.h"
+#include "runtime/guest_calls.h"
 #include "runtime/runtime.h"
 #include "runtime/session.h"
 
@@ -94,7 +94,7 @@ void GameSave::autosave(Core &core) const {
 }
 
 void GameSave::load(Core &core, const std::vector<std::uint8_t> &record) const {
-  psx::cpu::callGuestNow(core, "crash::GameSave::load", facts_.resetGameInfo, 1u);
+  (void)completeGuestCall(core, "crash::GameSave::load", facts_.resetGameInfo, 1u);
   for (const SavedGlobal &saved : facts_.savedGlobals) {
     const std::uint32_t value = word(record, saved.word * 4u);
     setGlobal(core, facts_, saved.global, saved.shifted ? value << 8 : value);

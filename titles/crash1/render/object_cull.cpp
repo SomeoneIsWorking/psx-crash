@@ -12,6 +12,7 @@
 #include "native_dispatch.h"
 #include "r3000.h"
 #include "render/world_screen.h"
+#include "runtime/warn_once.h"
 
 #include <algorithm>
 #include <array>
@@ -341,8 +342,10 @@ Verdict Head::centreTest() {
   const std::int32_t z = signedWord(frame_ + kViewPosition + 8u);
   const std::int32_t h = signedWord(kProjection);
   if (z == 0 || z == -1) {
-    lucent::error("crash1-object-cull", "object 0x{:08X} at depth {} traps the retail divide", object_, z);
-    std::abort();
+    // The retail divide traps here; an object at the eye has no place on the screen.
+    crash::warnOnce("crash1-object-cull", "object 0x{:08X} at depth {} is left out", object_, z);
+    reject(0);
+    return Verdict::Rejected;
   }
   const auto project = [&](std::uint32_t axis) {
     const std::uint32_t product =
@@ -398,8 +401,8 @@ void Head::drawMargin() {
     }
   }
   if (caller == nullptr) {
-    lucent::error("crash1-object-cull", "Gfx_CalcObjectMatrices called from an unknown site 0x{:08X}", site);
-    std::abort();
+    crash::warnOnce("crash1-object-cull", "a margin object of an unknown call site 0x{:08X} is left out", site);
+    return;
   }
   const std::uint32_t callerReturn = word(entry_[kSp] + caller->savedRa);
   const DrawContext context(c_);

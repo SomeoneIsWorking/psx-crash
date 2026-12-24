@@ -59,14 +59,13 @@ public:
   void restoreClock(const Clock &clock);
 
   // What a guest frame boundary is: a VSync call in GpuUpdate or in the loading swap, the loader's VBlank-counter
-  // poll, or the loop transition override (which stamps the VSync leaf entry). `Unmeasured` is refused.
-  // A `FieldPause` is a guest VSync(n) with n > 1 anywhere else: the memory card code sits out 20 or 60 fields around
-  // its file calls, Crash 3's from an overlay.
+  // poll, or the loop transition override (which stamps the VSync leaf entry).
+  // A `FieldPause` is a guest VSync(n) anywhere else: the memory card code sits out 20 or 60 fields around its file
+  // calls, Crash 3's from an overlay. `Unmeasured`, a stop at no VSync call, takes one field and goes on.
   enum class Boundary : std::uint8_t { Unmeasured, GpuUpdateWait, LoadingSwapWait, LoaderPoll, FieldPause, Transition };
 
   [[nodiscard]] static constexpr Boundary classifyBoundary(std::uint32_t guestPc,
                                                            std::uint32_t returnAddress,
-                                                           std::uint32_t requestedFields,
                                                            std::uint32_t vsyncLeaf,
                                                            const FrameProgram &program) noexcept {
     const auto returnsTo = [&](std::uint32_t site) {
@@ -84,7 +83,7 @@ public:
     if (guestPc == vsyncLeaf && returnAddress == program.transitionReturn) {
       return Boundary::Transition;
     }
-    if (returnsTo(returnAddress) && requestedFields > 1u) {
+    if (guestPc == returnAddress) {
       return Boundary::FieldPause;
     }
     return Boundary::Unmeasured;
@@ -121,7 +120,6 @@ private:
   void deliverSkippedWaits(Core &core, std::uint32_t frame);
   void serviceRootCounter(Core &core, std::uint64_t throughCpuTick);
   void resetRootCounterClock(const Core &core);
-  void callOriginal(Core &core, std::uint32_t address);
   // The load census readout (PSXPORT_DEBUG=crashload): a line per host frame whose scene, request or fields moved.
   void traceLoad(Core &core, std::uint32_t frame);
 

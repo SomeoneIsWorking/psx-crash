@@ -19,11 +19,12 @@
 #include "native_dispatch.h"
 #include "r3000.h"
 #include "render/world_screen.h"
+#include "runtime/guest_calls.h"
+#include "runtime/warn_once.h"
 
 #include <algorithm>
 #include <array>
 #include <cstdint>
-#include <cstdlib>
 #include <lucent/log.h>
 #include <optional>
 #include <span>
@@ -324,8 +325,8 @@ void Margins::runBatch(psx::present::GuestRedraw &redraw,
   }
   const std::uint32_t end = c_.mem_r32(call.tailWord);
   if (end > list) {
-    lucent::error("crash1-world-margins", "a batch of {} margin polygons ran into its list", n);
-    std::abort();
+    crash::warnOnce("crash1-world-margins", "a batch of {} margin polygons ran into its list: left out", n);
+    return;
   }
   std::uint32_t node = call.tail;
   for (const Candidate &candidate : batch) {
@@ -334,8 +335,11 @@ void Margins::runBatch(psx::present::GuestRedraw &redraw,
     TrianglePacket &triangle = packet.triangle;
     triangle.count = c_.mem_r32(node) >> 24;
     if (triangle.count > triangle.words.size()) {
-      lucent::error("crash1-world-margins", "a margin packet at 0x{:08X} holds {} words", node, triangle.count);
-      std::abort();
+      crash::warnOnce("crash1-world-margins",
+                      "a margin packet at 0x{:08X} holds {} words: the rest of its batch is left out",
+                      node,
+                      triangle.count);
+      return;
     }
     const auto words = std::span(triangle.words.data(), triangle.count);
     mem.readWords(node + 4u, words);
@@ -353,12 +357,11 @@ void Margins::runBatch(psx::present::GuestRedraw &redraw,
     }
   }
   if (node != end) {
-    lucent::error("crash1-world-margins",
-                  "a batch of {} margin polygons built 0x{:X} bytes, read 0x{:X}",
-                  n,
-                  end - call.tail,
-                  node - call.tail);
-    std::abort();
+    crash::warnOnce("crash1-world-margins",
+                    "a batch of {} margin polygons built 0x{:X} bytes, read 0x{:X}",
+                    n,
+                    end - call.tail,
+                    node - call.tail);
   }
 }
 
@@ -366,12 +369,12 @@ void Margins::draw(const Call &call) {
   const std::uint32_t header = c_.mem_r32(c_.mem_r32(kCameraZone) + kZoneHeader);
   const std::uint32_t worlds = c_.mem_r32(header);
   if (worlds > kMaxWorlds) {
-    lucent::error("crash1-world-margins",
-                  "zone 0x{:08X} has {} worlds, past the scratchpad table's {}",
-                  header,
-                  worlds,
-                  kMaxWorlds);
-    std::abort();
+    crash::warnOnce("crash1-world-margins",
+                    "zone 0x{:08X} has {} worlds, past the scratchpad table's {}: no margins",
+                    header,
+                    worlds,
+                    kMaxWorlds);
+    return;
   }
   {
     // The polygons are projected on the routine's GTE, which goes back with everything else.
@@ -510,8 +513,9 @@ template <std::uint32_t Entry> void transformWorlds(Core *core) {
   call.tail = core->mem_r32(call.tailWord);
   call.end = context.end();
   if (call.tailWord != context.tailWord() || call.ot != context.ot() || call.tail >= call.end) {
-    lucent::error("crash1-world-margins", "world transform 0x{:08X} draws outside the current draw context", Entry);
-    std::abort();
+    crash::warnOnce(
+        "crash1-world-margins", "world transform 0x{:08X} draws outside the current draw context: no margins", Entry);
+    return;
   }
   const bool mirrored = crash::isLevelIn(*core, exe::gp_pbak_mode, kMirrored);
   if (mirrored) {
@@ -529,7 +533,7 @@ template <std::uint32_t Entry> void transformWorlds(Core *core) {
 // clears the table it just built without walking it while a load holds the swap (g_ns_load_done_flag).
 void resetOrderingTable(Core *core) {
   core->hostPackets.discard(core->r[kA0]);
-  callOriginalToReturn(*core, frame_facts::kGpuRResetOt, ExecutionBudget::currentTurn(*core), kOwner);
+  (void)crash::completeOriginal(*core, frame_facts::kGpuRResetOt);
 }
 
 } // namespace

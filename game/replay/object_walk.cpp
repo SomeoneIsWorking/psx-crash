@@ -1,10 +1,12 @@
 #include "replay/object_walk.h"
 
 #include "core.h"
+#include "execution_control.h"
 #include "guest_call.h"
 #include "native_dispatch.h"
 #include "r3000.h"
 #include "render/hud_queue.h"
+#include "runtime/guest_calls.h"
 #include "runtime/session.h"
 
 namespace crash {
@@ -22,7 +24,10 @@ void ObjectWalk::forEachList(Core &core, QueuePoses *poses, HudQueue *hud) {
       if (poses != nullptr) {
         poses->fetchPose(core, object);
       }
-      psx::cpu::callGuestNow(core, "Crash object walk", facts_.objUpdate, object, argument);
+      // An update a replay cannot finish ends the replay, and the frame is shown as it was drawn.
+      if (!psx::cpu::completeOrPropagate(core, psx::cpu::dispatchGuestNow(core, facts_.objUpdate, object, argument))) {
+        return;
+      }
     }
     return;
   }
@@ -47,8 +52,9 @@ void ObjectWalk::queue(Core &core, QueuePoses *poses, HudQueue *hud) {
   const std::uint32_t cursor = hud != nullptr ? hud->cursor(core, frame) : 0u;
   core.r[4] = object;
   core.r[5] = place;
-  psx::cpu::callOriginalToReturn(
-      core, facts_.queueObject, psx::cpu::ExecutionBudget::currentTurn(core), "Crash queue object");
+  if (!completeOriginal(core, facts_.queueObject)) {
+    return;
+  }
   if (const std::uint32_t packet = core.mem_r32(frame + facts_.packetHead); packet != head && poses != nullptr) {
     poses->queued(core, packet);
   }

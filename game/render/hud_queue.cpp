@@ -5,6 +5,7 @@
 #include "hud_anchor_packets.h"
 #include "native_dispatch.h"
 #include "r3000.h"
+#include "runtime/guest_calls.h"
 #include "runtime/session.h"
 
 #include <string_view>
@@ -38,7 +39,10 @@ void HudQueue::drewText(Core &core, std::uint32_t frame, std::uint32_t object, s
 void HudQueue::drawObjects(Core &core) {
   const std::uint32_t frame = core.r[psx::cpu::kA1];
   nodes_.clear();
-  psx::cpu::callOriginalToReturn(core, facts_.drawObjects, psx::cpu::ExecutionBudget::currentTurn(core), kOwner);
+  // A heavy scene's objects can outlast a turn.
+  if (!completeOriginal(core, facts_.drawObjects)) {
+    return;
+  }
   std::uint32_t end = cursor(core, frame);
   for (auto node = nodes_.rbegin(); node != nodes_.rend(); ++node) {
     node->end = end;
@@ -70,8 +74,9 @@ void HudQueue::drawText(Core &core) {
   const std::uint32_t orderingTable = core.r[psx::cpu::kA3];
   const std::uint32_t frame = orderingTable - facts_.orderingTable;
   const std::uint32_t first = cursor(core, frame);
-  psx::cpu::callOriginalToReturn(core, facts_.drawText, psx::cpu::ExecutionBudget::currentTurn(core), kOwner);
-  move(core, orderingTable, {.object = object, .first = first, .end = cursor(core, frame)});
+  if (completeOriginal(core, facts_.drawText)) {
+    move(core, orderingTable, {.object = object, .first = first, .end = cursor(core, frame)});
+  }
 }
 
 void HudQueue::nodeStart(Core &core) {
@@ -79,7 +84,7 @@ void HudQueue::nodeStart(Core &core) {
     nodes_.push_back(
         {.object = core.mem_r32(core.r[psx::cpu::kSp] + facts_.nodeObject), .first = core.mem_r32(facts_.drawCursor)});
   }
-  psx::cpu::callOriginalToReturn(core, facts_.nodeStart, psx::cpu::ExecutionBudget::currentTurn(core), kOwner);
+  (void)completeOriginal(core, facts_.nodeStart);
 }
 
 void HudQueue::drawObjectsOverride(Core *core) {

@@ -8,11 +8,13 @@
 #include "gte_registers.h"
 #include "guest_call.h"
 #include "r3000.h"
+#include "runtime/guest_calls.h"
+#include "runtime/warn_once.h"
 
 #include <array>
 #include <cstdint>
-#include <cstdlib>
 #include <lucent/log.h>
+#include <optional>
 
 namespace crash::world {
 namespace {
@@ -34,7 +36,8 @@ inline constexpr std::uint32_t kCameraShift = 8u;
 // The scene's four steps after its setup word.
 inline constexpr std::uint32_t kStepWords = 4u;
 
-const Mode &sceneMode(Core &core, const Title &title, std::uint32_t scene) {
+// The mode of the scene's step routines; null when they are none of the measured ones.
+const Mode *sceneMode(Core &core, const Title &title, std::uint32_t scene) {
   std::array<std::uint32_t, 1 + kStepWords> entries{};
   for (std::uint32_t i = 0; i < entries.size(); ++i) {
     entries[i] = core.mem_r32(scene + title.sceneModes + i * 4u);
@@ -42,21 +45,21 @@ const Mode &sceneMode(Core &core, const Title &title, std::uint32_t scene) {
   for (const Mode &mode : title.modes) {
     if (mode.setup == entries[0] && mode.projectTriangle == entries[1] && mode.projectQuad == entries[2] &&
         mode.drawTriangle == entries[3] && mode.drawQuad == entries[4]) {
-      return mode;
+      return &mode;
     }
   }
-  lucent::error("crash-world",
-                "{}: unknown scene mode 0x{:08X} 0x{:08X} 0x{:08X} 0x{:08X} 0x{:08X}",
-                title.owner,
-                entries[0],
-                entries[1],
-                entries[2],
-                entries[3],
-                entries[4]);
-  std::abort();
+  warnOnce("crash-world",
+           "{}: unknown scene mode 0x{:08X} 0x{:08X} 0x{:08X} 0x{:08X} 0x{:08X}: the game draws the world",
+           title.owner,
+           entries[0],
+           entries[1],
+           entries[2],
+           entries[3],
+           entries[4]);
+  return nullptr;
 }
 
-Link sceneLink(Core &core, const Title &title, std::uint32_t scene) {
+std::optional<Link> sceneLink(Core &core, const Title &title, std::uint32_t scene) {
   if (title.sceneLinkTail == 0u) {
     return Link::Sorted;
   }
@@ -66,8 +69,8 @@ Link sceneLink(Core &core, const Title &title, std::uint32_t scene) {
       return known.link;
     }
   }
-  lucent::error("crash-world", "{}: unknown link tail 0x{:08X}", title.owner, tail);
-  std::abort();
+  warnOnce("crash-world", "{}: unknown link tail 0x{:08X}: the game draws the world", title.owner, tail);
+  return std::nullopt;
 }
 
 } // namespace
@@ -157,7 +160,13 @@ void drawWorlds(Core &c, const Title &title) {
   const std::uint32_t scene = c.r[kA2];
   const std::uint32_t clock = c.r[kA3];
   const std::uint32_t returnAddress = c.r[kRa];
-  const Mode &mode = sceneMode(c, title, scene);
+  const Mode *const measured = sceneMode(c, title, scene);
+  const std::optional<Link> link = sceneLink(c, title, scene);
+  if (measured == nullptr || !link) {
+    (void)completeOriginal(c, title.drawWorlds);
+    return;
+  }
+  const Mode &mode = *measured;
   Pass pass(c, title, psx::present::recordCanvasColumns(c.game->guestDisplay.plan(), kScreenColumns));
   const Costs &costs = title.costs;
 
@@ -201,7 +210,7 @@ void drawWorlds(Core &c, const Title &title) {
   if (title.sceneLevelShift != 0u) {
     pass.storeScratch(scratch::kLevelShift, pass.word(scene + title.sceneLevelShift));
   }
-  pass.link = sceneLink(c, title, scene);
+  pass.link = *link;
   c.r[kV1] = scratch::kBase;
   callGuestNow(c, title.owner, GuestCallSite{mode.setup, title.setupReturn}, mode.setup, camera, scene, clock);
   c.r[kRa] = returnAddress;

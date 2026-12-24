@@ -3,6 +3,7 @@
 #include "blend.h"
 #include "core.h"
 #include "native_dispatch.h"
+#include "runtime/guest_calls.h"
 
 namespace crash {
 namespace {
@@ -44,7 +45,9 @@ void FadeLevel::draw(Core &core, std::optional<float> t) {
   const std::uint32_t level = later == 0u && from ? from->level : later;
   const std::uint32_t quad = core.mem_r32(core.mem_r32(facts_.buildBuffer) + kCursor) + kQuad;
   core.r[4] = level;
-  psx::cpu::callOriginalToReturn(core, facts_.drawFade, psx::cpu::ExecutionBudget::currentTurn(core), "Crash fade");
+  if (!completeOriginal(core, facts_.drawFade)) {
+    return;
+  }
   if (level == 0u) {
     if (!t) {
       drawn_ = Quad{};

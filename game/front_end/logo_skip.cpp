@@ -3,10 +3,10 @@
 #include "core.h"
 #include "front_end/front_end_facts.h"
 #include "front_end/title_objects.h"
+#include "runtime/warn_once.h"
 
 #include <lucent/log.h>
 
-#include <cstdlib>
 #include <string>
 
 namespace crash {
@@ -22,8 +22,8 @@ void LogoSkip::titleSpawned(Core &core, const FrontEndFacts &facts, std::uint32_
     lucent::info(tag, "Start leaves the boot logos at once");
     return;
   case PatchState::Other:
-    lucent::error(tag, "the TitOC entry at 0x{:08X} does not hold the logo holds", entry);
-    std::abort();
+    warnOnce(tag, "the TitOC entry at 0x{:08X} does not hold the logo holds: Start skips no logo", entry);
+    return;
   }
 }
 

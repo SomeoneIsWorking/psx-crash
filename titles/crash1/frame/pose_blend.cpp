@@ -6,6 +6,7 @@
 #include "crash1/frame/frame_facts.h"
 #include "game.h"
 #include "native_dispatch.h"
+#include "runtime/guest_calls.h"
 
 #include <algorithm>
 #include <lucent/log.h>
@@ -116,10 +117,8 @@ void PoseBlend::transform(Core &core, Kind kind, std::uint32_t frame, std::uint3
     if (shown != target) {
       writeFrame(core, frame, shown);
     }
-    psx::cpu::callOriginalToReturn(core,
-                                   kind == Kind::Svtx ? frame_facts::kTransformSvtx : frame_facts::kTransformCvtx,
-                                   psx::cpu::ExecutionBudget::currentTurn(core),
-                                   kind == Kind::Svtx ? "Crash 1 SVTX frame" : "Crash 1 CVTX frame");
+    // One that stopped is finished by the frame loop's turns, over the game's own pose.
+    (void)crash::completeOriginal(core, kind == Kind::Svtx ? frame_facts::kTransformSvtx : frame_facts::kTransformCvtx);
     if (shown != target) {
       // Another object may draw the same frame later.
       writeFrame(core, frame, target);

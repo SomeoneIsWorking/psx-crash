@@ -5,6 +5,7 @@
 #include "crash1/entry/session.h"
 #include "crash1/frame/frame_facts.h"
 #include "native_dispatch.h"
+#include "runtime/guest_calls.h"
 
 #include <algorithm>
 #include <lucent/log.h>
@@ -26,14 +27,12 @@ void ScreenEffects::matrices(Core &core, bool replaying) {
   } else {
     shake_ = core.mem_r32(frame_facts::kScreenShake);
   }
-  psx::cpu::callOriginalToReturn(
-      core, frame_facts::kUpdateMatrices, psx::cpu::ExecutionBudget::currentTurn(core), "Crash 1 view matrices");
+  (void)crash::completeOriginal(core, frame_facts::kUpdateMatrices);
 }
 
 void ScreenEffects::overlay(Core &core, std::optional<float> t) {
   const auto original = [&core] {
-    psx::cpu::callOriginalToReturn(
-        core, frame_facts::kDrawOverlay, psx::cpu::ExecutionBudget::currentTurn(core), "Crash 1 fade overlay");
+    (void)crash::completeOriginal(core, frame_facts::kDrawOverlay);
   };
   if (std::ranges::find(frame_facts::kFadeReturns, core.r[31]) == frame_facts::kFadeReturns.end()) {
     original();

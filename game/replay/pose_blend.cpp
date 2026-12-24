@@ -2,6 +2,7 @@
 
 #include "core.h"
 #include "native_dispatch.h"
+#include "runtime/guest_calls.h"
 #include "runtime/session.h"
 
 #include <algorithm>
@@ -27,8 +28,8 @@ struct Pose {
 void callFetch(Core &core, const PoseFacts &facts, std::uint32_t object) {
   core.r[4] = object;
   core.r[5] = object + facts.scale;
-  psx::cpu::callOriginalToReturn(
-      core, facts.fetchPose, psx::cpu::ExecutionBudget::currentTurn(core), facts.reader.owner);
+  // Only a replay fetches here; one that stopped ends it.
+  (void)completeOriginal(core, facts.fetchPose);
 }
 
 // The frames the pose fetch puts in the object's block for `pose`.

@@ -11,11 +11,13 @@
 #include "native_dispatch.h"
 #include "r3000.h"
 #include "render/world_screen.h"
+#include "runtime/guest_calls.h"
+#include "runtime/warn_once.h"
 
 #include <array>
 #include <cstdint>
-#include <cstdlib>
 #include <lucent/log.h>
+#include <optional>
 #include <span>
 #include <string_view>
 #include <vector>
@@ -60,9 +62,9 @@ struct MarginPacket {
   std::array<psx::gte::WordPlace, kPacketWords> places{};
 };
 
-[[noreturn]] void refuse(const Routine &routine, std::string_view what, std::uint32_t node, std::uint32_t word) {
-  lucent::error(kChannel, "{}: {} (0x{:08X}, 0x{:08X})", routine.name, what, node, word);
-  std::abort();
+// A packet that is not what the routines were measured to link: the margin goes without it.
+void leaveOut(const Routine &routine, std::string_view what, std::uint32_t node, std::uint32_t word) {
+  crash::warnOnce(kChannel, "{}: {} is left out of the margins (0x{:08X}, 0x{:08X})", routine.name, what, node, word);
 }
 
 struct Corners {
@@ -70,18 +72,18 @@ struct Corners {
   std::uint32_t stride;
 };
 
-Corners cornersOf(const Routine &routine, std::uint32_t node, std::uint32_t command) {
+std::optional<Corners> cornersOf(std::uint32_t command) {
   const std::uint32_t op = command >> 24;
   if (op == kDot) {
-    return {.count = 1u, .stride = 1u};
+    return Corners{.count = 1u, .stride = 1u};
   }
   if ((op & kCommandFamily) == kGouraudQuad || (op & kCommandFamily) == kTexturedQuad) {
-    return {.count = 4u, .stride = 2u};
+    return Corners{.count = 4u, .stride = 2u};
   }
   if ((op & kCommandFamily) == kGouraudTexturedQuad) {
-    return {.count = 4u, .stride = 3u};
+    return Corners{.count = 4u, .stride = 3u};
   }
-  refuse(routine, "an unknown packet", node, command);
+  return std::nullopt;
 }
 
 // Whether the routine's own column test drops the packet once it stands where the picture has it: every corner left
@@ -115,7 +117,8 @@ void collect(const EmitMemory &mem,
       packet.before = before;
       packet.count = tag >> 24;
       if (packet.count == 0u || packet.count > kPacketWords) {
-        refuse(routine, "a slot's chain leaves the run's packets", node, tag);
+        leaveOut(routine, "the rest of a slot whose chain leaves the run's packets", node, tag);
+        break;
       }
       const auto words = std::span(packet.words.data(), packet.count);
       const auto places = std::span(packet.places.data(), packet.count);
@@ -123,19 +126,21 @@ void collect(const EmitMemory &mem,
       if (words[0] >> 24 == kDrawMode) {
         mode = packet;
       } else {
-        const Corners corners = cornersOf(routine, node, words[0]);
+        const std::optional<Corners> corners = cornersOf(words[0]);
         packet.site = mem.placingSite(node + 4u, words);
         mem.readPlaces(node + 4u, places);
         const std::array<std::uint32_t, kPacketWords> drawn = packet.words;
-        if (!psx::gpu::moveVerticesX(words, -moved)) {
-          refuse(routine, "a packet whose corners cannot move", node, words[0]);
+        if (!corners || !psx::gpu::moveVerticesX(words, -moved)) {
+          leaveOut(routine, "an unknown packet", node, drawn[0]);
+          node = tag & kAddressMask;
+          continue;
         }
         for (std::uint32_t word = 0; word < packet.count; ++word) {
           if (words[word] != drawn[word] && places[word].has_value()) {
             places[word] = psx::gte::ProjectedVertex(drawn[word], places[word].value()).steppedTo(words[word]).place();
           }
         }
-        if (droppedAt43(words, corners)) {
+        if (droppedAt43(words, *corners)) {
           if (mode.count != 0u) {
             out.push_back(mode);
             mode.count = 0u;
@@ -151,7 +156,9 @@ void collect(const EmitMemory &mem,
 void draw(Core &core, const Routine &routine) {
   const std::array<std::uint32_t, 4> arguments{core.r[kA0], core.r[kA1], core.r[kA2], core.r[kA3]};
   const std::uint32_t ot = core.r[routine.frameArgument] + kFrameOt;
-  callOriginalToReturn(core, routine.entry, ExecutionBudget::currentTurn(core), routine.name);
+  if (!crash::completeOriginal(core, routine.entry)) {
+    return;
+  }
   const auto drawn = psx::present::frameWindows(core).drawn;
   if (drawn.total() == 0) {
     return;

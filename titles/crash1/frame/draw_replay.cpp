@@ -5,6 +5,7 @@
 #include "crash1/frame/frame_facts.h"
 #include "guest_redraw.h"
 #include "native_dispatch.h"
+#include "runtime/guest_calls.h"
 
 namespace crash1 {
 namespace {
@@ -49,8 +50,7 @@ void padUpdateOverride(Core *core) {
   if (session(*core).drawReplay.frame().replaying()) {
     return;
   }
-  psx::cpu::callOriginalToReturn(
-      *core, facts::kPadUpdate, psx::cpu::ExecutionBudget::currentTurn(*core), "Crash 1 pad update");
+  (void)crash::completeOriginal(*core, facts::kPadUpdate);
 }
 
 } // namespace

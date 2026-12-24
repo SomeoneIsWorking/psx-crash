@@ -2,6 +2,7 @@
 
 #include "core.h"
 #include "native_dispatch.h"
+#include "runtime/guest_calls.h"
 #include "runtime/session.h"
 
 namespace crash {
@@ -28,8 +29,7 @@ void DrawReplay::updateViewOverride(Core *core) {
   if (!replay.frame().replaying()) {
     replay.view_.record(*core);
   }
-  psx::cpu::callOriginalToReturn(
-      *core, replay.facts_.updateView, psx::cpu::ExecutionBudget::currentTurn(*core), "Crash view entry");
+  (void)completeOriginal(*core, replay.facts_.updateView);
 }
 
 void DrawReplay::drawFadeOverride(Core *core) {

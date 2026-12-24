@@ -1,10 +1,10 @@
 #include "gool/text_change.h"
 
 #include "core.h"
+#include "runtime/warn_once.h"
 
 #include <algorithm>
 #include <cstddef>
-#include <cstdlib>
 #include <lucent/log.h>
 #include <string>
 #include <vector>
@@ -66,8 +66,8 @@ PatchState changeText(Core &core, std::uint32_t strings, std::span<const TextCha
     needed += change.changed.size();
   }
   if (needed > held) {
-    lucent::error("gool-text", "the changed strings need {} bytes, the table holds {}", needed, held);
-    std::abort();
+    warnOnce("gool-text", "the changed strings need {} bytes, the table holds {}: it stays as it is", needed, held);
+    return PatchState::Other;
   }
   std::size_t spare = held - needed;
   for (const TextChange &change : changes) {

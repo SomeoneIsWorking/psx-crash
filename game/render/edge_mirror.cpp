@@ -4,9 +4,9 @@
 #include "emit_memory.h"
 #include "host_packets.h"
 #include "projected_vertex.h"
+#include "runtime/warn_once.h"
 
 #include <array>
-#include <cstdlib>
 #include <limits>
 #include <lucent/log.h>
 #include <vector>
@@ -105,8 +105,8 @@ void mirrorEdges(Core &core, const EdgeMirror &mirror) {
   const std::uint32_t stop = mirror.slots == 0u ? kTableEnd : node + mirror.slots * 4u;
   for (std::uint32_t nodes = 0; (node & kTableEnd) == 0u && node != stop; ++nodes) {
     if (nodes == kMostNodes) {
-      lucent::error(kChannel, "the table at 0x{:08X} does not end", mirror.root);
-      std::abort();
+      warnOnce(kChannel, "the table at 0x{:08X} does not end: no edge is mirrored", mirror.root);
+      return;
     }
     const std::uint32_t tag = mem.mem_r32(node);
     const std::uint32_t count = tag >> 24;

@@ -28,11 +28,13 @@ Frame loop: not owned. Each step runs the core loop iteration (`iteration` in ea
 | `crash::Runtime` | `game/runtime/runtime.*` | The shared `GameRuntime`: crt0 and C main's boot steps, stock `StockVSync`/`StockLibcd`/`StockPadBuffers` at the title's addresses, the boot and frame overrides, code-module landings, Record, the debug menu |
 | `crash::TitleFacts`, `isCoherent` | `game/runtime/title_facts.h` | Every address the shared owners need from one executable, and the compile-time check each facts file asserts |
 | `crash::Session`, `session(core)` | `game/runtime/session.*` | Per-Core state outside guest RAM: the `FrameCut` |
+| `crash::completeOriginal`, `completeGuestCall` | `game/runtime/guest_calls.*` | A guest call an owner needs finished, run on past the turns it outlasts: an override's own original (a wait goes to the frame loop) or a call of the port's own (given up with a warning). Owners use these, never psxport's `...ToReturn` calls, which end the program (issue 0067) |
+| `crash::warnOnce` | `game/runtime/warn_once.*` | One warning a message for the run: something did not match what was measured and the game goes on |
 | `crash::libcd_init` | `game/boot/libcd_init.*` | Native libcd initialisation over the title's libcd state words |
 | `crash::callback_boot` | `game/boot/callback_boot.*` | Native callback/event initializer; each BIOS leaf runs as guest code with its retail return address |
 | `crash::gpu_watchdog` | `game/boot/gpu_watchdog.*` | libgpu queue-timeout bookkeeping on the host display counter (Crash 1 and 2; Crash 3's check differs and runs as guest code) |
 | `crash::LeafCall`, `callLeaf` | `game/boot/leaf_call.h` | One guest leaf call from a native boot owner, at a return address inside the retail body |
-| `crash::FrameDriver` | `game/frame/frame_driver.*` | One host frame: CoreLoop iteration to the transition, each guest VSync wait's fields (`Timing::vsyncFields`) delivered at the wait with their VBlanks, a longer `VSync(n)` elsewhere (the memory card code's 20 and 60 fields) sat out inside the frame (`Boundary::FieldPause`), CNT2 at its `SetRCnt` target, presentation commit; the perf meter's logic frame (game-logic, present) |
+| `crash::FrameDriver` | `game/frame/frame_driver.*` | One host frame: CoreLoop iteration to the transition, each guest VSync wait's fields (`Timing::vsyncFields`) delivered at the wait with their VBlanks, a `VSync(n)` anywhere else (the memory card code's 20 and 60 fields) sat out inside the frame (`Boundary::FieldPause`), CNT2 at its `SetRCnt` target, presentation commit; the perf meter's logic frame (game-logic, present) |
 | `crash::FrameProgram`, `SceneTable` | `game/frame/frame_program.h` | A title's measured frame loop: CoreLoop, iteration, transition, GpuUpdate VSync sites, the loading swap, scene words, root-counter entries |
 | `crash::FrameCut` | `game/frame/frame_cut.*` | Whether a sealed frame is a cut: a new scene from the guest scene id and request words, or a cut the title declared |
 | `crash::CameraCuts` | `game/frame/camera_cuts.*` | Crash 2 and 3's camera cuts over a title's `CameraCutFacts` (`TitleFacts::cameraCuts`, owned by `crash::Session`): `Cam_Update`'s prepared cut once its go byte is set, its zone walk, and `Sys_LoadCheckpoint`, each declared to `crash::FrameCut` |
@@ -104,7 +106,7 @@ Frame loop: not owned. Each step runs the core loop iteration (`iteration` in ea
 | product spine | `ProductHost` → `TitleSession`: `admitExecutable` → `Runtime::registerOverrides` → `startProgram` |
 | one host frame | `crash::FrameDriver::stepFrame`: first frame enters CoreLoop with the initial scene, later frames resume at `iteration.begin` |
 | boundary | the guest's VSync call returning to a measured GpuUpdate site or to Crash 1's loading swap (`FrameProgram::loadingSwap`), or the transition override at the GpuUpdate return (Crash 1 and 3) or the empty stub after it (Crash 2) |
-| skipped waits | Crash 3's GpuUpdate limiter (`FrameProgram::limiter`) skips both waits; `deliverSkippedWaits` delivers the fields up to the next VBlank, any other wait-less frame aborts |
+| skipped waits | Crash 3's GpuUpdate limiter (`FrameProgram::limiter`) skips both waits; `deliverSkippedWaits` delivers the fields up to the next VBlank; any other wait-less frame gets the same and a warning |
 | per display field | `deliverField` → CNT2 service → `SpuAudio::frame` |
 | presentation | psxport `FramePresenter::commit`; Record widens the canvas at 16:9 and keeps the retail centre |
 

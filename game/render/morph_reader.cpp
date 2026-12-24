@@ -4,6 +4,7 @@
 #include "execution_services.h"
 #include "native_dispatch.h"
 #include "r3000.h"
+#include "runtime/guest_calls.h"
 #include "runtime/session.h"
 
 #include <cstdint>
@@ -187,7 +188,9 @@ MorphReader::Weight MorphReader::weightFor(Core &core, std::uint32_t packet) con
 
 void MorphReader::openStreams(Core *core) {
   MorphReader &reader = session(*core).morphReader();
-  callOriginalToReturn(*core, reader.facts_.openStreams, ExecutionBudget::currentTurn(*core), reader.facts_.owner);
+  if (!completeOriginal(*core, reader.facts_.openStreams)) {
+    return;
+  }
   Weight &weight = reader.current_;
   for (std::size_t i = 0; i < weight.streams.size(); ++i) {
     const std::uint32_t frame = weight.mix.second[i];
@@ -296,8 +299,9 @@ template <std::size_t Step> void MorphReader::drawStep(Core *core) {
                 reader.current_.mix.quarters[3],
                 reader.current_.boxXy,
                 reader.current_.boxZ);
-  callOriginalToReturn(*core, entry, ExecutionBudget::currentTurn(*core), reader.facts_.owner);
-  reader.current_ = {};
+  if (completeOriginal(*core, entry)) {
+    reader.current_ = {};
+  }
 }
 
 template <std::size_t... Steps>

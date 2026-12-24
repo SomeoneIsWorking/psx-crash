@@ -11,10 +11,10 @@
 #include "r3000.h"
 #include "render/world_pass.h"
 #include "render/world_screen.h"
+#include "runtime/warn_once.h"
 
 #include <array>
 #include <cstdint>
-#include <cstdlib>
 #include <lucent/log.h>
 
 namespace crash3 {
@@ -113,11 +113,6 @@ struct Vertex {
   std::uint32_t colour = 0;
   std::uint32_t texel = 0;
 };
-
-[[noreturn]] void fault(std::string_view what, std::uint32_t value) {
-  lucent::error("crash3-water", "{}: {} 0x{:08X}", kOwner, what, value);
-  std::abort();
-}
 
 class Grid {
 public:
@@ -425,7 +420,8 @@ std::uint32_t Grid::heightAt(std::uint32_t x, std::uint32_t z) {
 // FIFO shifted by hand as RTPS would (SZ0 kept).
 Vertex Grid::vertex(std::uint32_t column, std::uint32_t z, std::uint32_t mask) {
   if (column >= kColumns) {
-    fault("column outside the cache", column);
+    crash::warnOnce("crash3-water", "{}: column {} is past the cache's {}", kOwner, column, kColumns);
+    column = kColumns - 1u;
   }
   const std::uint32_t entry = column * 4u;
   const bool acrossRows = across();

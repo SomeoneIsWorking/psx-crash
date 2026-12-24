@@ -4,13 +4,13 @@
 #include "front_end/front_end_facts.h"
 #include "front_end/game_save.h"
 #include "front_end/title_objects.h"
-#include "guest_call.h"
+#include "runtime/guest_calls.h"
 #include "runtime/guest_stack_buffer.h"
+#include "runtime/warn_once.h"
 
 #include <lucent/log.h>
 
 #include <array>
-#include <cstdlib>
 #include <string>
 #include <utility>
 
@@ -22,13 +22,6 @@ constexpr std::uint32_t kNewGameRow = 256u;
 
 std::string continueTag(const FrontEndFacts &facts) {
   return std::string(facts.tag) + "-continue";
-}
-
-void requireState(const FrontEndFacts &facts, PatchState state, const char *item, std::uint32_t base) {
-  if (state == PatchState::Other) {
-    lucent::error(continueTag(facts), "the {} at 0x{:08X} is not the title menu's", item, base);
-    std::abort();
-  }
 }
 
 } // namespace
@@ -53,8 +46,13 @@ void MenuContinue::titleSpawned(Core &core, std::uint32_t object, std::uint32_t 
 void MenuContinue::open(Core &core, std::uint32_t menu, std::uint32_t code, std::uint32_t anims) {
   const PatchState codeState = patchState(core, code, facts_.menuCode);
   const PatchState textState = patchState(core, anims, facts_.menuText);
-  requireState(facts_, codeState, "TitOC code", code);
-  requireState(facts_, textState, "GamOC animations", anims);
+  if (codeState == PatchState::Other || textState == PatchState::Other) {
+    warnOnce(continueTag(facts_),
+             "TitOC's code at 0x{:08X} or GamOC's text at 0x{:08X} is not the title menu's: it opens without CONTINUE",
+             code,
+             anims);
+    return;
+  }
   if (codeState == PatchState::Original) {
     writePatch(core, code, facts_.menuCode, true);
   }
@@ -81,13 +79,14 @@ void MenuContinue::rowSpawned(Core &core, std::uint32_t parent, std::uint32_t ro
   for (std::size_t i = 0; i < arguments.size(); ++i) {
     core.mem_w32(list + static_cast<std::uint32_t>(i * 4), arguments[i]);
   }
-  const std::uint32_t object = psx::cpu::callGuestNowResult(core,
-                                                            "crash::MenuContinue::rowSpawned",
-                                                            facts_.objSpawn,
-                                                            menu_,
-                                                            facts_.dispCType,
-                                                            facts_.menuRowSubtype,
-                                                            static_cast<std::uint32_t>(arguments.size()));
+  const std::uint32_t object = completeGuestCall(core,
+                                                 "crash::MenuContinue::rowSpawned",
+                                                 facts_.objSpawn,
+                                                 menu_,
+                                                 facts_.dispCType,
+                                                 facts_.menuRowSubtype,
+                                                 static_cast<std::uint32_t>(arguments.size()))
+                                   .value_or(0u);
   if ((object >> 28) != 0x8u) {
     lucent::warn(continueTag(facts_), "no object was free for CONTINUE's row");
     return;

@@ -1,9 +1,9 @@
 #include "render/world_pass.h"
 
 #include "gte_registers.h"
+#include "runtime/warn_once.h"
 
 #include <algorithm>
-#include <cstdlib>
 #include <lucent/log.h>
 
 namespace crash::world {
@@ -211,8 +211,8 @@ void Pass::linkPrimitive(std::uint32_t words) {
 // The primitive the mode built at `next`, read back before the redraw puts its words back; `next` stays.
 void Pass::capture(std::uint32_t words) {
   if (words > kMaxPacketWords) {
-    lucent::error("crash-world", "{}: a margin primitive of {} words", title_.owner, words);
-    std::abort();
+    warnOnce("crash-world", "{}: a margin primitive of {} words is left out", title_.owner, words);
+    return;
   }
   MarginPacket packet{.world = current.world, .depth = depth, .slot = slot, .count = words - 1u};
   const std::span<std::uint32_t> body(packet.words.data(), packet.count);

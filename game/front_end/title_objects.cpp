@@ -5,8 +5,8 @@
 #include "front_end/logo_skip.h"
 #include "front_end/save_screens.h"
 #include "game.h"
-#include "guest_call.h"
 #include "native_dispatch.h"
+#include "runtime/guest_calls.h"
 #include "runtime/runtime.h"
 #include "runtime/session.h"
 
@@ -24,8 +24,11 @@ std::uint32_t entryItem(Core &core, std::uint32_t entry, std::uint32_t item) {
 }
 
 std::uint32_t residentEntry(Core &core, const FrontEndFacts &facts, std::uint32_t eid) {
-  const std::uint32_t record = psx::cpu::callGuestNowResult(core, "crash::residentEntry", facts.lookupEid, eid);
-  const std::uint32_t entry = core.mem_r32(record);
+  const std::optional<std::uint32_t> record = completeGuestCall(core, "crash::residentEntry", facts.lookupEid, eid);
+  if (!record) {
+    return 0u;
+  }
+  const std::uint32_t entry = core.mem_r32(*record);
   return (entry & 1u) == 0u ? entry : 0u;
 }
 

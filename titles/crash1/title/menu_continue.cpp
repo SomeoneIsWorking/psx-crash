@@ -8,11 +8,11 @@
 #include "game.h"
 #include "gool/word_patch.h"
 #include "native_dispatch.h"
+#include "runtime/warn_once.h"
 
 #include <lucent/log.h>
 
 #include <array>
-#include <cstdlib>
 #include <optional>
 #include <utility>
 #include <vector>
@@ -96,8 +96,9 @@ void MenuContinue::menuCreated(Core &core, std::uint32_t menu) {
   const PatchState codeState = patchState(core, code, kMenuCode);
   const PatchState textState = patchState(core, anims, kMenuText);
   if (codeState == PatchState::Other || textState == PatchState::Other) {
-    lucent::error("crash1-continue", "the menu executable at 0x{:08X} is not GamOC's state 8", executable);
-    std::abort();
+    crash::warnOnce(
+        "crash1-continue", "the executable at 0x{:08X} is not GamOC's: the menu opens without CONTINUE", executable);
+    return;
   }
   writePatch(core, code, kMenuCode, true);
   writePatch(core, anims, kMenuText, true);

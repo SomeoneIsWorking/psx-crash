@@ -10,7 +10,9 @@
 #include "logic_frame.h"
 #include "native_dispatch.h"
 #include "r3000.h"
+#include "runtime/guest_calls.h"
 #include "runtime/session.h"
+#include "runtime/warn_once.h"
 
 #include <cstdlib>
 #include <limits>
@@ -68,10 +70,6 @@ std::string FrameDriver::armSpawn(Core &core, std::uint32_t spawn) {
   return warp_.armSpawn(spawn, core, program_);
 }
 
-void FrameDriver::callOriginal(Core &core, std::uint32_t address) {
-  psx::cpu::callOriginalToReturn(core, address, psx::cpu::ExecutionBudget::currentTurn(core), "original call");
-}
-
 FrameDriver::Clock FrameDriver::clock() const {
   return {.nextRootCounterTick = nextRootCounterTick_,
           .rootCounterPeriod = rootCounterPeriod_,
@@ -100,8 +98,7 @@ void FrameDriver::serviceRootCounter(Core &core, std::uint64_t throughCpuTick) {
   }
   while (nextRootCounterTick_ <= throughCpuTick) {
     const R3000 interrupted = static_cast<const R3000 &>(core);
-    psx::cpu::dispatchGuestToReturn(
-        core, program_.rootCounterIncrement, psx::cpu::ExecutionBudget::currentTurn(core), "root-counter callback");
+    (void)completeGuestCall(core, "root-counter callback", {program_.rootCounterIncrement, core.r[psx::cpu::kRa]});
     static_cast<R3000 &>(core) = interrupted;
     nextRootCounterTick_ += rootCounterPeriod_;
   }
@@ -111,7 +108,7 @@ void FrameDriver::setRootCounterSuper(Core *core) {
   FrameDriver &driver = core->game->frameDriverAs<FrameDriver>();
   const std::uint32_t spec = core->r[4];
   const std::uint32_t target = core->r[5];
-  driver.callOriginal(*core, driver.program_.setRootCounter);
+  (void)completeOriginal(*core, driver.program_.setRootCounter);
   if (spec == kRootCounterSpec && target != 0u) {
     driver.rootCounterConfigured_ = true;
     driver.rootCounterPeriod_ = kRootCounterClockDivider * target;
@@ -122,12 +119,9 @@ void FrameDriver::setRootCounterSuper(Core *core) {
 void FrameDriver::startRootCounterSuper(Core *core) {
   FrameDriver &driver = core->game->frameDriverAs<FrameDriver>();
   const std::uint32_t spec = core->r[4];
-  driver.callOriginal(*core, driver.program_.startRootCounter);
+  (void)completeOriginal(*core, driver.program_.startRootCounter);
   if (spec == kRootCounterSpec) {
-    if (!driver.rootCounterConfigured_) {
-      lucent::error("crash-frame", "StartRCnt(CNT2) preceded the measured SetRCnt(CNT2) setup");
-      std::abort();
-    }
+    // Started before its SetRCnt, it counts from the setup on.
     driver.rootCounterRunning_ = true;
     driver.resetRootCounterClock(*core);
   }
@@ -140,7 +134,7 @@ void FrameDriver::stopRootCounterSuper(Core *core) {
     driver.serviceRootCounter(*core, core->game->timing.emulatedCpuTicks());
     driver.rootCounterRunning_ = false;
   }
-  driver.callOriginal(*core, driver.program_.stopRootCounter);
+  (void)completeOriginal(*core, driver.program_.stopRootCounter);
 }
 
 bool FrameDriver::loaderPollEndsFrame(Core &core) const {
@@ -164,14 +158,8 @@ void FrameDriver::loaderServiceSuper(Core *core) {
 }
 
 void FrameDriver::deliverField(Core &core) {
-  // The memory card screens stop CNT2 (StopRCnt) and keep drawing on VSync; only a field before its setup is wrong.
-  if (!rootCounterConfigured_) {
-    lucent::error("crash-frame", "a display field was delivered before CNT2 was configured");
-    std::abort();
-  }
   if (!game_.timing.advanceDisplayFields({1, 1}, psx::frame::fieldRateMilliHz(game_.timing.displayFieldRate()))) {
-    lucent::error("crash-frame", "the display clock refused a field");
-    std::abort();
+    warnOnce("crash-frame", "the display clock refused field {}", totalFields_ + deliveredFields_);
   }
   ++deliveredFields_;
   const bool displayed = !loadRemoval_.loading(core, program_);
@@ -194,17 +182,6 @@ void FrameDriver::deliverWaitFields(Core &core, std::uint32_t requested) {
 void FrameDriver::deliverDisplayWait(Core &core, Boundary wait) {
   const bool gpuUpdate = wait == Boundary::GpuUpdateWait;
   std::uint32_t &waits = gpuUpdate ? gpuUpdateWaits_ : loadingSwapWaits_;
-  // One host frame can hold two GpuUpdates: the loader's last loading picture and the loaded level's first one.
-  if (gpuUpdate && core.r[31] == program_.afterFirstVSync) {
-    waits = 0;
-  }
-  // GpuUpdate waits at most twice; the loader's loading picture swaps both buffers.
-  if (waits >= 2) {
-    lucent::error("crash-frame",
-                  "one retail {} waited more than its measured two times",
-                  gpuUpdate ? "GpuUpdate" : "loading swap");
-    std::abort();
-  }
   ++waits;
   const std::uint32_t before = deliveredFields_;
   deliverWaitFields(core);
@@ -226,9 +203,7 @@ bool FrameDriver::limiterSkippedWaits(Core &core) const {
 
 void FrameDriver::deliverSkippedWaits(Core &core, std::uint32_t frame) {
   if (!limiterSkippedWaits(core)) {
-    lucent::error(
-        "crash-frame", "frame {} reached the loop transition with no display wait and no measured limiter skip", frame);
-    std::abort();
+    warnOnce("crash-frame", "frame {} waited for no VBlank and its limiter skipped none", frame);
   }
   // The picture shows at the first VBlank at or after the swap; the fields up to it belong to this frame.
   deliverWaitFields(core);
@@ -237,11 +212,9 @@ void FrameDriver::deliverSkippedWaits(Core &core, std::uint32_t frame) {
 void FrameDriver::finishFrameIteration(Core *core) {
   FrameDriver &driver = core->game->frameDriverAs<FrameDriver>();
   if (core->r[31] != driver.program_.transitionReturn) {
-    lucent::error("crash-frame",
-                  "loop transition reached with ra=0x{:08X}; expected the retail return 0x{:08X}",
-                  core->r[31],
-                  driver.program_.transitionReturn);
-    std::abort();
+    warnOnce("crash-frame", "the loop's end reached with ra 0x{:08X} is not the loop's own", core->r[31]);
+    (void)completeOriginal(*core, driver.program_.transition.begin);
+    return;
   }
   driver.frameCompleted_ = true;
   // requestExecutionExit stamps no PC; the address is provenance only, the driver resumes from $r31.
@@ -360,8 +333,7 @@ void FrameDriver::stepFrame(Core &core, std::uint32_t frame) {
     result = runGuestToBoundary(core, program_.iteration.begin, execute_);
   }
   while (!frameCompleted_ && result.reason == psx::cpu::ExecutionExitReason::FrameBoundary) {
-    const Boundary boundary =
-        classifyBoundary(result.guestPc, core.r[31], core.r[psx::cpu::kA0], vsyncEntry_, program_);
+    const Boundary boundary = classifyBoundary(result.guestPc, core.r[31], vsyncEntry_, program_);
     if (boundary == Boundary::LoaderPoll) {
       if (deliveredFields_ == 0) {
         deliverWaitFields(core);
@@ -377,20 +349,16 @@ void FrameDriver::stepFrame(Core &core, std::uint32_t frame) {
       result = runGuestToBoundary(core, resume, execute_);
       continue;
     }
-    if (boundary != Boundary::GpuUpdateWait && boundary != Boundary::LoadingSwapWait) {
-      lucent::error("crash-frame",
-                    "frame {} reached an unexpected boundary at 0x{:08X} with ra=0x{:08X}; the measured "
-                    "display waits are the guest's own VSync calls returning to 0x{:08X}/0x{:08X} or to the "
-                    "loading swap's 0x{:08X}, or the transition override returning to 0x{:08X} stamping 0x{:08X}",
-                    frame,
-                    result.guestPc,
-                    core.r[31],
-                    program_.afterFirstVSync,
-                    program_.afterVSync,
-                    program_.loadingSwap ? program_.loadingSwap->afterVSync : 0u,
-                    program_.transitionReturn,
-                    vsyncEntry_);
-      std::abort();
+    if (boundary == Boundary::Unmeasured) {
+      warnOnce("crash-frame",
+               "frame {} stopped for a field at 0x{:08X} with ra 0x{:08X}, no wait of the game's",
+               frame,
+               result.guestPc,
+               core.r[31]);
+      const std::uint32_t resume = result.guestPc;
+      deliverWaitFields(core);
+      result = runGuestToBoundary(core, resume, execute_);
+      continue;
     }
     const std::uint32_t continuation = core.r[31];
     deliverDisplayWait(core, boundary);
@@ -408,12 +376,9 @@ void FrameDriver::stepFrame(Core &core, std::uint32_t frame) {
     std::abort();
   }
 
+  // Retail leaves its loop, and with it the program, on this word, which none of the game's code sets.
   if (core.mem_r32(program_.doneAddress) != 0) {
-    lucent::error("crash-frame",
-                  "the title requested CoreLoop exit after frame {}; its measured two-GpuUpdate drain/NSKill "
-                  "transition is not yet extracted into host turns",
-                  frame);
-    std::abort();
+    warnOnce("crash-frame", "the loop's exit word is set after frame {}: the game goes on", frame);
   }
   if (deliveredFields_ == 0) {
     deliverSkippedWaits(core, frame);

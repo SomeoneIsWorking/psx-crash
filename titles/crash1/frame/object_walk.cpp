@@ -3,11 +3,13 @@
 #include "core.h"
 #include "crash1/entry/session.h"
 #include "crash1/render/draw_context.h"
+#include "execution_control.h"
 #include "guest_call.h"
 #include "guest_redraw.h"
 #include "hud_anchor_packets.h"
 #include "native_dispatch.h"
 #include "r3000.h"
+#include "runtime/guest_calls.h"
 
 #include <span>
 #include <string_view>
@@ -53,7 +55,11 @@ void ObjectWalk::traverse(Core &core, bool replaying) {
     const std::uint32_t argument = core.r[psx::cpu::kA2];
     for (const Drawn &drawn : std::span(drawn_).first(count_)) {
       if (drawn.list == list) {
-        psx::cpu::callGuestNow(core, kOwner, facts::kGoolUpdateObject, drawn.object, argument);
+        // An update a replay cannot finish ends the replay, and the frame is shown as it was drawn.
+        if (!psx::cpu::completeOrPropagate(
+                core, psx::cpu::dispatchGuestNow(core, facts::kGoolUpdateObject, drawn.object, argument))) {
+          return;
+        }
       }
     }
     core.r[psx::cpu::kV0] = 0;
@@ -82,7 +88,9 @@ void ObjectWalk::transform(Core &core, bool replaying) {
   }
   const DrawContext context(core);
   const std::uint32_t first = context.tail();
-  psx::cpu::callOriginalToReturn(core, facts::kObjectTransform, psx::cpu::ExecutionBudget::currentTurn(core), kOwner);
+  if (!crash::completeOriginal(core, facts::kObjectTransform)) {
+    return;
+  }
   if (const std::uint32_t end = context.tail(); end != first) {
     psx::present::moveHudElement(
         core, context.ot(), {.first = first, .end = end}, session(core).hudPlacement.shift(core, object));

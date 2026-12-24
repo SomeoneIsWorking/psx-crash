@@ -5,8 +5,8 @@
 #include "crash1/entry/session.h"
 #include "crash1/title/title_screen.h"
 #include "game.h"
-#include "guest_call.h"
 #include "native_dispatch.h"
+#include "runtime/guest_calls.h"
 #include "runtime/guest_stack_buffer.h"
 
 #include <lucent/log.h>
@@ -42,8 +42,9 @@ void GameSave::saveGlobals(Core *host) {
   Core &core = *host;
   const std::uint32_t link = core.r[31];
   const std::uint32_t record = core.r[4];
-  psx::cpu::callOriginalToReturn(
-      core, kSaveGlobals, psx::cpu::ExecutionBudget::currentTurn(core), "Crash 1 save record");
+  if (!crash::completeOriginal(core, kSaveGlobals)) {
+    return;
+  }
   core.r[31] = link;
   if (core.writeRollback.armed()) {
     return;
@@ -71,7 +72,7 @@ void GameSave::loadNextState(Core *host) {
 void GameSave::autosave(Core &core) {
   GuestStackBuffer record(core, kRecordBytes);
   autosaving_ = true;
-  psx::cpu::callGuestNow(core, "crash1::GameSave::autosave", kSaveGlobals, record.address());
+  (void)crash::completeGuestCall(core, "crash1::GameSave::autosave", kSaveGlobals, record.address());
   autosaving_ = false;
 }
 
@@ -98,7 +99,7 @@ std::optional<std::vector<std::uint8_t>> GameSave::newest(Core &core) {
   }
   GuestStackBuffer record(core, kRecordBytes);
   record.write(summed);
-  if (psx::cpu::callGuestNowResult(core, "crash1::GameSave::newest", kChecksum, record.address(), kRecordBytes) !=
+  if (crash::completeGuestCall(core, "crash1::GameSave::newest", kChecksum, record.address(), kRecordBytes) !=
       word(*bytes, kChecksumOffset)) {
     lucent::warn("crash1-save", "the newest copy fails its checksum");
     return std::nullopt;
@@ -109,7 +110,7 @@ std::optional<std::vector<std::uint8_t>> GameSave::newest(Core &core) {
 bool GameSave::load(Core &core, const std::vector<std::uint8_t> &bytes) {
   GuestStackBuffer record(core, kRecordBytes);
   record.write(bytes);
-  return psx::cpu::callGuestNowResult(core, "crash1::GameSave::load", kLoadGlobals, record.address()) == 1u;
+  return crash::completeGuestCall(core, "crash1::GameSave::load", kLoadGlobals, record.address()) == 1u;
 }
 
 } // namespace crash1

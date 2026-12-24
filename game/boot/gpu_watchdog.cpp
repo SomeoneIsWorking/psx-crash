@@ -3,6 +3,7 @@
 #include "core.h"
 #include "game.h"
 #include "native_dispatch.h"
+#include "runtime/guest_calls.h"
 #include "runtime/runtime.h"
 
 #include <cstdlib>
@@ -36,8 +37,7 @@ void startOverride(Core *core) {
 
 void checkOverride(Core *core) {
   check(*core, titleProgram(*core), [](Core *target, std::uint32_t address) {
-    psx::cpu::dispatchGuestToReturn(
-        *target, address, psx::cpu::ExecutionBudget::currentTurn(*target), "GPU watchdog leaf");
+    (void)completeGuestCall(*target, "GPU watchdog leaf", {address, target->r[31]});
   });
 }
 
