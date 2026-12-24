@@ -10,6 +10,7 @@ namespace crash1 {
 void Session::frontEndFrame(Core &core) {
   LogoSkip::frameStart(core);
   menuContinue.frameStart(core);
+  optionsRow.frameStart(core);
   gameSave.frameStart(core);
   saveScreens.frameStart(core);
 }

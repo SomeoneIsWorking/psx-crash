@@ -10,6 +10,7 @@
 #include "crash1/title/menu_continue.h"
 #include "crash1/title/spare_column.h"
 #include "crash1/title/title_screen.h"
+#include "crash1_menu_skin.h"
 #include "game.h"
 
 namespace crash1 {
@@ -48,6 +49,10 @@ bool Runtime::panelSceneShowing(Core &core) const {
 void Runtime::reportRun(Core &core) const {
   session(core).drawReplay.poses().report();
   session(core).drawReplay.screen().report();
+}
+
+const psx::ui::MenuSkin *Runtime::menuSkin() const {
+  return &crash1_menu::skin;
 }
 
 } // namespace crash1

@@ -87,7 +87,8 @@ says how to build it, how it works and where everything is.
 
 ## Legal
 
-The code's licence is in [LICENSE](LICENSE).
+The code's licence is in [LICENSE](LICENSE). The menus' lettering is [Skranji](https://github.com/google/fonts/tree/main/ofl/skranji)
+by Font Diner, under the SIL Open Font License 1.1 (`assets/menu/Skranji-OFL.txt`).
 
 This is a fan project, not affiliated with or endorsed by the owners of the games, who hold all rights to them.
 

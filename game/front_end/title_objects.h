@@ -9,9 +9,10 @@ namespace crash {
 
 struct FrontEndFacts;
 
-// GoolObject (crash2-decomp include/game/object.h, the same in Crash 3): its entry at 0xC; the object that spawned it
-// at 0x50, which Gool_OpSpawn stores.
+// GoolObject (crash2-decomp include/game/object.h, the same in Crash 3): its entry at 0xC, its state at 0x1C; the
+// object that spawned it at 0x50, which Gool_OpSpawn stores.
 inline constexpr std::uint32_t kObjectEntry = 0x0Cu;
+inline constexpr std::uint32_t kObjectState = 0x1Cu;
 inline constexpr std::uint32_t kObjectSpawner = 0x50u;
 
 // A resident GOOL entry: its EID at 4, its items' addresses from 0x10 (code 1, animations 5).

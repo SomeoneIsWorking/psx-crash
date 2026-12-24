@@ -8,15 +8,15 @@
 #include "frame/frame_driver.h"
 #include "frame_pacer.h"
 #include "front_end/game_save.h"
+#include "front_end/options_row.h"
 #include "front_end/title_objects.h"
 #include "game.h"
 #include "guest_code_module.h"
 #include "host_input.h"
-#include "infinite_lives.h"
 #include "native_dispatch.h"
+#include "options/game_options.h"
 #include "runtime/session.h"
 
-#include <array>
 #include <cstdlib>
 #include <lucent/log.h>
 
@@ -79,12 +79,12 @@ void Runtime::registerOverrides(Game &game) {
   if (facts_.frontEnd) {
     GameSave::registerOverrides(game, *facts_.frontEnd);
     TitleObjects::registerOverrides(game, *facts_.frontEnd);
+    OptionsRow::registerOverrides(game, *facts_.frontEnd);
   }
 }
 
 std::span<const psx::game::TitleIntSetting> Runtime::titleIntSettings() const {
-  static const std::array<psx::game::TitleIntSetting, 1> settings{psx::game::infiniteLivesSetting()};
-  return settings;
+  return GameOptions::settings(facts_.options);
 }
 
 std::unique_ptr<psx::game::TitleSessionState> Runtime::createSession(Game &game) {

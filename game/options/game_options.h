@@ -1,0 +1,51 @@
+#pragma once
+
+#include "game_runtime.h"
+
+#include <cstdint>
+#include <optional>
+#include <span>
+
+class Core;
+
+namespace crash {
+
+// Where a title keeps its own options: words among its GOOL globals, which its card saves carry too.
+struct GameOptionFacts {
+  std::uint32_t mono; // 0 stereo, kMono mono
+  std::uint32_t effectsVolume;
+  std::uint32_t musicVolume;
+  std::uint32_t fullVolume; // 100% on the options page
+  // A new game's music is at three quarters (Crash 3), so its music volume is a setting of its own; the others start
+  // full and share one.
+  bool quieterMusic = false;
+  // The routines that take a changed volume as (volume * 0x3FFF) >> 8, for a title whose sound update reads the words
+  // on its title screen only (Crash 1); empty where it follows them everywhere.
+  struct Appliers {
+    std::uint32_t effects;
+    std::uint32_t music;
+  };
+  std::optional<Appliers> appliers;
+  // The word whose bit 0 is the jetpack's DIRECT steering (Crash 2).
+  std::optional<std::uint32_t> padOptions;
+};
+
+// The game's own options, held in the port's settings file and shown as rows of its menu. The title's words follow the
+// settings: a new game or a loaded save that brings other values is given the settings' at the next frame start.
+class GameOptions {
+public:
+  explicit GameOptions(const GameOptionFacts &facts) : facts_(facts) {}
+
+  // The menu rows of a title: the sound rows, the jetpack's for a title that has it.
+  static std::span<const psx::game::TitleIntSetting> settings(const GameOptionFacts &facts);
+
+  // Before the guest's turn.
+  void frameStart(Core &core) const;
+
+private:
+  void followVolume(Core &core, const char *name, std::uint32_t word, long percent, std::uint32_t applier) const;
+
+  const GameOptionFacts &facts_;
+};
+
+} // namespace crash

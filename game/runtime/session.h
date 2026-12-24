@@ -7,6 +7,7 @@
 #include "game_runtime.h"
 #include "gool/hud_placement.h"
 #include "gool/spare_life.h"
+#include "options/game_options.h"
 #include "render/hud_queue.h"
 #include "replay/draw_replay.h"
 #include "replay/object_walk.h"
@@ -31,6 +32,7 @@ public:
   FrameCut frameCut;
   FrameState frameState;
   SpareLife spareLife;
+  GameOptions gameOptions;
   HudPlacement hudPlacement;
 
   // The title's front end at a frame start, before the guest turn: its Start skips, title menu and autosave.

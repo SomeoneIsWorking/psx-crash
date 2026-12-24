@@ -10,6 +10,7 @@
 #include "gool/hud_facts.h"
 #include "gool/spare_life.h"
 #include "guest_address_range.h"
+#include "options/game_options.h"
 #include "render/hud_queue.h"
 #include "replay/pose_blend.h"
 #include "replay/replay_facts.h"
@@ -37,6 +38,7 @@ struct TitleFacts {
   std::optional<gpu_watchdog::Program> gpuWatchdog;
   FrameProgram frame;
   LifeScript lifeScript;
+  GameOptionFacts options;
   // libetc VSync and the field counter it returns for a negative argument.
   GuestFunctionRange vsync;
   std::uint32_t vsyncQueryCounter;
@@ -66,10 +68,12 @@ constexpr bool isCoherent(const TitleFacts &facts) {
   return facts.libcdInit.initialize.valid() && facts.callbackBoot.initialize.valid() &&
          (!facts.gpuWatchdog || (facts.gpuWatchdog->start.valid() && facts.gpuWatchdog->check.valid())) &&
          facts.vsync.valid() && facts.vsyncQueryCounter != 0 && frame.coreLoop.valid() && frame.iteration.valid() &&
-         facts.lifeScript.player != 0 && frame.transition.valid() && frame.gpuUpdate.valid() &&
-         frame.coreLoop.contains(frame.iteration.begin) && frame.gpuUpdate.contains(frame.firstVSync) &&
-         frame.gpuUpdate.contains(frame.afterFirstVSync) && frame.gpuUpdate.contains(frame.secondVSync) &&
-         frame.gpuUpdate.contains(frame.afterVSync) && (!frame.limiter || frame.limiter->skipAfterFields != 0) &&
+         facts.lifeScript.player != 0 && facts.options.mono != 0 && facts.options.effectsVolume != 0 &&
+         facts.options.musicVolume != 0 && facts.options.fullVolume != 0 && frame.transition.valid() &&
+         frame.gpuUpdate.valid() && frame.coreLoop.contains(frame.iteration.begin) &&
+         frame.gpuUpdate.contains(frame.firstVSync) && frame.gpuUpdate.contains(frame.afterFirstVSync) &&
+         frame.gpuUpdate.contains(frame.secondVSync) && frame.gpuUpdate.contains(frame.afterVSync) &&
+         (!frame.limiter || frame.limiter->skipAfterFields != 0) &&
          (!frame.loadingSwap ||
           (frame.loadingSwap->body.valid() && frame.loadingSwap->body.contains(frame.loadingSwap->afterVSync) &&
            !frame.gpuUpdate.contains(frame.loadingSwap->body.begin))) &&

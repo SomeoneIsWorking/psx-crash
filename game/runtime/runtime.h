@@ -41,6 +41,9 @@ public:
   // The title menu with nothing chosen.
   bool panelSceneShowing(Core &core) const override;
   std::span<const psx::game::TitleIntSetting> titleIntSettings() const override;
+  bool autosaves() const override {
+    return true;
+  }
   const psx::game::TitleDebugMenu &debugMenu() const override {
     return debugMenu_;
   }

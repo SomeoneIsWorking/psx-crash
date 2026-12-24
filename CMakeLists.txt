@@ -12,6 +12,7 @@ if(NOT EXISTS "${PSXPORT_DIR}/cmake/psxport.cmake")
   message(FATAL_ERROR "PSXPORT_DIR=${PSXPORT_DIR} has no cmake/psxport.cmake — run "
                       "./run.sh once to fetch it, or point PSXPORT_DIR at a psxport checkout.")
 endif()
+include("${PSXPORT_DIR}/cmake/menu_skin.cmake")
 add_subdirectory("${PSXPORT_DIR}" psxport_build)
 
 # Each title's guest addresses, generated from its decomp's symbol map (docs/plans/0001).
@@ -70,6 +71,7 @@ add_library(
   "${CMAKE_CURRENT_SOURCE_DIR}/game/frame/scene_warp.cpp"
   "${CMAKE_CURRENT_SOURCE_DIR}/game/load/load_removal.cpp"
   "${CMAKE_CURRENT_SOURCE_DIR}/game/runtime/guest_calls.cpp"
+  "${CMAKE_CURRENT_SOURCE_DIR}/game/options/game_options.cpp"
   "${CMAKE_CURRENT_SOURCE_DIR}/game/runtime/runtime.cpp"
   "${CMAKE_CURRENT_SOURCE_DIR}/game/runtime/session.cpp"
   "${CMAKE_CURRENT_SOURCE_DIR}/game/runtime/warn_once.cpp"
@@ -97,6 +99,7 @@ add_library(
   "${CMAKE_CURRENT_SOURCE_DIR}/game/front_end/game_save.cpp"
   "${CMAKE_CURRENT_SOURCE_DIR}/game/front_end/logo_skip.cpp"
   "${CMAKE_CURRENT_SOURCE_DIR}/game/front_end/menu_continue.cpp"
+  "${CMAKE_CURRENT_SOURCE_DIR}/game/front_end/options_row.cpp"
   "${CMAKE_CURRENT_SOURCE_DIR}/game/front_end/save_screens.cpp"
   "${CMAKE_CURRENT_SOURCE_DIR}/game/front_end/title_objects.cpp"
 )
@@ -138,6 +141,7 @@ add_crash_title(
   "${CMAKE_CURRENT_SOURCE_DIR}/titles/crash1/save/save_screens.cpp"
   "${CMAKE_CURRENT_SOURCE_DIR}/titles/crash1/title/logo_skip.cpp"
   "${CMAKE_CURRENT_SOURCE_DIR}/titles/crash1/title/menu_continue.cpp"
+  "${CMAKE_CURRENT_SOURCE_DIR}/titles/crash1/title/options_row.cpp"
   "${CMAKE_CURRENT_SOURCE_DIR}/titles/crash1/title/spare_column.cpp"
   "${CMAKE_CURRENT_SOURCE_DIR}/titles/crash1/title/title_screen.cpp"
 )
@@ -155,6 +159,17 @@ add_crash_title(
   "${CMAKE_CURRENT_SOURCE_DIR}/titles/crash3/render/world_renderer.cpp"
   "${CMAKE_CURRENT_SOURCE_DIR}/titles/crash3/render/world_underwater.cpp"
 )
+
+# Each game's menu, in the colours of its own pause menu.
+include("${CMAKE_CURRENT_SOURCE_DIR}/cmake/crash_menu.cmake")
+crash_menu(crash1 NAME "Crash Bandicoot" CHOSEN "#FF8A1E" ROW "#C9A06A" HEADING "#FFD23C" NOTE "#F2E3C4" OUTLINE "#2A0E02")
+crash_menu(
+  crash2
+  NAME "Crash 2" CHOSEN "#FF6A14" ROW "#B98B4C" HEADING "#FF7A1A" NOTE "#DDD8B4" OUTLINE "#1C0C02"
+  CONTROLS_HELP "The jetpack, and buttons on a touch screen."
+  CONTROLS_ROWS [[				<select-button adjust="title:jetpack_steering" help="How up and down steer the jetpack."><key>Jetpack steering</key><value></value></select-button>
+]])
+crash_menu(crash3 NAME "Crash 3" CHOSEN "#FFB01E" ROW "#8FA6E0" HEADING "#FFD84A" NOTE "#CFE0FF" OUTLINE "#0A0630")
 
 add_library(crash_catalog STATIC "${CMAKE_CURRENT_SOURCE_DIR}/product/catalog.cpp")
 target_include_directories(crash_catalog PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/product")

@@ -14,6 +14,7 @@ public:
   std::optional<psx::game::PanelScene> panelScene() const override {
     return psx::game::PanelScene{.litWidth = 1755.0 / 1920.0, .litHeight = 969.0 / 1080.0, .settleMs = 12500};
   }
+  const psx::ui::MenuSkin *menuSkin() const override;
   bool interpolates() const override {
     return true;
   }

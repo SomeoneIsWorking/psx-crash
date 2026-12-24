@@ -1,0 +1,109 @@
+#include "options/game_options.h"
+
+#include "config_var.h"
+#include "core.h"
+#include "infinite_lives.h"
+#include "runtime/guest_calls.h"
+
+#include <lucent/log.h>
+
+#include <array>
+#include <cstddef>
+
+namespace crash {
+namespace {
+
+constexpr std::uint32_t kMono = 0x100u; // GOOL's 1.0, which the options page stores
+constexpr std::uint32_t kDirectSteering = 1u;
+constexpr long kFullPercent = 100;
+
+psx::config::Var<long> cvMusicVolume("PSXPORT_CRASH_MUSIC_VOLUME", kFullPercent, psx::config::kSaved);
+constexpr long kQuieterPercent = 75;
+psx::config::Var<long> cvQuieterMusicVolume("PSXPORT_CRASH3_MUSIC_VOLUME", kQuieterPercent, psx::config::kSaved);
+psx::config::Var<long> cvEffectsVolume("PSXPORT_CRASH_EFFECTS_VOLUME", kFullPercent, psx::config::kSaved);
+psx::config::Var<long> cvMono("PSXPORT_CRASH_MONO", 0, psx::config::kSaved);
+psx::config::Var<long> cvDirectSteering("PSXPORT_CRASH2_DIRECT_STEERING", 0, psx::config::kSaved);
+const psx::config::Registration kRegistration{
+    cvMusicVolume, cvQuieterMusicVolume, cvEffectsVolume, cvMono, cvDirectSteering};
+
+constexpr psx::config::SteppedRange kPercent{.min = 0, .max = kFullPercent, .step = 5};
+constexpr std::array<const char *, 2> kSpeakers{"Stereo", "Mono"};
+constexpr std::array<const char *, 2> kSteering{"Flight", "Direct"};
+
+psx::config::Var<long> &musicVolume(const GameOptionFacts &facts) {
+  return facts.quieterMusic ? cvQuieterMusicVolume : cvMusicVolume;
+}
+
+// The jetpack's row is last, so a title without it takes the rows before it.
+constexpr std::size_t kRows = 5;
+std::array<psx::game::TitleIntSetting, kRows> rows(psx::config::Var<long> &music) {
+  return {{
+      psx::game::infiniteLivesSetting(),
+      {.id = "music_volume", .label = "Music", .unit = "%", .var = &music, .range = kPercent},
+      {.id = "effects_volume", .label = "Sound effects", .unit = "%", .var = &cvEffectsVolume, .range = kPercent},
+      {.id = "speakers",
+       .label = "Speakers",
+       .unit = "",
+       .var = &cvMono,
+       .range = {.min = 0, .max = 1, .step = 1},
+       .labels = kSpeakers},
+      {.id = "jetpack_steering",
+       .label = "Jetpack steering",
+       .unit = "",
+       .var = &cvDirectSteering,
+       .range = {.min = 0, .max = 1, .step = 1},
+       .labels = kSteering},
+  }};
+}
+
+// Writes the word when it differs and says so; whether it did.
+bool follow(Core &core, const char *name, std::uint32_t address, std::uint32_t wanted) {
+  const std::uint32_t held = core.mem_r32(address);
+  if (held == wanted) {
+    return false;
+  }
+  core.mem_w32(address, wanted);
+  lucent::info("crash-options", "{} 0x{:X} -> 0x{:X}", name, held, wanted);
+  return true;
+}
+
+} // namespace
+
+std::span<const psx::game::TitleIntSetting> GameOptions::settings(const GameOptionFacts &facts) {
+  static const std::array<psx::game::TitleIntSetting, kRows> full = rows(cvMusicVolume);
+  static const std::array<psx::game::TitleIntSetting, kRows> quieter = rows(cvQuieterMusicVolume);
+  const std::span<const psx::game::TitleIntSetting> all = facts.quieterMusic ? quieter : full;
+  return facts.padOptions ? all : all.first(all.size() - 1u);
+}
+
+void GameOptions::followVolume(
+    Core &core, const char *name, std::uint32_t word, long percent, std::uint32_t applier) const {
+  const auto volume = static_cast<std::uint32_t>(kPercent.clamp(percent)) * facts_.fullVolume / kFullPercent;
+  if (!follow(core, name, word, volume) || applier == 0u) {
+    return;
+  }
+  // Between the guest's turns, so its registers are kept as an interrupt would keep them.
+  const R3000 interrupted = static_cast<const R3000 &>(core);
+  (void)completeGuestCall(core, "crash::GameOptions::followVolume", applier, (volume * 0x3FFFu) >> 8);
+  static_cast<R3000 &>(core) = interrupted;
+}
+
+void GameOptions::frameStart(Core &core) const {
+  follow(core, "mono", facts_.mono, cvMono.get() != 0 ? kMono : 0u);
+  followVolume(core,
+               "effects volume",
+               facts_.effectsVolume,
+               cvEffectsVolume.get(),
+               facts_.appliers ? facts_.appliers->effects : 0u);
+  followVolume(core,
+               "music volume",
+               facts_.musicVolume,
+               musicVolume(facts_).get(),
+               facts_.appliers ? facts_.appliers->music : 0u);
+  if (facts_.padOptions) {
+    const std::uint32_t others = core.mem_r32(*facts_.padOptions) & ~kDirectSteering;
+    follow(core, "pad options", *facts_.padOptions, others | (cvDirectSteering.get() != 0 ? kDirectSteering : 0u));
+  }
+}
+
+} // namespace crash

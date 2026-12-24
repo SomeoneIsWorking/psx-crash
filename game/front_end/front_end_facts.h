@@ -44,6 +44,13 @@ struct FrontEndFacts {
   // A GOOL global that drops a menu row when set (Crash 3's 109 drops LOAD GAME); the menu then keeps retail rows.
   std::optional<std::uint32_t> menuRowGlobal;
 
+  // The pause menu, a DispC object: Gool_ChangeState(object, state, argc, argv) takes it from its rows' state to its
+  // options page's (OptionsRow).
+  std::uint32_t changeState;
+  std::uint32_t dispC; // its EID
+  std::uint32_t pauseRowsState;
+  std::uint32_t optionsState;
+
   // The hub's card screens, CardC: its changed code (SaveScreens) and its text animation (bytes into its animations).
   std::uint32_t cardC;
   std::span<const WordPatch> cardCode;

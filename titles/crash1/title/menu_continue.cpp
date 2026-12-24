@@ -78,6 +78,7 @@ void MenuContinue::createObject(Core *host) {
     return;
   }
   if (executable == kGamOC && subtype == kMenuSubtype) {
+    session(core).optionsRow.menuCreated(core, object);
     session(core).menuContinue.menuCreated(core, object);
     core.r[2] = object;
   }
@@ -133,6 +134,7 @@ void MenuContinue::loadState(Core *host) {
   Core &core = *host;
   const std::uint32_t link = core.r[31];
   if (!core.writeRollback.armed()) {
+    session(core).optionsRow.menuClosed(core);
     MenuContinue &self = session(core).menuContinue;
     if (self.menu_ != 0u) {
       self.restore(core);

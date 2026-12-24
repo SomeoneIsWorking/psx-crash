@@ -310,6 +310,7 @@ void FrameDriver::stepFrame(Core &core, std::uint32_t frame) {
   warp_.apply(core, program_);
   if (!resumePc_ && enteredCoreLoop_) {
     session(core).frontEndFrame(core);
+    session(core).gameOptions.frameStart(core);
     session(core).spareLife.frameStart(core);
   }
   loadRemoval_.frameBegin(core, program_, resumePc_.has_value(), !enteredCoreLoop_);
