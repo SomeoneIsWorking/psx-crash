@@ -25,5 +25,8 @@ which comes when the level's first picture is ready less than two fields after t
 
 The count starts again at each GpuUpdate's first wait (`FrameDriver::deliverDisplayWait`).
 
-The report's moment was not reproduced: 42 levels and CONTINUE load in v0.3.3 without it, because it needs a level whose
-first picture is ready within two fields. The same levels and CONTINUE load with the fix.
+Reproduced 2026-12-24 with the released Windows packages under Wine. A debug warp loads without the loading picture; with
+it on (`w32 800691FC 1` before `warp`, as a level's portal does), v0.3.3 closes on the first level, with the message and
+guest addresses (pc 0x8004B2A8, ra 0x80016AB0) of both players' logs. v0.3.5 loads scenes 1 to 41 one after another that
+way, and also with both waits forced (0x80016AA0 and 0x80016ACC as no-ops). Two players reported it on v0.3.3; the fix is
+in v0.3.4.
