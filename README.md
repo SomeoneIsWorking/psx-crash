@@ -68,8 +68,7 @@ In v0.3.5, the current release:
 
 - **None of the three games has been played through to the end in this port.** Levels in all three load and play.
 - In widescreen, a few spots at the sides are still wrong: the sky shows beside the walls in one level of Crash Bandicoot,
-  the lava stops short beside the start of one level of Warped, and cut-off pieces of the level show beside the pause menu
-  of the second and third games. Where a level has nothing past the original picture's edge, its mirror image fills the
+  and the lava stops short beside the start of one level of Warped. Where a level has nothing past the original picture's edge, its mirror image fills the
   side. Setting the picture to 4:3 avoids all of it.
 - Crash Bandicoot can drop frames.
 - On a Mac, only the first game has been played, briefly, on an Apple silicon model. The other two are untried there.
