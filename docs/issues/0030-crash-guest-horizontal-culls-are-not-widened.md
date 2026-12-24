@@ -116,8 +116,8 @@ level is not the scene id, and the scene id is 0. The request for scene 0 is GOO
 0x80036798) from object 0x800ACAB4, code word 0x1CC4DE1F at 0x800BB6B0, popping a 0 its event frame carries. It fires
 exactly 541 frames after the 0x3A load in every tripped run, here and on the second machine; clean runs never make
 that store within 30 s (crash3-decomp `docs/notes/scene-loads.md`). Scene 0 has no scene-table row. No natural flow
-tried reaches 0x3A (boot idle, New Game to 0x02), so which event sends the 0, and whether it is state the warp skips
-that the game's own route into 0x3A would set, is not traced. Not fixed.
+tried reaches 0x3A (boot idle, New Game to 0x02). Traced on 2026-12-24 (0067): the 0 is a global the warp skips and the
+game's own routes into 0x3A set, so only the warp ends there.
 
 Crash 3 scene effects and objects (2026-11-14, crash3-decomp `docs/notes/screen-culls.md`, "Seen in the picture"):
 each group's right bound was raised through the debug server from one saved state per scene (0x02, 0x03, 0x04, 0x0D,

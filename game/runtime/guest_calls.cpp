@@ -6,6 +6,7 @@
 #include "runtime/warn_once.h"
 
 #include <cstdlib>
+#include <lucent/log.h>
 #include <utility>
 
 namespace crash {
@@ -24,6 +25,7 @@ template <typename Resume> ExecutionResult runOn(Core &core, ExecutionResult res
   const std::uint32_t turns = core.executionControl().unsuspendable() ? 1u : kMostTurns;
   for (std::uint32_t turn = 1; turn < turns && result.reason == ExecutionExitReason::BudgetExhausted; ++turn) {
     const std::uint64_t before = result.cycles;
+    lucent::debug("crashcall", "a call outlasts turn {} at 0x{:08X} after {} cycles", turn, result.guestPc, before);
     result = resume(result.guestPc);
     result.cycles += before;
   }

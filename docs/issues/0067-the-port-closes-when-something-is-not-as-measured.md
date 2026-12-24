@@ -1,7 +1,7 @@
 ---
 id: 67
 title: The port closes the game when something is not as it was measured
-status: open
+status: resolved
 symptom: "Players keep reporting that Crash closes by itself; each cause so far (0062, 0064, 0065) was one of the port's own checks stopping a game that could have gone on"
 state_items: S006, S010
 tags: crash1,crash2,crash3,abort
@@ -41,3 +41,31 @@ nothing can go on from it.
 | Menu code or text that is not the title menu's | left alone: no CONTINUE row, no logo skip |
 
 Each writes one warning a run with its numbers (`crash::warnOnce`).
+
+## In psxport
+
+Its aborts that play can reach, for its owner to decide: a host packet put before a node the table's walk never enters
+(`HostPackets::endWalk`) and a full host packet store; a record, colour table or upload pool that is full
+(`FrameRecord`); a GP0 word behind an unfinished VRAM read (`GpuDevice::gp0`) or a stream the record cannot follow
+(`Gp0RecordTap::desync`); a replacement or a move the packet cannot take (`ordering_table.cpp`); a VRAM read-back the GPU
+refuses; every record slot held (`FramePresenter`); an unmapped guest read. `callGuestNow` and the `...ToReturn` calls
+stop by design; this port keeps them for start-up, the GTE's small leaves and the world modes' setup, none of which can
+wait or outlast a field.
+
+## Sweep
+
+Every scene of the three discs by `warp`, 16:9, in-betweens on, infinite lives, moving, jumping and dying in each, with
+the loading picture's flag word set in Crash 3. Crash 1: 0x03-0x39. Crash 2: all 37 scenes, the levels again from two
+spawn points each. Crash 3: all 42. Then the game over screens of Crash 2 and 3 with the lives run out (Crash 3 with YES
+and NO). No guest call outlasted its turn (`PSXPORT_DEBUG=crashcall`) and none of the warnings above was written. Two
+scenes ended the program, both only by the debug warp:
+
+- Crash 1's scene 0x04 stops at load: `UNMAPPED RAM read8 @ 0x80800000` in `Title_Loading`. Its `S0000004.NSD` is a
+  leftover of 2,160 bytes in an older format, without the loading-picture header that routine reads (the others are
+  about 66 KB). No level is known to lead to it. It is a real guest fault, and psxport stops on an unmapped read by design.
+- Crash 3's scene 0x3A asks for scene 0 at its end, and the level load stays in the game's own trap until the watchdog
+  ends the program (issue 0030). The scene comes from a GOOL global that the warp leaves at 0; every way the game itself
+  has into 0x3A writes a real scene there first (crash3-decomp `docs/notes/scene-loads.md`). With the levels' value in it
+  the screen ends in the warp room.
+
+The sweep covers the start of a level and its first deaths, not a whole level played through.
