@@ -4,6 +4,7 @@
 
 #include <cstdint>
 #include <optional>
+#include <span>
 
 namespace crash {
 
@@ -14,6 +15,8 @@ struct SceneTable {
   std::uint32_t rows;
   std::uint32_t rowBytes;
   std::uint32_t sizeMask;
+  // Scenes whose files on the disc the game cannot load and never asks for.
+  std::span<const std::uint32_t> leftovers{};
 };
 
 // The level's spawn points: `*levelHeader` is the resident level header, whose first word is the spawn count; the

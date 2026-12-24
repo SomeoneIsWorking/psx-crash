@@ -67,6 +67,10 @@ constexpr crash::gpu_watchdog::Program kGpuWatchdog{
     .critical = exe::SetIntrMask,
 };
 
+// S0000004.NSD is in an older format, without the loading picture's fields: Title_Loading reads its
+// entry table as the picture's size and walks off the end of RAM (issue 0043).
+constexpr std::uint32_t kLeftoverScenes[]{0x04u};
+
 constexpr crash::FrameProgram kFrame{
     .coreLoop = {exe::CORE_Loop, exe::CORE_Loop + exe::CORE_Loop_size},
     .initialScene = 0x19u,
@@ -88,7 +92,7 @@ constexpr crash::FrameProgram kFrame{
     .doneAddress = exe::gp_bonus_return,
     .sceneIdAddress = exe::gp_pbak_mode,
     .sceneRequestAddress = exe::gp_pbak_frame_idx,
-    .sceneTable = {exe::g_file_map, 0x3Du, 12u, 0x1FFFFu},
+    .sceneTable = {exe::g_file_map, 0x3Du, 12u, 0x1FFFFu, kLeftoverScenes},
     .spawns = std::nullopt,
     .rootCounterIncrement = exe::RIncTickCount,
     .setRootCounter = exe::SetRCnt,

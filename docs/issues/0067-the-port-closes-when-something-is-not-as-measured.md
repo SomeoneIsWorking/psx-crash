@@ -62,7 +62,7 @@ scenes ended the program, both only by the debug warp:
 
 - Crash 1's scene 0x04 stops at load: `UNMAPPED RAM read8 @ 0x80800000` in `Title_Loading`. Its `S0000004.NSD` is a
   leftover of 2,160 bytes in an older format, without the loading-picture header that routine reads (the others are
-  about 66 KB). No level is known to lead to it. It is a real guest fault, and psxport stops on an unmapped read by design.
+  about 66 KB). Nothing in the game asks for this scene, and the warp now refuses it (issue 0043).
 - Crash 3's scene 0x3A asks for scene 0 at its end, and the level load stays in the game's own trap until the watchdog
   ends the program (issue 0030). The scene comes from a GOOL global that the warp leaves at 0; every way the game itself
   has into 0x3A writes a real scene there first (crash3-decomp `docs/notes/scene-loads.md`). With the levels' value in it

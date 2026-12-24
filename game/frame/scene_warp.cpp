@@ -2,12 +2,13 @@
 
 #include "core.h"
 
+#include <algorithm>
 #include <lucent/log.h>
 
 namespace crash {
 
 bool SceneWarp::hasScene(Core &core, const SceneTable &table, std::uint32_t scene) {
-  if (scene >= table.rows) {
+  if (scene >= table.rows || std::ranges::find(table.leftovers, scene) != table.leftovers.end()) {
     return false;
   }
   return (core.mem_r32(table.address + scene * table.rowBytes + 4u) & table.sizeMask) != 0u;
@@ -15,7 +16,7 @@ bool SceneWarp::hasScene(Core &core, const SceneTable &table, std::uint32_t scen
 
 std::string SceneWarp::arm(std::uint32_t scene, Core &core, const FrameProgram &program) {
   if (!hasScene(core, program.sceneTable, scene)) {
-    return lucent::format("refused: scene 0x{:X} has no row in the scene table", scene);
+    return lucent::format("refused: scene 0x{:X} is no scene of this game", scene);
   }
   armed_ = scene;
   spawn_.reset();
