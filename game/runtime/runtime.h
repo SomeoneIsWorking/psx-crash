@@ -47,6 +47,12 @@ public:
   bool autosaves() const override {
     return true;
   }
+  bool quickSaves() const override {
+    return true;
+  }
+  bool quickSaveReady(Core &core) const override;
+  // From the title too: a load drops what its owners remember.
+  bool quickLoadReady(Core &core) const override;
   const psx::game::TitleDebugMenu &debugMenu() const override {
     return debugMenu_;
   }

@@ -28,7 +28,7 @@ title's own rows name `titles/<title>/`.
 |---|---|---|
 | 1 | psxport F-INPUT.1 | `game/runtime/runtime.cpp:Runtime::deliverPad` — Crash 2's libpad receive buffers |
 | 2 | psxport F-INPUT.1 | `titles/crash1/frame/frame_driver.cpp:FrameDriver::publishInput` — Crash 1's BIOS `PadRead` word `0x80057054` |
-| 3 | psxport F-INPUT.1 | `titles/<title>/input/controls.cpp` — each game's actions, keys, buttons and touch buttons (`GameRuntime::keyLayout`, `touchLayout`; `docs/controls.md`) |
+| 3 | psxport F-INPUT.1 | `titles/<title>/input/controls.cpp` — each game's actions, keys, buttons and touch buttons (`GameRuntime::keyLayout`, `touchLayout`, `touchButtonsShown`; `docs/controls.md`) |
 | 4 | F-INPUT.3 | `titles/crash3/input/play_controls.cpp:playControls` — Crash 3's machines on the keyboard and the bazooka's sight on the mouse (`GameRuntime::padAnswer`) |
 | 5 | F-INPUT.3 | `game/input/prompt_icons.cpp:PromptIcons` — the key or button that is set, in place of the button pictures in Crash 1's and 3's texts |
 

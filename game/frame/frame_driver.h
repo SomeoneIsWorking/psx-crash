@@ -40,6 +40,8 @@ public:
   [[nodiscard]] const FrameProgram &program() const {
     return program_;
   }
+  // Between two iterations of the game loop, no scene load running or asked for.
+  [[nodiscard]] bool betweenIterations(Core &core) const;
   // A warp is legal once the game loop is running.
   [[nodiscard]] bool warpAllowed() const {
     return enteredCoreLoop_;

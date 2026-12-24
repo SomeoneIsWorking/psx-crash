@@ -17,6 +17,7 @@ public:
   const psx::ui::MenuSkin *menuSkin() const override;
   psx::input::KeyLayout keyLayout() const override;
   psx::input::TouchLayout touchLayout() const override;
+  std::uint32_t touchButtonsShown(Core &core) const override;
   // The mouse aims the fruit bazooka.
   bool mouseLook() const override {
     return true;

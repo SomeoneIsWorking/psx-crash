@@ -10,7 +10,7 @@
 namespace crash {
 
 Session::Session(const TitleFacts &facts, Game &game)
-    : frameCut(facts.frame), frameState(game), spareLife(facts.lifeScript), gameOptions(facts.options),
+    : facts_(facts), frameCut(facts.frame), frameState(game), spareLife(facts.lifeScript), gameOptions(facts.options),
       hudPlacement(facts.hud), drawReplay_(facts.replay ? std::make_unique<DrawReplay>(*facts.replay) : nullptr),
       poses_(facts.poses ? std::make_unique<PoseBlend>(*facts.poses) : nullptr),
       hudQueue_(facts.hudQueue ? std::make_unique<HudQueue>(*facts.hudQueue, hudPlacement) : nullptr),
@@ -27,6 +27,18 @@ void Session::frontEndFrame(Core &core) {
   if (frontEnd_) {
     frontEnd_->gameSave.frameStart(core);
   }
+}
+
+void Session::stateRestored() {
+  frameCut.reset();
+  spareLife.forget();
+  if (frontEnd_) {
+    frontEnd_ = std::make_unique<FrontEnd>(*facts_.frontEnd);
+  }
+}
+
+bool Session::resumesHere(Core &core) const {
+  return !facts_.frontEnd || core.mem_r32(facts_.frame.sceneIdAddress) != facts_.frontEnd->titleScene;
 }
 
 std::string Session::armAutosave() {

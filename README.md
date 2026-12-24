@@ -16,6 +16,9 @@ own PlayStation discs. One program holds all three and asks which one to play.
   from there. The saves you make yourself are kept separately.
 - **Controls for a PC.** Keyboard and mouse, controller and touch screen each have a layout made for the game, and you can
   change every key.
+- **Quick save and quick load.** Keep any moment of play and go back to it. The last two are held, apart from the game's own
+  saves.
+- **Speed up.** The game runs two, three or four times as fast while you hold a key.
 - **Infinite lives.** An option in the port's menu: you never see a game over.
 
 ## What you need
@@ -62,6 +65,8 @@ itself, and the games' texts show the one you set.
 | Confirm | Enter or Space | A |
 | Pause | P | Menu |
 | Leave the level (Crash 2 and Warped: while paused) | Q | View |
+| Speed the game up | the key left of 1, held | - |
+| Quick save, quick load | F5, F9 | - |
 
 On Warped's motorcycle and jet ski W accelerates too. [docs/controls.md](docs/controls.md) has every key, and what each
 does on the animals and machines.

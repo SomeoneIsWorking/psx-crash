@@ -2,6 +2,7 @@
 
 #include "blob_codec.h"
 #include "game.h"
+#include "runtime/session.h"
 
 namespace crash {
 
@@ -37,8 +38,9 @@ bool FrameState::load(psx::platform::BlobReader &in, std::string &error) {
   return true;
 }
 
-void FrameState::restored(Core &) {
+void FrameState::restored(Core &core) {
   game_.frameDriverAs<FrameDriver>().restoreClock(staged_);
+  session(core).stateRestored();
 }
 
 } // namespace crash

@@ -23,6 +23,9 @@ public:
   SaveScreens saveScreens;
 
   void frontEndFrame(Core &core) override;
+  void stateRestored() override;
+  // Every screen of the title level but the island map belongs to the menu, the logos or the saves.
+  [[nodiscard]] bool resumesHere(Core &core) const override;
   std::string armAutosave() override {
     return gameSave.armAutosave();
   }

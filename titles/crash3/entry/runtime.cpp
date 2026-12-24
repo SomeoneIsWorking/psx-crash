@@ -32,6 +32,10 @@ psx::input::TouchLayout Runtime::touchLayout() const {
   return crash3::touchLayout();
 }
 
+std::uint32_t Runtime::touchButtonsShown(Core &core) const {
+  return crash3::touchButtonsShown(core);
+}
+
 psx::input::PadPacket Runtime::padAnswer(Core &core, const psx::input::PadPacket & /*packet*/) {
   playControls(core);
   return core.game->pad.packet(core.game->pad.buttons, core.game->pad.sticks);

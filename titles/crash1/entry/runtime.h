@@ -24,6 +24,7 @@ public:
   const psx::ui::MenuSkin *menuSkin() const override;
   psx::input::KeyLayout keyLayout() const override;
   psx::input::TouchLayout touchLayout() const override;
+  std::uint32_t touchButtonsShown(Core &core) const override;
   bool interpolates() const override {
     return true;
   }

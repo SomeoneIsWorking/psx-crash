@@ -146,6 +146,14 @@ std::uint16_t Runtime::panelSceneButtons(Core &core, std::uint32_t padFrame) con
   return !panelSceneShowing(core) && padFrame % kPressEvery == 0u ? psx::input::kButtonStart : 0u;
 }
 
+bool Runtime::quickSaveReady(Core &core) const {
+  return core.game->frameDriverAs<FrameDriver>().betweenIterations(core) && session(core).resumesHere(core);
+}
+
+bool Runtime::quickLoadReady(Core &core) const {
+  return core.game->frameDriverAs<FrameDriver>().betweenIterations(core);
+}
+
 bool Runtime::panelSceneShowing(Core &core) const {
   return facts_.frontEnd.has_value() && session(core).frontEnd().menuUp;
 }

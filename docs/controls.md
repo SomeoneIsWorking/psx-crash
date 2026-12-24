@@ -14,13 +14,19 @@ jumping and spinning go on all the time and together. That puts them on three di
 jump under the thumb, the spin under the mouse's left button.
 
 - **Enter** and Space confirm in every menu. **Esc** is the port's menu. **P** pauses. **Backspace** goes back where a screen can.
+- **The key left of 1** speeds the game up while it is held, because Tab shows the counters here. **F5** keeps a quick save and **F9** goes
+  back to it, as in PC games; the port's menu has both under Saves, with the one before and an undo. How fast, and whether the speed key
+  is held or switched, is on the Controls page. None has a controller button until the player sets one.
 - **Q** leaves a level. It is out of the way of the keys held in play, and the later games take it only on the pause menu.
 - J, K, L and I are the places versions before gave the four face buttons, so a player used to them, or one who plays with the
   arrow keys and no mouse, has every action. Enter was Start: it confirms now, and P pauses.
 - The controller keeps the original's places: A jumps, X spins, B crouches, Y shows the counters. Where a game leaves the triggers
   free, or uses them, they take an action that is held together with A or X.
 - On a touch screen a stick stands where the left thumb lands. Jump is the largest button, under the right thumb, and spin beside it.
-  What is pressed once in a while is small, in the top right corner.
+  Pause is small, in the top right corner. Nothing else has a button all the time: one that means something only now and then shows
+  only then (`touchButtonsShown`), and what the pause menu does has none.
+- The touch buttons stand beside the 4:3 picture where they can. No control stands in the top left corner, so the counter there
+  keeps the picture's corner. The others stay at their 4:3 place instead of moving to the sides, and one at the lower right (the blimps left, on Warped's plane) moves clear of Spin.
 - No game asks for a second player.
 
 A picture of a button in the game's texts shows the key or the button that is set (`crash::PromptIcons`).
@@ -36,10 +42,10 @@ screens one button chooses, one picks another place, one goes back.
 | Jump | Cross | Space, K | A | large, corner | the thumb is free of everything else |
 | Spin | Square | left button, J, Left Shift | X | beside Jump | pressed while running and jumping |
 | Spin, Pick Save Slot | Circle | E, right button, L | B | | the same spin; the save screen names this key, which is why it is not "Spin" alone |
-| Back, Show Counters | Triangle | Backspace, Tab, I | Y | small, top | the save screen names this key for going back, so Backspace is first |
+| Back, Show Counters | Triangle | Backspace, Tab, I | Y | small, under Pause, on the title's screens | the save screen names this key for going back, so Backspace is first |
 | Confirm | Cross | Enter | | | A and Jump do too |
 | Pause | Start | P | Menu | small, top | |
-| Leave Level | Select | Q, Right Shift | View | small, top | taken only where the game lets him leave |
+| Leave Level | Select | Q, Right Shift | View | small, top, in a level that lets him leave | taken only where the game lets him leave |
 
 The password screen types with the four face buttons. Its pictures stay the PlayStation's: a password is made of them.
 
@@ -55,7 +61,7 @@ of the other two. On the jetpack two buttons, held, fly forward and back while t
 | Crouch, Slide, Fly Back | Circle | Left Ctrl, C, L | B | above Jump | the little finger, so slide then jump or spin needs no finger to move |
 | Fly Forward, Crouch | R1 | Left Shift | RB, RT | | held with the directions; a trigger flies more naturally than A |
 | Fly Back | L1 | X | LB, LT | | its opposite, on the other side |
-| Show Counters | Triangle | Tab, I | Y | small, top | |
+| Show Counters | Triangle | Tab, I | Y | the player can add it | fruit and lives show by themselves when they change |
 | Confirm | Cross | Enter | | | |
 | Back | Circle | Backspace | | | the port's menu only; the game's own menus have a row for it |
 | Pause | Start | P | Menu | small, top | |
@@ -78,9 +84,9 @@ Crash 2's moves, two powers of the bosses with buttons of their own, and a machi
 | Jump, Accelerate | Cross | Space, K | A | large, corner | |
 | Spin, Fire, Brake | Square | left button, J, E | X | beside Jump | |
 | Crouch, Slide, Body Slam | Circle | Left Ctrl, C, L | B, RB | above Jump | |
-| Run (Speed Shoes) | R2 | Left Shift | RT | latched | held with a direction while he jumps |
-| Aim (Fruit Bazooka) | L2 | right button, V | LT | latched | held, as in any shooter; the fire is the left button and RT |
-| Counters, Skip Talk | Triangle | Tab, I | Y | small, top | |
+| Run (Speed Shoes) | R2 | Left Shift | RT | latched, once he has the shoes | held with a direction while he jumps |
+| Aim (Fruit Bazooka) | L2 | right button, V | LT | latched, above the stick, once he has the bazooka and in a level that takes it | held, as in any shooter; the fire is the left button and RT |
+| Counters, Skip Talk | Triangle | Tab, I | Y | small, top, while someone talks or a boss's reward page is up | fruit and lives show by themselves when they change |
 | Confirm | Cross | Enter | | | |
 | Back | Circle | Backspace | | | the port's menu only; the game's own menus have a row for it |
 | Pause | Start | P | Menu | small, top | |

@@ -16,9 +16,17 @@ constexpr lucent::Channel kChannel{"hud"};
 constexpr std::uint32_t kEntryId = 0x4u;
 constexpr double kPositionOne = 256.0;
 constexpr unsigned kSubtypes = 64;
+// The touch layouts' spin button reaches this far into the 4:3 picture's lower right, below this height.
+constexpr int kThumbColumns = 48;
+constexpr double kThumbTop = -40.0;
 
 bool in(std::uint64_t set, std::uint32_t subtype) {
   return subtype < kSubtypes && ((set >> subtype) & 1u) != 0u;
+}
+
+// The touch controls show in a wide picture: its margins are theirs.
+bool touchHasMargins(Core &core) {
+  return psx::present::hudMargins(core).total() == 0 && psx::present::frameWindows(core).drawn.total() != 0;
 }
 
 // `shift` once `left` of the way's `whole` distance is still to go.
@@ -54,8 +62,12 @@ std::optional<int> HudPlacement::elementShift(Core &core, std::uint32_t object) 
   if (!in(element->standing, subtype)) {
     return std::nullopt;
   }
-  const psx::present::HorizontalMargins margins = psx::present::frameWindows(core).drawn;
-  const double x = pointAt(core, object + facts_.position).x;
+  using psx::present::HudRow;
+  const auto [x, y] = pointAt(core, object + facts_.position);
+  const psx::present::HorizontalMargins margins = psx::present::hudMargins(core, y > 0.0 ? HudRow::Top : HudRow::Other);
+  if (x > 0.0 && y < kThumbTop && touchHasMargins(core)) {
+    return -kThumbColumns;
+  }
   return x < 0.0 ? -margins.left : x > 0.0 ? margins.right : 0;
 }
 
@@ -77,8 +89,8 @@ std::optional<HudPlacement::Point> HudPlacement::flightStart(Core &core, std::ui
 }
 
 int HudPlacement::shift(Core &core, std::uint32_t object) {
-  const psx::present::HorizontalMargins margins = psx::present::frameWindows(core).drawn;
-  if (margins.total() == 0) {
+  const psx::present::HorizontalMargins margins = psx::present::hudMargins(core);
+  if (margins.total() == 0 && !touchHasMargins(core)) {
     return 0;
   }
   const std::uint32_t eid = entryOf(core, object);

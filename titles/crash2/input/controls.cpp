@@ -32,12 +32,13 @@ constexpr std::array kLayout{
     KeyBinding{"c2_leave", "Leave Level (Paused)", kButtonSelect, {SDL_SCANCODE_Q, SDL_SCANCODE_RSHIFT}, {kPadBack}},
 };
 
+// Fruit and lives show by themselves when they change, so the counters' button is the player's to add.
 constexpr std::array kTouch{
     TouchButton{"c2_jump", "jump", kButtonCross, TouchCorner::BottomRight, 1.1F, 1.1F, 1.5F},
     TouchButton{"c2_spin", "roll", kButtonSquare, TouchCorner::BottomRight, 2.7F, 1.0F, 1.3F},
     TouchButton{"c2_crouch", "crouch", kButtonCircle, TouchCorner::BottomRight, 1.0F, 2.75F, 1.2F},
     TouchButton{"c2_pause", "pause", kButtonStart, TouchCorner::TopRight, 0.4F, 0.4F, 0.8F},
-    TouchButton{"c2_counters", "view", kButtonTriangle, TouchCorner::TopRight, 1.6F, 0.4F, 0.8F},
+    TouchButton{"c2_counters", "view", kButtonTriangle, TouchCorner::TopRight, 1.6F, 0.4F, 0.8F, false, false, true},
 };
 
 } // namespace

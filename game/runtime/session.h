@@ -38,6 +38,10 @@ public:
 
   // The title's front end at a frame start, before the guest turn: its Start skips, title menu and autosave.
   virtual void frontEndFrame(Core &core);
+  // A machine state replaced guest RAM: what the owners remember of the screen before it is dropped.
+  virtual void stateRestored();
+  // Whether the screen up now resumes from a state: no on the title's, whose owners hold changes of their objects.
+  [[nodiscard]] virtual bool resumesHere(Core &core) const;
   // The debug autosave through the title's own save routine; the reply answers the client.
   virtual std::string armAutosave();
 
@@ -67,6 +71,7 @@ public:
   [[nodiscard]] CameraCuts &cameraCuts();
 
 private:
+  const TitleFacts &facts_;
   std::unique_ptr<DrawReplay> drawReplay_;
   std::unique_ptr<PoseBlend> poses_;
   std::unique_ptr<HudQueue> hudQueue_;

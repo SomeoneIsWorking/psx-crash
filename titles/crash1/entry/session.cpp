@@ -1,6 +1,7 @@
 #include "crash1/entry/session.h"
 
 #include "crash1/title/logo_skip.h"
+#include "crash1/title/title_screen.h"
 
 #include <cstdlib>
 #include <lucent/log.h>
@@ -13,6 +14,19 @@ void Session::frontEndFrame(Core &core) {
   optionsRow.frameStart(core);
   gameSave.frameStart(core);
   saveScreens.frameStart(core);
+}
+
+void Session::stateRestored() {
+  crash::Session::stateRestored();
+  gameSave = {};
+  menuContinue = {};
+  optionsRow = {};
+  saveScreens = {};
+}
+
+bool Session::resumesHere(Core &core) const {
+  const std::optional<std::uint32_t> screen = title::loadedScreen(core);
+  return !screen || title::settledOn(core, title::kIslandMap);
 }
 
 Session &session(Core &core) {

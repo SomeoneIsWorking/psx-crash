@@ -1,10 +1,14 @@
 #include "crash1/input/controls.h"
 
+#include "core.h"
+#include "crash1/title/title_screen.h"
 #include "host_input.h"
 
 #include <SDL3/SDL_scancode.h>
 
 #include <array>
+#include <cstdint>
+#include <optional>
 
 namespace crash1 {
 namespace {
@@ -29,14 +33,21 @@ constexpr std::array kLayout{
     KeyBinding{"c1_leave", "Leave Level", kButtonSelect, {SDL_SCANCODE_Q, SDL_SCANCODE_RSHIFT}, {kPadBack}},
 };
 
-// The port's menu button stands at 2.8 in the top row.
+// Back is for the save and password screens and Leave Level for the levels, so one of the two shows. The counters show
+// by themselves when they change.
+constexpr std::uint32_t kBack = 1u << 3u;
+constexpr std::uint32_t kLeave = 1u << 4u;
 constexpr std::array kTouch{
     TouchButton{"c1_jump", "jump", kButtonCross, TouchCorner::BottomRight, 1.1F, 1.1F, 1.5F},
     TouchButton{"c1_spin", "roll", kButtonSquare, TouchCorner::BottomRight, 2.7F, 1.0F, 1.35F},
     TouchButton{"c1_pause", "pause", kButtonStart, TouchCorner::TopRight, 0.4F, 0.4F, 0.8F},
-    TouchButton{"c1_back", "back", kButtonTriangle, TouchCorner::TopRight, 1.6F, 0.4F, 0.8F},
-    TouchButton{"c1_leave", "map", kButtonSelect, TouchCorner::TopRight, 4.0F, 0.4F, 0.8F},
+    TouchButton{"c1_back", "back", kButtonTriangle, TouchCorner::TopRight, 0.4F, 1.6F, 0.8F},
+    TouchButton{"c1_leave", "map", kButtonSelect, TouchCorner::TopRight, 1.6F, 0.4F, 0.8F},
 };
+
+// DispC's test for Select beside Crash's own state: the play flags have this bit where a level cannot be left.
+constexpr std::uint32_t kPlayFlags = exe::g_game_state;
+constexpr std::uint32_t kNoLeaving = 0x2000u;
 
 } // namespace
 
@@ -46,6 +57,13 @@ psx::input::KeyLayout keyLayout() {
 
 psx::input::TouchLayout touchLayout() {
   return {.buttons = kTouch};
+}
+
+std::uint32_t touchButtonsShown(Core &core) {
+  const std::optional<std::uint32_t> screen = title::loadedScreen(core);
+  const bool back = screen && *screen != title::kIslandMap;
+  const bool leave = !screen && (core.mem_r32(kPlayFlags) & kNoLeaving) == 0u;
+  return ~((back ? 0u : kBack) | (leave ? 0u : kLeave));
 }
 
 } // namespace crash1

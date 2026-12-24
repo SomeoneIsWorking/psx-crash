@@ -70,6 +70,10 @@ std::string FrameDriver::armSpawn(Core &core, std::uint32_t spawn) {
   return warp_.armSpawn(spawn, core, program_);
 }
 
+bool FrameDriver::betweenIterations(Core &core) const {
+  return enteredCoreLoop_ && !resumePc_ && core.mem_r32(program_.sceneRequestAddress) == SceneWarp::kNoRequest;
+}
+
 FrameDriver::Clock FrameDriver::clock() const {
   return {.nextRootCounterTick = nextRootCounterTick_,
           .rootCounterPeriod = rootCounterPeriod_,

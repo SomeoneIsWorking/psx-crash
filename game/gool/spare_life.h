@@ -22,6 +22,10 @@ public:
   explicit SpareLife(const LifeScript &script) : script_(script) {}
   // Before the frame's objects run.
   void frameStart(Core &core);
+  // Guest RAM was replaced: the routine is looked for again.
+  void forget() {
+    entry_ = code_ = routine_ = 0;
+  }
 
 private:
   // Where the routine is in the player's script, 0 for a script without it.

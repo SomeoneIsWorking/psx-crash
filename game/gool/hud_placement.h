@@ -1,6 +1,7 @@
 // hud_placement.h — where a HUD object stands in a wide picture: one at the left or right of the 4:3 picture moves to
-// that side of the drawn one, its parts with it; one at the centre stays. A pickup flying to a counter gains the
-// counter's move on the way. At 4:3 nothing moves.
+// that side of the drawn one, its parts with it; one at the centre stays. While the touch controls show, one at
+// the top left still goes out, one at the lower right moves clear of the thumb's buttons, and the others stay. A pickup
+// flying to a counter gains the counter's move on the way. At 4:3 nothing moves.
 #pragma once
 
 #include "gool/hud_facts.h"

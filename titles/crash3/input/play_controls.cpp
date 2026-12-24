@@ -1,6 +1,7 @@
 #include "crash3/input/play_controls.h"
 
 #include "core.h"
+#include "crash3/entry/executable_symbols.h"
 #include "crash3/entry/facts.h"
 #include "game.h"
 #include "host_input.h"
@@ -24,6 +25,16 @@ constexpr std::uint32_t kJetSki = 0x7492A6CDu;     // WildC
 constexpr std::uint32_t kPlane = 0x7492A9CDu;      // WiljC
 constexpr std::uint32_t kFruit = 0x52DBC94Du;      // FruiC
 constexpr std::uint32_t kSightState = 18u;
+constexpr std::uint32_t kOnFoot = 0x7492AACDu; // WillC
+constexpr std::uint32_t kHead = 0x567146CDu;   // HeadC, a talking head
+constexpr std::uint32_t kReward = 0x4AC392CDu; // BosBC, whose state 2 waits for Triangle
+constexpr std::uint32_t kRewardWaits = 2u;
+// What WillC tests before R2 and L2: the powers in GOOL global 160, and for the bazooka a level past the bosses'.
+constexpr std::uint32_t kPowers = exe::g_GoolGlobals + 160u * 4u;
+constexpr std::uint32_t kSpeedShoes = 0x10u;
+constexpr std::uint32_t kBazooka = 0x8u;
+constexpr std::uint32_t kLevel = exe::g_GoolGlobals; // global 0, the scene in 24.8
+constexpr std::uint32_t kLastBossLevel = 0x700u;
 // The sight's place, more to the left and more upwards, each inside plus or minus its limit (field-12, 13, 8 and 9).
 constexpr std::uint32_t kSightAt = 0x170u;
 constexpr std::uint32_t kSightLimit = 0x160u;
@@ -48,7 +59,9 @@ std::uint32_t entryOf(Core &core, std::uint32_t object, std::uint32_t field) {
   return inRam(exec) ? core.mem_r32(exec + kEntryId) : 0u;
 }
 
-std::optional<std::uint32_t> bazookaSight(Core &core) {
+// A live object whose states are `program`'s, and in `state` when one is given.
+std::optional<std::uint32_t>
+liveObject(Core &core, std::uint32_t program, std::optional<std::uint32_t> state = std::nullopt) {
   const crash::TrackFacts &tracks = facts().replay->tracks;
   const std::uint32_t pool = core.mem_r32(tracks.objectPool);
   if (!inRam(pool)) {
@@ -56,12 +69,16 @@ std::optional<std::uint32_t> bazookaSight(Core &core) {
   }
   for (std::uint32_t slot = 0; slot < tracks.objectCount; ++slot) {
     const std::uint32_t object = pool + slot * tracks.objectStride;
-    if (core.mem_r32(object) == kLive && core.mem_r32(object + facts().hud.state) == kSightState &&
-        entryOf(core, object, facts().hud.exec) == kFruit) {
+    if (core.mem_r32(object) == kLive && (!state || core.mem_r32(object + facts().hud.state) == *state) &&
+        entryOf(core, object, facts().hud.exec) == program) {
       return object;
     }
   }
   return std::nullopt;
+}
+
+std::uint32_t playerProgram(Core &core) {
+  return entryOf(core, core.mem_r32(facts().lifeScript.player), kStateCode);
 }
 
 void moveSight(Core &core, std::uint32_t sight, MouseMotion motion) {
@@ -114,14 +131,14 @@ void playControls(Core &core) {
   Pad &pad = core.game->pad;
   Held held(pad.buttons);
   if (held.has(kButtonL2)) {
-    if (const std::optional<std::uint32_t> sight = bazookaSight(core)) {
+    if (const std::optional<std::uint32_t> sight = liveObject(core, kFruit, kSightState)) {
       moveSight(core, *sight, pad.mouseLook());
       // The game fires on Circle only. Speed shoes do nothing while he stands and aims, so the trigger that runs fires.
       held.press(kButtonCircle, held.has(kButtonCircle | kButtonSquare | kButtonR2));
       held.press(kButtonSquare | kButtonR2, false);
     }
   } else if (onKeyboard(core)) {
-    const std::uint32_t player = entryOf(core, core.mem_r32(facts().lifeScript.player), kStateCode);
+    const std::uint32_t player = playerProgram(core);
     if (player == kMotorcycle || player == kJetSki) {
       held.press(kButtonCross, held.has(kButtonCross | kButtonUp));
     }
@@ -135,6 +152,19 @@ void playControls(Core &core) {
     }
   }
   pad.buttons = held.mask();
+}
+
+Powers powersNow(Core &core) {
+  if (playerProgram(core) != kOnFoot) {
+    return {};
+  }
+  const std::uint32_t held = core.mem_r32(kPowers);
+  return {.speedShoes = (held & kSpeedShoes) != 0u,
+          .bazooka = (held & kBazooka) != 0u && core.mem_r32(kLevel) > kLastBossLevel};
+}
+
+bool triangleGoesOn(Core &core) {
+  return liveObject(core, kHead) || liveObject(core, kReward, kRewardWaits);
 }
 
 void nameButtons(Core &core, std::string &text) {

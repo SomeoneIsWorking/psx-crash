@@ -128,6 +128,11 @@ select-button:focus value {
 	decorator: image(arrow-left contain left center), image(arrow-right contain right center);
 }
 
+/* Three keys of one action fit beside its name. */
+#key_bindings select-button {
+	font-size: 0.8em;
+}
+
 /* A page of plain choices, centred as the games' menus are. */
 pane.list select-button {
 	width: 70vh;
