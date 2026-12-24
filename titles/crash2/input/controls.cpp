@@ -1,10 +1,13 @@
 #include "crash2/input/controls.h"
 
+#include "core.h"
+#include "crash2/entry/executable_symbols.h"
 #include "host_input.h"
 
 #include <SDL3/SDL_scancode.h>
 
 #include <array>
+#include <cstdint>
 
 namespace crash2 {
 namespace {
@@ -33,6 +36,8 @@ constexpr std::array kLayout{
 };
 
 // Fruit and lives show by themselves when they change, so the counters' button is the player's to add.
+// The pause menu takes the stick, Jump and Pause alone.
+constexpr std::uint32_t kNotInPause = 1u << 1u | 1u << 2u; // Spin, Crouch
 constexpr std::array kTouch{
     TouchButton{"c2_jump", "jump", kButtonCross, TouchCorner::BottomRight, 1.1F, 1.1F, 1.5F},
     TouchButton{"c2_spin", "roll", kButtonSquare, TouchCorner::BottomRight, 2.7F, 1.0F, 1.3F},
@@ -49,6 +54,10 @@ psx::input::KeyLayout keyLayout() {
 
 psx::input::TouchLayout touchLayout() {
   return {.buttons = kTouch};
+}
+
+std::uint32_t touchButtonsShown(Core &core) {
+  return core.mem_r32(exe::g_Paused) != 0u ? ~kNotInPause : ~0u;
 }
 
 } // namespace crash2

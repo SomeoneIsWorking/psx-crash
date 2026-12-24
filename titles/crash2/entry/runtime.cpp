@@ -27,4 +27,8 @@ psx::input::TouchLayout Runtime::touchLayout() const {
   return crash2::touchLayout();
 }
 
+std::uint32_t Runtime::touchButtonsShown(Core &core) const {
+  return crash2::touchButtonsShown(core);
+}
+
 } // namespace crash2

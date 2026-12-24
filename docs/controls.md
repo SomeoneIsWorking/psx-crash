@@ -24,7 +24,8 @@ jump under the thumb, the spin under the mouse's left button.
   free, or uses them, they take an action that is held together with A or X.
 - On a touch screen a stick stands where the left thumb lands. Jump is the largest button, under the right thumb, and spin beside it.
   Pause is small, in the top right corner. Nothing else has a button all the time: one that means something only now and then shows
-  only then (`touchButtonsShown`), and what the pause menu does has none.
+  only then (`touchButtonsShown`), and what the pause menu does has none. While Crash 2 or Warped is paused only the stick, Jump and
+  Pause stay: its menu takes no other. Crash Bandicoot's pause has no menu, so a button for the port's own shows there.
 - The touch buttons stand beside the 4:3 picture where they can. No control stands in the top left corner, so the counter there
   keeps the picture's corner. The others stay at their 4:3 place instead of moving to the sides, and one at the lower right (the blimps left, on Warped's plane) moves clear of Spin.
 - No game asks for a second player.

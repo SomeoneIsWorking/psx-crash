@@ -1,5 +1,7 @@
 #include "crash3/input/controls.h"
 
+#include "core.h"
+#include "crash3/entry/executable_symbols.h"
 #include "crash3/input/play_controls.h"
 #include "host_input.h"
 
@@ -32,6 +34,8 @@ constexpr std::array kLayout{
     KeyBinding{"c3_leave", "Leave Level (Paused)", kButtonSelect, {SDL_SCANCODE_Q, SDL_SCANCODE_RSHIFT}, {kPadBack}},
 };
 
+// The pause menu takes the stick, Jump and Pause alone.
+constexpr std::uint32_t kNotInPause = 1u << 1u | 1u << 2u; // Spin, Crouch
 // Run, Aim and Skip Talk show while they mean something (touchButtonsShown).
 constexpr std::uint32_t kRun = 1u << 3u;
 constexpr std::uint32_t kAim = 1u << 4u;
@@ -59,6 +63,9 @@ psx::input::TouchLayout touchLayout() {
 }
 
 std::uint32_t touchButtonsShown(Core &core) {
+  if (core.mem_r32(exe::g_Paused) != 0u) {
+    return ~(kNotInPause | kRun | kAim | kSkip);
+  }
   const Powers powers = powersNow(core);
   return ~((powers.speedShoes ? 0u : kRun) | (powers.bazooka ? 0u : kAim) | (triangleGoesOn(core) ? 0u : kSkip));
 }

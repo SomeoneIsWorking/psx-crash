@@ -37,17 +37,22 @@ constexpr std::array kLayout{
 // by themselves when they change.
 constexpr std::uint32_t kBack = 1u << 3u;
 constexpr std::uint32_t kLeave = 1u << 4u;
+// The way to the port's menu while the game is paused: Crash 1's pause has no rows.
+constexpr std::uint32_t kOptions = 1u << 5u;
 constexpr std::array kTouch{
     TouchButton{"c1_jump", "jump", kButtonCross, TouchCorner::BottomRight, 1.1F, 1.1F, 1.5F},
     TouchButton{"c1_spin", "roll", kButtonSquare, TouchCorner::BottomRight, 2.7F, 1.0F, 1.35F},
     TouchButton{"c1_pause", "pause", kButtonStart, TouchCorner::TopRight, 0.4F, 0.4F, 0.8F},
     TouchButton{"c1_back", "back", kButtonTriangle, TouchCorner::TopRight, 0.4F, 1.6F, 0.8F},
     TouchButton{"c1_leave", "map", kButtonSelect, TouchCorner::TopRight, 1.6F, 0.4F, 0.8F},
+    TouchButton{"c1_options", "options", 0, TouchCorner::TopRight, 1.6F, 1.6F, 0.8F},
 };
 
 // DispC's test for Select beside Crash's own state: the play flags have this bit where a level cannot be left.
 constexpr std::uint32_t kPlayFlags = exe::g_game_state;
 constexpr std::uint32_t kNoLeaving = 0x2000u;
+// CORE_Loop's pause object (PauseStateView::pause_object): its address while Start holds a level still, else 0.
+constexpr std::uint32_t kPauseObject = exe::g_pause_state + 0xACCu;
 
 } // namespace
 
@@ -63,7 +68,8 @@ std::uint32_t touchButtonsShown(Core &core) {
   const std::optional<std::uint32_t> screen = title::loadedScreen(core);
   const bool back = screen && *screen != title::kIslandMap;
   const bool leave = !screen && (core.mem_r32(kPlayFlags) & kNoLeaving) == 0u;
-  return ~((back ? 0u : kBack) | (leave ? 0u : kLeave));
+  const bool paused = !screen && core.mem_r32(kPauseObject) != 0u;
+  return ~((back ? 0u : kBack) | (leave ? 0u : kLeave) | (paused ? 0u : kOptions));
 }
 
 } // namespace crash1

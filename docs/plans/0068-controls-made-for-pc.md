@@ -19,6 +19,8 @@ psxport plan 0282 for Crash 1, 2 and 3. What the player does and why each action
 - A touch layout has Jump, Spin, Crouch where the game has it, and Pause. `touchButtonsShown` adds a button while it means something: Crash
   1's Leave Level in a level and Back on the title's screens; Warped's Run and Aim once he has the power, on foot, and Skip Talk while a
   head talks or a boss's reward page is up. Crash 2's counters are the player's to add.
+- Paused, Crash 2 and Warped keep the stick, Jump and Pause, the only controls their menu reads (`DispC` state 14), so nothing covers the
+  percentage. Crash 1's pause has no rows, so a button for the port's menu shows while its pause object lives.
 - `HudPlacement` keeps the counters clear of the touch buttons (psxport `hudMargins`): the one at the top left stays in the corner, the
   others stay at their 4:3 place, and the blimps left on Warped's plane move clear of Spin.
 
@@ -40,6 +42,11 @@ Played hidden, each run with settings and a card of its own:
 - Touch layouts at 2400x1080 in the Auto shape, counters shown: levels, three bosses, Warped's plane and motorcycle, Crash 1's title
   menu. No button covers a counter. With the powers set by the debug channel Run and Aim appear on foot, and neither does on the plane or
   the motorcycle; Aim raises the bazooka. Skip Talk was not seen up.
+- By touch at 2400x1080: Crash 1's options button shows with the pause and not in play, opens the port's menu, and Esc or Resume comes back
+  to the pause; Pause again goes on. In Crash 2 and Warped the stick and Jump pick OPTIONS on the pause menu, and closing the port's menu
+  comes back to it.
+- On the Controls page Jump was set to U in each game: U jumps then and Space no longer does. The key left of 1, held, runs each game at
+  89.7 frames a second against 29.9.
 
 Not played: Crash 3's boss reward pages themselves, the tiger, the baby dinosaur and the water levels; Crash 2's bear and jet board; a
 drag of the bazooka's sight; a real touch screen or controller. psxport holds the mouse for the whole of Crash 3 (`mouseLook` is
