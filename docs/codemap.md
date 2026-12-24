@@ -58,6 +58,7 @@ Frame loop: not owned. Each step runs the core loop iteration (`iteration` in ea
 | `crash1::title` | `titles/crash1/title/title_screen.*` | Crash 1's title engine words: the loaded and requested screen, the screen request global, the pressed-pad word |
 | `crash::SpareLife` | `game/gool/spare_life.*` | Infinite Lives: the player script's death routine, found in the resident `WillC`, always finds a life and takes none; put back when the setting goes off |
 | `crash::HudPlacement` | `game/gool/hud_placement.*` | How far a HUD object moves into the wide picture's margin: its own side, its creator's shift for a digit or icon, a growing share for a pickup on its way to the counter; the elements are each title's `crash::HudFacts` (`hud_facts.h`) |
+| `crash::holdPausedMargins` | `game/render/pause_margins.*` | Crash 2 and 3: the sides of a wide picture while the pause screen shrinks the level, taken from the last whole picture |
 | `crash::HudQueue` | `game/render/hud_queue.*` | Crash 2 and 3: the packets and texts each node of `Gfx_DrawObjects` drew, moved by `HudPlacement`'s shift (`crash1::ObjectWalk` does it for Crash 1) |
 | `crash::WordPatch` | `game/gool/word_patch.*` | Words of a resident GOOL executable item changed and put back, each checked against the original |
 | `crash::TextChange` | `game/gool/text_change.*` | Strings of a resident GOOL text animation replaced within the bytes they hold |

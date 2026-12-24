@@ -53,9 +53,14 @@ void HudQueue::drawObjects(Core &core) {
   if (facts_.afterObjects != nullptr) {
     facts_.afterObjects(core, frame + facts_.orderingTable);
   }
+  holdPausedMargins(core, facts_.pause, frame, frame + facts_.orderingTable);
 }
 
 void HudQueue::move(Core &core, std::uint32_t orderingTable, const Drawn &drawn) {
+  // The pause screen is a 4:3 picture whose sides stand still, so its HUD stays out of them.
+  if (core.mem_r32(facts_.pause.paused) != 0u) {
+    return;
+  }
   psx::present::moveHudElement(
       core, orderingTable, {.first = drawn.first, .end = drawn.end}, placement_.shift(core, drawn.object));
 }

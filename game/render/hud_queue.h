@@ -5,6 +5,7 @@
 #pragma once
 
 #include "gool/hud_placement.h"
+#include "render/pause_margins.h"
 
 #include <array>
 #include <cstdint>
@@ -28,6 +29,7 @@ struct HudQueueFacts {
   // Crash 3's Gfx_DrawText(object, animation, text, ordering table, layer), run after the queue; 0 where
   // Gfx_QueueObject draws the texts.
   std::uint32_t drawText;
+  PauseFacts pause;
   // What the title adds to the ordering table once the queue is drawn; null for nothing.
   void (*afterObjects)(Core &core, std::uint32_t orderingTable) = nullptr;
 };

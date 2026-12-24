@@ -323,6 +323,7 @@ constexpr crash::HudQueueFacts kHudQueue{
     .drawCursor = 0x1F800014u,
     .orderingTable = kReplay.orderingTable,
     .drawText = exe::Gfx_DrawText,
+    .pause = {.paused = exe::g_Paused, .drawEnv = 0x2034u, .slots = 0x800u},
     .afterObjects = mirrorSky,
 };
 

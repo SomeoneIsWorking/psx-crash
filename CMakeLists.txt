@@ -74,6 +74,7 @@ add_library(
   "${CMAKE_CURRENT_SOURCE_DIR}/game/render/edge_mirror.cpp"
   "${CMAKE_CURRENT_SOURCE_DIR}/game/render/hud_queue.cpp"
   "${CMAKE_CURRENT_SOURCE_DIR}/game/render/morph_reader.cpp"
+  "${CMAKE_CURRENT_SOURCE_DIR}/game/render/pause_margins.cpp"
   "${CMAKE_CURRENT_SOURCE_DIR}/game/render/world_default.cpp"
   "${CMAKE_CURRENT_SOURCE_DIR}/game/render/world_margins.cpp"
   "${CMAKE_CURRENT_SOURCE_DIR}/game/render/world_modes.cpp"

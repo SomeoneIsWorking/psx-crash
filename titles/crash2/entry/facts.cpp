@@ -317,6 +317,7 @@ constexpr crash::HudQueueFacts kHudQueue{
     .drawCursor = 0x1F800014u,
     .orderingTable = kReplay.orderingTable,
     .drawText = 0u,
+    .pause = {.paused = exe::g_Paused, .drawEnv = 0x202Cu, .slots = 0x800u},
 };
 
 constexpr crash::TitleFacts kFacts{
