@@ -6,7 +6,7 @@ symptom: "At 16:9 the sky, the haze or the world stops at or just past the 4:3 e
 state_items: S006
 tags: crash1,crash2,crash3,widescreen
 created: 2026-12-23
-updated: 2026-12-24
+updated: 2026-12-25
 ---
 
 # 0060 — Levels whose picture ends inside the widescreen margins
@@ -21,6 +21,9 @@ Seen at 16:9 on 2026-12-22 and 23, the same in v0.3.1 and after issue 0044's fix
   walls, as the 4:3 list names it there.
 - Crash 3 N. Gin (`warp scene 0x05`): the sky has a hole behind the Earth, so its mirror image can show a dark disc near the
   right edge.
+- Crash 3 `warp scene 0x13` (the plane over the fields, seen 2026-12-25): when the plane banks, the sky's fade to light blue
+  ends in the margins at a hard upright edge, with flat dark blue past it, and a cloud there is cut off. 4:3 shows none of
+  it. The sky is an object, as in N. Gin and the night plane level.
 - Mirrored edges repeat what stands near the 4:3 edge. Where a level's picture turns, the repeat turns the other way.
 
 ## Fixed on 2026-12-24

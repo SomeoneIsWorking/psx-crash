@@ -102,7 +102,7 @@ Frame loop: not owned. Each step runs the core loop iteration (`iteration` in ea
 | `crash3::WaterGrid` | `titles/crash3/render/water_grid.*` | The jet-ski levels' sea, the water grid 0x80043FFC with its row, vertex and cell routines, in host code (crash3-decomp `docs/notes/water-grid.md`): the retail walk, charged to the guest clock, then at 16:9 a walk over the canvas's columns (`world_screen`) that draws only the cells the retail test culls, with the scratchpad and GTE put back |
 | `crash3::Runtime`, `crash3::facts` | `titles/crash3/entry/` | Crash 3's facts: no GPU watchdog override, libpad via the title's own SIO, code-module arena, scene table, the draw replay's `ReplayFacts` and the title scene's `FrontEndFacts` |
 | `crash::Catalog`, `createCatalog` | `product/catalog.*` | The product's three identities and runtimes, provisioned under `scratch/bin` |
-| tools | `tools/` | Provisioning, executable verification, launcher, the verifier |
+| tools | `tools/` | Provisioning, executable verification, launcher, the verifier, the trailer's takes (`trailer.py`) |
 
 ## The frame turn
 
