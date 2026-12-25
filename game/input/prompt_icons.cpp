@@ -33,15 +33,8 @@ constexpr std::uint32_t kForgetAfter = 8;
 } // namespace
 
 std::string controlName(Core &core, std::uint16_t button) {
-  HostInput &input = core.game->hostInput;
-  std::string name;
-  if (input.glyphs().family() == PadFamily::Keyboard) {
-    name = KeyMap::describe({.keys = {input.keys().keyFor(button)}});
-  } else {
-    name = input.glyphs().padName(input.keys().padFor(button));
-  }
   std::string text;
-  for (const char letter : name) {
+  for (const char letter : core.game->hostInput.glyphs().controlName(button)) {
     if (letter == ' ' || std::isalnum(static_cast<unsigned char>(letter)) != 0) {
       text += static_cast<char>(std::toupper(static_cast<unsigned char>(letter)));
     }
