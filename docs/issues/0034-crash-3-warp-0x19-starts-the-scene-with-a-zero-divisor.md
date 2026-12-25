@@ -24,6 +24,6 @@ The session transcripts (2026-10-29 to 2026-12-05) hold no later trace of the a1
 
 ## Resolved on 2026-12-26
 
-The divisor is the shown frame's elapsed time (`g_DisplayBuffer`'s +0x18), 0 only while a scene has shown no frame yet. With
-the title owning its frame loop the scene no longer reads it that early: `warp scene 0x19` runs with no `[break]` line, and the
-level plays. If it did happen, the port would go on with the result the processor gives, so nothing stops in play.
+The divisor is the shown frame's elapsed time (`g_DisplayBuffer`'s +0x18), which can be 0 only while a scene has shown no frame
+yet. On today's build `warp scene 0x19` logs no `[break]` (the guard was not reached), and the level plays; the likely reason is
+that the title now owns its frame loop, not checked further. If the guard were reached, the port would log it and go on.
