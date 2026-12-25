@@ -19,6 +19,10 @@ namespace crash {
 // Every title presents on Record; the canvas carries the widescreen margins.
 class Runtime : public psx::game::GameRuntime {
 public:
+  // The three games scan 216 lines, 12 below the television's first.
+  psx::present::VisibleLines visibleLines() const override {
+    return {.top = 12, .count = 216};
+  }
   void startProgram(Core &core) override;
   void registerOverrides(Game &game) override;
   std::unique_ptr<psx::game::TitleSessionState> createSession(Game &game) override;
