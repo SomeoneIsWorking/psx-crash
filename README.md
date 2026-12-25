@@ -3,6 +3,9 @@
 Play *Crash Bandicoot*, *Crash Bandicoot 2: Cortex Strikes Back* and *Crash Bandicoot: Warped* on your PC, from your
 own PlayStation discs. One program holds all three and asks which one to play.
 
+[![Watch the trailer](docs/media/trailer.jpg)](https://youtu.be/LqkRXKrxLqY)
+*[Watch the trailer](https://youtu.be/LqkRXKrxLqY) (37 seconds), or its [upright version](https://youtube.com/shorts/DKMPpuLJAVc) for phones.*
+
 ![Crash runs along N. Sanity Beach past the wreck of a ship](docs/media/crash1-beach.jpg)
 
 ## What the port adds

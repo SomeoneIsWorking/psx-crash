@@ -25,8 +25,8 @@
   },
   {
    "name": "open3",
-   "src": "scratch/film/takes/c3-sharp.mov",
-   "frame": 205,
+   "src": "scratch/film/takes/c3-wide.mov",
+   "frame": 110,
    "beats": 4,
    "caption": "Three games in one",
    "zoom": 1.0,
