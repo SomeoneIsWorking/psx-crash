@@ -20,6 +20,25 @@ struct ObjectsFirst {
   std::uint32_t world;
 };
 
+// Crash 3's GOOL op 0x51: a line between two vectors, linked into the ordering table while the script runs. The op's
+// second Gool_OperandAddress call returns to `drawn` with the vectors' addresses in v1 and v0 and the object in s0, and
+// the drawing goes back to the interpreter's loop at `done`.
+struct ScriptLineFacts {
+  std::uint32_t interpreter;
+  std::uint32_t operandAddress;
+  std::uint32_t drawn;
+  std::uint32_t done;
+  // Of the object: its colour vectors, whose first and last three halfwords are the line's ends.
+  std::uint32_t colours;
+};
+
+struct WakeFacts {
+  std::uint32_t points = 0; // kWords words
+  std::uint32_t flags = 0;  // the scene's flags word, and the bit that draws it
+  std::uint32_t flag = 0;
+  static constexpr std::uint32_t kWords = 0x82u;
+};
+
 struct ReplayFacts {
   // Sys_MainLoop, and in it: the jal Gfx_UpdateView after Cam_Update (the picture half's first block) and the first
   // block past the Sys_BeforeDrawObjects call. The stretches before the object walk and before the end of frame stop
@@ -56,7 +75,13 @@ struct ReplayFacts {
   std::uint32_t updateView;
   std::uint32_t screenShake;
   std::optional<std::uint32_t> streakScroll;
-  // The words naming the objects it lights a glow level from; 0 for none read.
+  // The wake's points in the vehicle levels on water, which are drawn before the objects' update moves them on.
+  std::optional<WakeFacts> wake;
+  // The scene's sixteen wave heights, stepped between the view and the world while unpaused.
+  std::optional<std::uint32_t> waves;
+  // The scripts' globals, which Gfx_UpdateView takes the lightning and other lights from.
+  std::uint32_t globals;
+  // Of those, the words naming the objects it lights a glow level from.
   std::array<std::uint32_t, 2> lamps{};
   // Gfx_DrawFade(level), which takes its draw mode and flat quad at the build buffer's primitive cursor.
   std::uint32_t drawFade;
@@ -64,6 +89,10 @@ struct ReplayFacts {
   std::uint32_t objForEachList;
   std::uint32_t objUpdate;
   std::uint32_t queueObject;
+  // The object's own clock for its textures' steps, which Gfx_QueueObject may read; an object updated later in the walk
+  // can move it for the tick after.
+  std::optional<std::uint32_t> textureClock;
+  std::optional<ScriptLineFacts> scriptLines;
   TrackFacts tracks;
 };
 

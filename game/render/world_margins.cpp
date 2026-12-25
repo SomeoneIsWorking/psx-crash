@@ -1,6 +1,7 @@
 #include "render/world_margins.h"
 
 #include "render/edge_mirror.h"
+#include "render/listed_cover.h"
 #include "render/world_renderer.h"
 
 #include "core.h"
@@ -46,6 +47,7 @@ inline constexpr std::uint32_t kHeaderVertices = 0x10u;
 inline constexpr std::uint32_t kHeaderBackdrop = 0x0Cu;
 // The retail screen's rows (world_screen.h, kScreenEnd's high half).
 inline constexpr double kScreenRows = 217.0;
+inline constexpr std::uint32_t kTableSlots = 0x800u;
 inline constexpr double kWaveReach = 255.0;
 inline constexpr std::uint32_t kHalfBits = 16u;
 inline constexpr std::uint32_t kWordBits = 32u;
@@ -401,6 +403,20 @@ void drawMargins(Pass &pass, const Mode &mode, std::uint32_t list, std::uint32_t
       return pass.nearestLinked(packet.world) == 0u && std::ranges::find(backdrops, packet.world) != backdrops.end();
     });
   }
+  std::uint32_t pastBackdrops = 0u;
+  for (const std::uint32_t world : backdrops) {
+    if (const std::uint32_t nearest = pass.nearestLinked(world); nearest != 0u) {
+      pastBackdrops = std::max(pastBackdrops, (nearest - pass.ot) / 4u + 1u);
+    }
+  }
+  ListedCover cover(c,
+                    {.orderingTable = pass.ot,
+                     .slots = kTableSlots,
+                     .pastBackdrops = pastBackdrops,
+                     .first = first,
+                     .end = end,
+                     .columns = {.right = kScreenColumns},
+                     .bottom = static_cast<int>(kScreenRows)});
   for (MarginPacket &packet : packets) {
     const std::uint32_t nearest = pass.nearestLinked(packet.world);
     if (nearest != 0u) {
@@ -408,7 +424,10 @@ void drawMargins(Pass &pass, const Mode &mode, std::uint32_t list, std::uint32_t
     } else if (std::ranges::find(backdrops, packet.world) != backdrops.end()) {
       // A backdrop the list leaves out whole lies behind everything.
       packet.slot = pass.ot;
+      continue;
     }
+    packet.slot =
+        pass.ot + 4u * cover.slotFor(std::span(packet.words.data(), packet.count), (packet.slot - pass.ot) / 4u);
   }
   // The table is walked from its first slot, the farthest; within a slot the farthest polygon first.
   std::stable_sort(packets.begin(), packets.end(), [](const MarginPacket &a, const MarginPacket &b) {

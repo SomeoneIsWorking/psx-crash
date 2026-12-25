@@ -6,7 +6,7 @@ symptom: Crash 3 at 16:9 (Dingodile, `warp 3`) draws geometry into the margins, 
 state_items: S006
 tags: crash1,crash2,crash3,widescreen,culling
 created: 2026-10-15
-updated: 2026-12-16
+updated: 2026-12-25
 ---
 
 Reproduce: `crash_port` headless with `aspect=1`, `pick crash3`, `warp 3` at frame 1200, shot at frame 2400.
@@ -257,3 +257,6 @@ vertex now takes the guest vertices' mean place and adds nothing to it.
 - Not done: Crash 1's margin drawer keeps edge-crossers and still draws them into the 4:3 picture (the 64 and 140
   centre pixels above). Done 2026-12-22 (issue 0055): its packets are margins-only. Crash 2 was not run
   with this change. The survey of every level at 16:9 and the cost pass were not done.
+
+Seams (2026-12-25): the seam where a left-out polygon covered the 4:3 picture is fixed in Crash 2 and 3. Their objects wholly
+past the 4:3 columns are still missing (both in issue 0060).

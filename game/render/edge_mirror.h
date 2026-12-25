@@ -17,6 +17,8 @@ struct EdgeMirror {
   std::uint32_t root = 0;
   std::uint32_t first = 0;
   std::uint32_t end = 0;
+  // The slot in it whose packets, and all nearer ones, are mirrored, and before which the image goes: 0 for the first.
+  std::uint32_t from = 0;
   // Only those linked in the table's first `slots` slots; 0 for every slot.
   std::uint32_t slots = 0;
   // Leaves the textured ones out: a sky's colours go on, what stands in it (N. Gin's Earth) does not.

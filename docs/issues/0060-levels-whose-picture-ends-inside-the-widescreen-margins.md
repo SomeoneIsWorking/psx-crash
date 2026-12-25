@@ -15,16 +15,26 @@ Seen at 16:9 on 2026-12-22 and 23, the same in v0.3.1 and after issue 0044's fix
 
 ## Left
 
+- Crash 2 and 3: objects wholly past the 4:3 columns are missing from the margins, since the game's box test leaves them out.
+  Drawing the object queue again with the picture moved a margin each way showed them, but took 20 to 40 M of the 75 to 100 M
+  instructions a frame (Crash 2 0x15 went from 51 M, Crash 3 0x0A from 58 M), so it is not in. To try: skip the second draw on
+  a side no object's box reaches, with the box test done on the host.
 - Crash 3 `warp scene 0x21` (the lava jet-ski level): beside the start the lava itself ends, inside the 4:3 picture
   too; in the margin the black part is larger.
-- Crash 1 `warp scene 0x1A` (a start in front of the same gate as 0x12): the sky still fills the margins beside and below the
-  walls, as the 4:3 list names it there.
 - Crash 3 N. Gin (`warp scene 0x05`): the sky has a hole behind the Earth, so its mirror image can show a dark disc near the
   right edge.
-- Crash 3 `warp scene 0x13` (the plane over the fields, seen 2026-12-25): when the plane banks, the sky's fade to light blue
-  ends in the margins at a hard upright edge, with flat dark blue past it, and a cloud there is cut off. 4:3 shows none of
-  it. The sky is an object, as in N. Gin and the night plane level.
+- Crash 3's opening (0x28): a small black corner at the bottom left.
+- Crash 2: the bottom corners beside the start of 0x16, and the left edge at the start of 0x0E and 0x26.
 - Mirrored edges repeat what stands near the 4:3 edge. Where a level's picture turns, the repeat turns the other way.
+
+## Fixed on 2026-12-25
+
+- A left-out polygon that reaches into the 4:3 columns could stand in front of what the game shows there, a seam at the edge
+  (Crash 3 0x06, 0x1D). `crash::ListedCover` puts it behind.
+- Polygons too wide to mirror were skipped; they are cut to the edge's reach first (Crash 3 0x28).
+- Crash 3 0x13 and 0x1F mirror their sky too. Crash 1 0x1A mirrors its walls in front of the sky that showed beside them.
+- Not a defect in play: Crash 1 scene 0x26 has wrong textures on its objects. It is 0x25's level again without a loading
+  picture, an unused bonus round left on the disc.
 
 ## Fixed on 2026-12-24
 

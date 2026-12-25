@@ -5,8 +5,12 @@
 #include "guest_redraw.h"
 #include "runtime/guest_calls.h"
 
+#include <utility>
+
 namespace crash {
 namespace {
+
+constexpr std::uint32_t kScratchpad = 0x1F800000u;
 
 // The streak words: two u16 scrolls, a z, then the same three as they step.
 constexpr std::array<bool, 4> kStreakHalves{true, false, true, false};
@@ -31,10 +35,25 @@ void ViewEntry::place(Core &core, const Lamp &lamp) const {
 }
 
 void ViewEntry::record(Core &core) {
+  for (std::uint32_t i = 0; i < scratchpad_.size(); ++i) {
+    scratchpad_[i] = core.mem_r32(kScratchpad + 4u * i);
+  }
   entered_[0] = core.mem_r32(facts_.screenShake);
   if (facts_.streakScroll) {
     for (std::uint32_t i = 0; i < kStreakHalves.size(); ++i) {
       entered_[i + 1] = core.mem_r32(*facts_.streakScroll + 4u * i);
+    }
+  }
+  for (std::uint32_t i = 0; i < globals_.size(); ++i) {
+    globals_[i] = core.mem_r32(facts_.globals + 4u * i);
+  }
+  for (std::uint32_t i = 0; facts_.waves && i < enteredWaves_.size(); ++i) {
+    enteredWaves_[i] = core.mem_r32(*facts_.waves + 4u * i);
+  }
+  enteredWake_.clear();
+  if (facts_.wake && (core.mem_r32(facts_.wake->flags) & facts_.wake->flag) != 0u) {
+    for (std::uint32_t i = 0; i < WakeFacts::kWords; ++i) {
+      enteredWake_.push_back(core.mem_r32(facts_.wake->points + 4u * i));
     }
   }
   for (std::size_t i = 0; i < enteredLamps_.size(); ++i) {
@@ -43,6 +62,9 @@ void ViewEntry::record(Core &core) {
 }
 
 void ViewEntry::sample(Core &) {
+  wake_ = enteredWake_;
+  fromWaves_ = toWaves_;
+  toWaves_ = enteredWaves_;
   from_ = to_;
   to_ = entered_;
   fromLamps_ = toLamps_;
@@ -62,10 +84,33 @@ psx::present::MotionCount ViewEntry::write(psx::present::GuestRedraw &redraw, fl
       redraw.writeWord(*facts_.streakScroll + 4u * static_cast<std::uint32_t>(i), word);
     }
   }
+  // A height rises to its top and starts again below zero, the same wave: that step is not blended.
+  for (std::uint32_t i = 0; facts_.waves && i < toWaves_.size(); ++i) {
+    const bool wraps = static_cast<std::int32_t>(toWaves_[i]) < static_cast<std::int32_t>(fromWaves_[i]);
+    redraw.writeWord(*facts_.waves + 4u * i,
+                     wraps ? toWaves_[i] : psx::present::lerpWord(fromWaves_[i], toWaves_[i], t));
+  }
+  // The points stand in the world, so the tick's own serve every in-between.
+  for (std::uint32_t i = 0; i < wake_.size(); ++i) {
+    redraw.writeWord(facts_.wake->points + 4u * i, wake_[i]);
+  }
   return {.drawn = 1, .unpaired = 0};
 }
 
 void ViewEntry::updateReplayed(Core &core, float t) const {
+  for (std::uint32_t i = 0; i < scratchpad_.size(); ++i) {
+    core.mem_w32(kScratchpad + 4u * i, scratchpad_[i]);
+  }
+  // What the objects set since; the shake is blended and the flags keep the objects' logic off.
+  std::vector<std::pair<std::uint32_t, std::uint32_t>> later;
+  for (std::uint32_t i = 0; i < globals_.size(); ++i) {
+    const std::uint32_t address = facts_.globals + 4u * i;
+    const std::uint32_t now = core.mem_r32(address);
+    if (now != globals_[i] && address != facts_.screenShake && address != facts_.frameFlags) {
+      later.emplace_back(address, now);
+      core.mem_w32(address, globals_[i]);
+    }
+  }
   Lamps drawn;
   for (std::size_t i = 0; i < drawn.size(); ++i) {
     drawn[i] = lampAt(core, facts_.lamps[i]);
@@ -86,6 +131,9 @@ void ViewEntry::updateReplayed(Core &core, float t) const {
   }
   for (const Lamp &lamp : drawn) {
     place(core, lamp);
+  }
+  for (const auto &[address, now] : later) {
+    core.mem_w32(address, now);
   }
 }
 

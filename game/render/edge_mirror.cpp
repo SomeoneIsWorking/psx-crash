@@ -7,6 +7,7 @@
 #include "runtime/warn_once.h"
 
 #include <array>
+#include <cmath>
 #include <limits>
 #include <lucent/log.h>
 #include <vector>
@@ -43,46 +44,173 @@ std::int32_t columnOf(std::uint32_t word) {
   return static_cast<std::int16_t>(word & 0xFFFFu);
 }
 
-// `packet` mirrored across the column `edge`; false when it does not show within `reach` columns inside the edge or a
-// corner would lie past what GP0 can name. `inward` is +1 for the left edge and -1 for the right.
-bool mirrored(Packet &packet, std::int32_t edge, std::int32_t reach, std::int32_t inward) {
+// The edge a packet is mirrored across, the columns wanted past it, and which way the picture lies from it: +1 for the
+// left edge and -1 for the right.
+struct Edge {
+  std::int32_t column = 0;
+  std::int32_t reach = 0;
+  std::int32_t inward = 1;
+
+  [[nodiscard]] std::int32_t inside(std::uint32_t word) const {
+    return (columnOf(word) - column) * inward;
+  }
+};
+
+// Where a polygon packet's corners stand: word 1 + corner * stride, its texture word after it, its colour before it.
+struct Shape {
+  std::uint32_t corners = 0;
+  std::uint32_t stride = 0;
+  bool shaded = false;
+  bool textured = false;
+};
+
+// The packet's shape; no corners when it is no polygon.
+Shape shapeOf(const Packet &packet) {
   const std::uint32_t code = packet.words[0] >> kCodeShift;
   if ((code & kPolygonBits) != kPolygon) {
-    return false;
+    return {};
   }
-  const std::uint32_t corners = (code & kQuad) != 0u ? 4u : 3u;
-  const std::uint32_t stride = 1u + ((code & kTextured) != 0u ? 1u : 0u) + ((code & kShaded) != 0u ? 1u : 0u);
-  if (1u + (corners - 1u) * stride >= packet.count) {
-    return false;
+  Shape shape{.corners = (code & kQuad) != 0u ? 4u : 3u,
+              .stride = 1u,
+              .shaded = (code & kShaded) != 0u,
+              .textured = (code & kTextured) != 0u};
+  shape.stride += (shape.textured ? 1u : 0u) + (shape.shaded ? 1u : 0u);
+  if (1u + (shape.corners - 1u) * shape.stride >= packet.count) {
+    return {};
   }
-  std::int32_t nearest = std::numeric_limits<std::int32_t>::max();
-  std::int32_t deepest = std::numeric_limits<std::int32_t>::min();
-  for (std::uint32_t corner = 0; corner < corners; ++corner) {
-    const std::int32_t column = columnOf(packet.words[1u + corner * stride]);
-    const std::int32_t inside = (column - edge) * inward;
-    nearest = std::min(nearest, inside);
-    deepest = std::max(deepest, inside);
-    if (std::abs(2 * edge - column) > kFarthest) {
-      return false;
+  return shape;
+}
+
+// One corner's words and place, apart from its packet.
+struct Corner {
+  std::uint32_t colour = 0;
+  std::uint32_t xy = 0;
+  std::uint32_t texel = 0;
+  psx::gte::WordPlace place{};
+};
+
+float between(float from, float to, float part) {
+  return from + (to - from) * part;
+}
+
+// Each byte of the low `bytes` of two words blended, the rest `from`'s.
+std::uint32_t blendBytes(std::uint32_t from, std::uint32_t to, float part, std::uint32_t bytes) {
+  std::uint32_t out = from;
+  for (std::uint32_t shift = 0; shift < bytes * 8u; shift += 8u) {
+    const float value =
+        between(static_cast<float>((from >> shift) & 0xFFu), static_cast<float>((to >> shift) & 0xFFu), part);
+    out = (out & ~(0xFFu << shift)) | (static_cast<std::uint32_t>(std::lround(value)) << shift);
+  }
+  return out;
+}
+
+Corner blend(const Corner &from, const Corner &to, float part) {
+  const auto high = [](std::uint32_t word) {
+    return static_cast<float>(static_cast<std::int16_t>(word >> 16));
+  };
+  const auto x = std::lround(between(static_cast<float>(columnOf(from.xy)), static_cast<float>(columnOf(to.xy)), part));
+  const auto y = std::lround(between(high(from.xy), high(to.xy), part));
+  Corner out{.colour = blendBytes(from.colour, to.colour, part, 3u),
+             .xy = (static_cast<std::uint32_t>(x) & 0xFFFFu) | (static_cast<std::uint32_t>(y) << 16),
+             .texel = blendBytes(from.texel, to.texel, part, 2u),
+             .place = from.place};
+  if (from.place && to.place) {
+    out.place->x = between(from.place->x, to.place->x, part);
+    out.place->y = between(from.place->y, to.place->y, part);
+    out.place->z = between(from.place->z, to.place->z, part);
+  } else {
+    out.place.reset();
+  }
+  return out;
+}
+
+// The packet's triangles cut to the `depth` columns inside `edge`, for a packet reaching too far to be mirrored whole.
+void cutInto(const Packet &packet, const Shape &shape, const Edge &edge, std::int32_t depth, std::vector<Packet> &out) {
+  std::array<Corner, 4> corners{};
+  for (std::uint32_t corner = 0; corner < shape.corners; ++corner) {
+    const std::uint32_t at = 1u + corner * shape.stride;
+    corners[corner] = {.colour = packet.words[shape.shaded ? at - 1u : 0u],
+                       .xy = packet.words[at],
+                       .texel = shape.textured ? packet.words[at + 1u] : 0u,
+                       .place = packet.places[at]};
+  }
+  for (std::uint32_t first = 0; first + 2u < shape.corners; ++first) {
+    std::vector<Corner> kept;
+    for (std::uint32_t side = 0; side < 3u; ++side) {
+      const Corner &from = corners[first + side];
+      const Corner &to = corners[first + (side + 1u) % 3u];
+      const std::int32_t a = edge.inside(from.xy);
+      const std::int32_t b = edge.inside(to.xy);
+      if (a <= depth) {
+        kept.push_back(from);
+      }
+      if ((a <= depth) != (b <= depth)) {
+        kept.push_back(blend(from, to, static_cast<float>(depth - a) / static_cast<float>(b - a)));
+      }
+    }
+    for (std::uint32_t third = 2; third < kept.size(); ++third) {
+      Packet piece{.count = 3u * shape.stride + (shape.shaded ? 0u : 1u), .site = packet.site};
+      const std::array<const Corner *, 3> of{&kept[0], &kept[third - 1u], &kept[third]};
+      for (std::uint32_t corner = 0; corner < of.size(); ++corner) {
+        const std::uint32_t at = 1u + corner * shape.stride;
+        if (shape.shaded || corner == 0u) {
+          piece.words[at - 1u] = of[corner]->colour;
+        }
+        piece.words[at] = of[corner]->xy;
+        piece.places[at] = of[corner]->place;
+        if (shape.textured) {
+          // The palette and the page stand in the first two corners' words, whoever they are now.
+          const std::uint32_t names = corner < 2u ? packet.words[2u + corner * shape.stride] & 0xFFFF0000u : 0u;
+          piece.words[at + 1u] = names | (of[corner]->texel & 0xFFFFu);
+        }
+      }
+      piece.words[0] = (piece.words[0] & 0x00FFFFFFu) | (packet.words[0] & ~(kQuad << kCodeShift) & 0xFF000000u);
+      out.push_back(piece);
     }
   }
-  if (nearest >= reach || deepest <= 0) {
-    return false;
-  }
-  for (std::uint32_t corner = 0; corner < corners; ++corner) {
-    const std::uint32_t at = 1u + corner * stride;
+}
+
+// Mirrors `packet` across the edge in place.
+void flip(Packet &packet, const Shape &shape, const Edge &edge) {
+  for (std::uint32_t corner = 0; corner < shape.corners; ++corner) {
+    const std::uint32_t at = 1u + corner * shape.stride;
     const std::uint32_t from = packet.words[at];
-    const std::uint32_t to = (from & 0xFFFF0000u) | (static_cast<std::uint32_t>(2 * edge - columnOf(from)) & 0xFFFFu);
-    packet.words[at] = to;
+    packet.words[at] = (from & 0xFFFF0000u) | (static_cast<std::uint32_t>(2 * edge.column - columnOf(from)) & 0xFFFFu);
     if (packet.places[at]) {
       GtePlace place = *packet.places[at];
-      place.x = 2.0F * static_cast<float>(edge) - place.x;
+      place.x = 2.0F * static_cast<float>(edge.column) - place.x;
       // Its view position is another's now, so nothing may read one from the projection.
       place.focal = 0.0F;
       packet.places[at] = place;
     }
   }
-  return true;
+}
+
+// `packet` mirrored across `edge` into `out`, unless it does not show within the edge's reach inside it. One with a
+// corner that would lie past what GP0 can name is cut to that reach first.
+void addMirrored(const Packet &packet, const Edge &edge, std::vector<Packet> &out) {
+  const Shape shape = shapeOf(packet);
+  std::int32_t nearest = std::numeric_limits<std::int32_t>::max();
+  std::int32_t deepest = std::numeric_limits<std::int32_t>::min();
+  bool whole = true;
+  for (std::uint32_t corner = 0; corner < shape.corners; ++corner) {
+    const std::uint32_t word = packet.words[1u + corner * shape.stride];
+    nearest = std::min(nearest, edge.inside(word));
+    deepest = std::max(deepest, edge.inside(word));
+    whole = whole && std::abs(2 * edge.column - columnOf(word)) <= kFarthest;
+  }
+  if (shape.corners == 0u || nearest >= edge.reach || deepest <= 0) {
+    return;
+  }
+  const std::size_t from = out.size();
+  if (whole) {
+    out.push_back(packet);
+  } else {
+    cutInto(packet, shape, edge, edge.reach + 1, out);
+  }
+  for (std::size_t i = from; i < out.size(); ++i) {
+    flip(out[i], shapeOf(out[i]), edge);
+  }
 }
 
 } // namespace
@@ -101,7 +229,8 @@ void mirrorEdges(Core &core, const EdgeMirror &mirror) {
   const std::uint32_t first = mirror.first & kAddressMask;
   const std::uint32_t end = mirror.end & kAddressMask;
   std::vector<Packet> drawn;
-  std::uint32_t node = mirror.root & kAddressMask;
+  const std::uint32_t from = mirror.from != 0u ? mirror.from : mirror.root;
+  std::uint32_t node = from & kAddressMask;
   const std::uint32_t stop = mirror.slots == 0u ? kTableEnd : node + mirror.slots * 4u;
   for (std::uint32_t nodes = 0; (node & kTableEnd) == 0u && node != stop; ++nodes) {
     if (nodes == kMostNodes) {
@@ -120,19 +249,14 @@ void mirrorEdges(Core &core, const EdgeMirror &mirror) {
       }
       mem.readPlaces(node + 4u, std::span(packet.places.data(), count));
       packet.site = mem.placingSite(node + 4u, words);
-      Packet other = packet;
-      if (mirrored(packet, mirror.retail.left, left, 1)) {
-        drawn.push_back(packet);
-      }
-      if (mirrored(other, mirror.retail.right, right, -1)) {
-        drawn.push_back(other);
-      }
+      addMirrored(packet, {.column = mirror.retail.left, .reach = left, .inward = 1}, drawn);
+      addMirrored(packet, {.column = mirror.retail.right, .reach = right, .inward = -1}, drawn);
     }
     node = tag & kAddressMask;
   }
   lucent::debug(kChannel, "{} polygons mirrored past the edges", drawn.size());
   // The screen's clear may be linked at the root itself, later.
-  const std::uint32_t before = mem.mem_r32(mirror.root) & kAddressMask;
+  const std::uint32_t before = mem.mem_r32(from) & kAddressMask;
   for (const Packet &packet : drawn) {
     core.hostPackets.insertBefore(core,
                                   mirror.root,

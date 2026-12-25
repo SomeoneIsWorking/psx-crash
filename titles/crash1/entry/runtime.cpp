@@ -4,6 +4,7 @@
 #include "crash1/entry/session.h"
 #include "crash1/frame/frame_driver.h"
 #include "crash1/input/controls.h"
+#include "crash1/input/stick_walk.h"
 #include "crash1/render/object_cull.h"
 #include "crash1/render/screen_sprites.h"
 #include "crash1/render/world_margins.h"
@@ -25,6 +26,7 @@ void Runtime::registerOverrides(Game &game) {
   WorldMargins::registerOverride(game.core);
   ScreenSprites::registerOverride(game.core);
   SpareColumn::registerOverride(game.core);
+  StickWalk::registerOverride(game.core);
   DrawReplay::registerOverrides(game.core);
   GameSave::registerOverrides(game);
   MenuContinue::registerOverrides(game);

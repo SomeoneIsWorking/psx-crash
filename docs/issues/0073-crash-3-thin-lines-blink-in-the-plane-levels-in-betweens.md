@@ -1,7 +1,7 @@
 ---
 id: 73
 title: "Crash 3: the thin line an object's script draws is missing from the in-betweens"
-status: open
+status: resolved
 symptom: "In the plane levels 0x17 and 0x1F a 7-pixel line (a shot's trace) is drawn on every second picture only"
 state_items: S007
 tags: crash3,fps60,interpolation
@@ -21,8 +21,7 @@ two of the object's vectors straight into the ordering table while the object's 
 the line again. In the level files the op stands in BarOC, ZeppC, VLAOC, FruiC and PartC, mostly as `0x51E17E08`: from the position
 (+0x60) to the vector at +0x9C, in the colours at +0x28 and +0x34.
 
-## Next
+## Fix
 
-The replay has to know which objects drew a line in the tick. The handler is reached by `jr`, so it cannot be an override
-(psxport `AGENTS.md`, Image-scoped native calls); a line's object need not be queued, so `Gfx_QueueObject` does not see it. Once known, the
-line is the op run again for that object, with +0x9C blended as the position is.
+`crash::ScriptLines` notes a script's line where the op asks for its two ends (`Gool_OperandAddress`, reached by `jal`), with the object and its
+place in the walk. A replay draws the line again there, its ends blended. The replay at t = 1 now equals the real frame in 0x17 and 0x1F.

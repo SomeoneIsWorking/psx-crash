@@ -8,6 +8,7 @@
 #include "crash1/render/sky_mirror.h"
 #include "crash1/render/world_sheet.h"
 #include "render/edge_mirror.h"
+#include "render/listed_cover.h"
 
 #include "core.h"
 #include "emit_memory.h"
@@ -67,6 +68,8 @@ inline constexpr std::array<std::uint32_t, 17> kMirrored{0x06u,
                                                          0x2Du,
                                                          0x37u,
                                                          0x39u};
+// The mirrored level whose list names the sky though walls hide it: there the mirror image lies in front of the sky.
+inline constexpr std::uint32_t kMirroredOverSky = 0x1Au;
 inline constexpr std::uint32_t kListEntries = 4u;
 inline constexpr std::uint32_t kWorldShift = 12u;
 inline constexpr std::uint32_t kPolygonMask = 0xFFFu;
@@ -152,6 +155,8 @@ struct Call {
   std::uint32_t slotBase = 0;
   std::uint32_t animFrame = 0;
   std::uint32_t tailWord = 0;
+  // Where the routine's packets begin, and the tail they end at.
+  std::uint32_t first = 0;
   std::uint32_t tail = 0;
   std::uint32_t end = 0;
 };
@@ -174,6 +179,10 @@ public:
       : c_(core), canvas_(canvas), mirrored_(mirrored), listedSlots_(kMaxWorlds * kMaxPolygons, kNoSlot) {}
 
   void draw(const Call &call);
+  // The edges' mirror image drawn right in front of the sky instead of behind everything.
+  void mirrorOverSky(const crash::EdgeMirror &mirror) {
+    overSky_ = mirror;
+  }
 
 private:
   void collect(std::uint32_t world, std::uint32_t slotBase);
@@ -191,6 +200,7 @@ private:
   Core &c_;
   psx::present::CullWindow canvas_;
   bool mirrored_;
+  std::optional<crash::EdgeMirror> overSky_;
   // Each listed polygon's own slot, by world and polygon.
   std::vector<std::uint16_t> listedSlots_;
   std::vector<Candidate> candidates_;
@@ -392,6 +402,10 @@ void Margins::draw(const Call &call) {
     }
   }
   placeAsListed(call);
+  if (overSky_) {
+    overSky_->from = call.ot + std::min(nearest_[kSkyWorld] + 1u, kSlotMask) * 4u;
+    crash::mirrorEdges(c_, *overSky_);
+  }
   drawSkies(worlds, call);
   drawDunes(worlds, call);
   // Farthest slot first, and the farthest first within a slot: each slot's packets are linked in drawing order.
@@ -485,11 +499,28 @@ void Margins::drawSheet(std::uint32_t world, const WorldSheet &sheet, std::uint3
 }
 
 void Margins::insertPackets(const Call &call) {
+  std::uint32_t pastSkies = 0u;
+  for (std::uint32_t world = 0; world < kMaxWorlds; ++world) {
+    if (listed_[world] && SkyMirror::isSky(c_, c_.mem_r32(kWorldTable + world * kWorldBytes + kWorldHeader))) {
+      pastSkies = std::max(pastSkies, nearest_[world] + 1u);
+    }
+  }
+  crash::ListedCover cover(c_,
+                           {.orderingTable = call.ot,
+                            .slots = DrawContext::kOtEntries,
+                            .pastBackdrops = pastSkies,
+                            .first = call.first,
+                            .end = call.tail,
+                            .columns = {.left = -kHalfWidth, .right = kHalfWidth},
+                            .top = -kHalfHeight,
+                            .bottom = kHalfHeight});
   for (const Packet &packet : packets_) {
+    const auto words = std::span(packet.triangle.words.data(), packet.triangle.count);
+    const std::uint32_t slot = cover.slotFor(words, packet.slot);
     c_.hostPackets.insertBefore(c_,
                                 call.ot,
-                                linkOf(c_.mem_r32(call.ot + packet.slot * 4u)),
-                                {.words = std::span(packet.triangle.words.data(), packet.triangle.count),
+                                linkOf(c_.mem_r32(call.ot + slot * 4u)),
+                                {.words = words,
                                  .places = std::span(packet.triangle.places.data(), packet.triangle.count),
                                  .marginsOnly = true},
                                 packet.site);
@@ -510,6 +541,7 @@ template <std::uint32_t Entry> void transformWorlds(Core *core) {
     return;
   }
   const DrawContext context(*core);
+  call.first = first;
   call.tail = core->mem_r32(call.tailWord);
   call.end = context.end();
   if (call.tailWord != context.tailWord() || call.ot != context.ot() || call.tail >= call.end) {
@@ -518,15 +550,18 @@ template <std::uint32_t Entry> void transformWorlds(Core *core) {
     return;
   }
   const bool mirrored = crash::isLevelIn(*core, exe::gp_pbak_mode, kMirrored);
-  if (mirrored) {
-    crash::mirrorEdges(*core,
-                       {.root = call.ot,
-                        .first = first,
-                        .end = call.tail,
-                        .retail = {.left = -kHalfWidth, .right = kHalfWidth},
-                        .canvas = {.left = canvas.left - kHalfWidth, .right = canvas.right - kHalfWidth}});
+  const crash::EdgeMirror mirror{.root = call.ot,
+                                 .first = first,
+                                 .end = call.tail,
+                                 .retail = {.left = -kHalfWidth, .right = kHalfWidth},
+                                 .canvas = {.left = canvas.left - kHalfWidth, .right = canvas.right - kHalfWidth}};
+  Margins margins(*core, canvas, mirrored);
+  if (core->mem_r32(exe::gp_pbak_mode) == kMirroredOverSky) {
+    margins.mirrorOverSky(mirror);
+  } else if (mirrored) {
+    crash::mirrorEdges(*core, mirror);
   }
-  Margins(*core, canvas, mirrored).draw(call);
+  margins.draw(call);
 }
 
 // Gpu_RResetOT(ot, entries) rebuilds a table, and the margin packets inserted into it go with its links: Gpu_Update

@@ -1,7 +1,8 @@
 // view_entry.h — what Gfx_UpdateView reads that is not the same once the frame is drawn, as each real call found it:
 // the screen shake and, where the title scrolls streaks there, their scroll, which it steps when unpaused; and the
-// places of the objects the glow levels take as lamps, which move after it. Each in-between's own call starts from the
-// blend of two entries.
+// places of the objects the glow levels take as lamps, which move after it. The scratchpad too: the world's drawer
+// looks up a far polygon's texture level past the end of its table there, in whatever the frame before left. Each
+// in-between's own call starts from the blend of two entries.
 #pragma once
 
 #include "motion_set.h"
@@ -10,6 +11,7 @@
 #include <array>
 #include <cstdint>
 #include <tuple>
+#include <vector>
 
 class Core;
 
@@ -26,8 +28,8 @@ public:
   void record(Core &core);
   void sample(Core &core) override;
   psx::present::MotionCount write(psx::present::GuestRedraw &redraw, float t) const override;
-  // Gfx_UpdateView inside a replay at `t`: its original with the lamps where its two entries put them. The objects
-  // stand at their own places again afterwards.
+  // Gfx_UpdateView inside a replay at `t`: its original over the real call's scratchpad and globals, with the lamps
+  // where its two entries put them. The objects stand at their own places again afterwards.
   void updateReplayed(Core &core, float t) const;
 
 private:
@@ -49,6 +51,16 @@ private:
   Words entered_{};
   Words from_{};
   Words to_{};
+  std::array<std::uint32_t, 256> scratchpad_{};
+  std::array<std::uint32_t, 160> globals_{};
+  // The waves' heights at the last two entries.
+  using Waves = std::array<std::uint32_t, 16>;
+  Waves enteredWaves_{};
+  Waves fromWaves_{};
+  Waves toWaves_{};
+  // The wake's points, only while the scene draws it.
+  std::vector<std::uint32_t> enteredWake_;
+  std::vector<std::uint32_t> wake_;
   Lamps enteredLamps_{};
   Lamps fromLamps_{};
   Lamps toLamps_{};

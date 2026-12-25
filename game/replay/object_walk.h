@@ -5,8 +5,10 @@
 #pragma once
 
 #include "replay/replay_facts.h"
+#include "replay/script_lines.h"
 
 #include <cstdint>
+#include <optional>
 #include <vector>
 
 class Core;
@@ -27,19 +29,29 @@ public:
 
 class ObjectWalk {
 public:
-  explicit ObjectWalk(const ReplayFacts &facts) : facts_(facts) {}
+  explicit ObjectWalk(const ReplayFacts &facts) : facts_(facts), lines_(facts) {}
 
-  // Obj_ForEachList and Gfx_QueueObject.
+  // Obj_ForEachList, Gfx_QueueObject and the scripts' lines.
   static void registerOverrides(Core &core, const ReplayFacts &facts);
 
 private:
   static void forEachListOverride(Core *core);
   static void queueOverride(Core *core);
-  void forEachList(Core &core, QueuePoses *poses, HudQueue *hud);
+  static void operandOverride(Core *core);
+  void replay(Core &core, float t, QueuePoses *poses);
+  void forEachList(Core &core, std::optional<float> replaying, QueuePoses *poses, HudQueue *hud);
   void queue(Core &core, QueuePoses *poses, HudQueue *hud);
 
+  struct Queued {
+    std::uint32_t object = 0;
+    std::uint32_t textureClock = 0;
+  };
+
   const ReplayFacts &facts_;
-  std::vector<std::uint32_t> queued_;
+  std::vector<Queued> queued_;
+  // The one a replay is queueing now.
+  const Queued *replayed_ = nullptr;
+  ScriptLines lines_;
 };
 
 } // namespace crash

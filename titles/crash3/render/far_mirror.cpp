@@ -11,8 +11,8 @@
 namespace crash3 {
 namespace {
 
-// N. Gin, the jet-ski levels and the night plane level.
-constexpr std::array<std::uint32_t, 6> kSkies{0x05u, 0x0Du, 0x17u, 0x19u, 0x21u, 0x27u};
+// N. Gin, the jet-ski levels and the plane levels.
+constexpr std::array<std::uint32_t, 8> kSkies{0x05u, 0x0Du, 0x13u, 0x17u, 0x19u, 0x1Fu, 0x21u, 0x27u};
 constexpr std::uint32_t kAllMemory = 0x00FFFFFFu;
 
 } // namespace
