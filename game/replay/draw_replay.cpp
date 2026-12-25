@@ -26,9 +26,11 @@ void DrawReplay::sampleOverride(Core *core) {
 
 void DrawReplay::updateViewOverride(Core *core) {
   DrawReplay &replay = session(*core).drawReplay();
-  if (!replay.frame().replaying()) {
-    replay.view_.record(*core);
+  if (const std::optional<float> t = replay.frame().replaying()) {
+    replay.view_.updateReplayed(*core, *t);
+    return;
   }
+  replay.view_.record(*core);
   (void)completeOriginal(*core, replay.facts_.updateView);
 }
 
