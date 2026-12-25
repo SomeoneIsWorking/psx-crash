@@ -82,12 +82,12 @@ Pictures in widescreen with the resolution raised.
 
 ## Known problems
 
-In v0.3.7, the current release:
+In v0.3.8, the current release:
 
 - **None of the three games has been played through to the end in this port.** Levels in all three load and play.
-- In widescreen, a few spots at the sides are still wrong: the sky shows beside the walls in one level of Crash Bandicoot,
-  the lava stops short beside the start of one level of Warped, and pale pieces show at the right edge in snow levels of Crash 2. Where a level has nothing past the original picture's edge, its mirror image fills the
-  side. Setting the picture to 4:3 avoids all of it.
+- In widescreen, a few spots at the sides are still wrong: the sky shows beside the walls in one level of Crash Bandicoot, and
+  the lava stops short beside the start of one level of Warped. Where a level has nothing past the original picture's edge, its
+  mirror image fills the side. Setting the picture to 4:3 avoids all of it.
 - Crash Bandicoot can drop frames.
 - On a Mac, only the first game has been played, briefly, on an Apple silicon model. The other two are untried there.
 
