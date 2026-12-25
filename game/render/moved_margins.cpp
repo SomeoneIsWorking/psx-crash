@@ -24,12 +24,21 @@ inline constexpr std::uint32_t kQuad = 0x08u;
 inline constexpr std::uint32_t kTextured = 0x04u;
 inline constexpr std::uint32_t kDot = 0x68u;
 
-// The leftmost and rightmost corner; none for a packet that is neither polygon nor dot.
+// A draw mode by itself, with or without the empty word after it.
+bool isModeAlone(std::span<const std::uint32_t> words) {
+  return !words.empty() && words[0] >> 24 == kDrawMode && words.size() <= 2u;
+}
+
+// The leftmost and rightmost corner; none for a packet that draws neither polygon nor dot.
 std::optional<std::pair<int, int>> columnsOf(std::span<const std::uint32_t> words) {
   if (words.size() < 2u) {
     return std::nullopt;
   }
   const std::uint32_t op = words[0] >> 24;
+  if (op == kDrawMode) {
+    const psx::gpu::PacketColumns drawn = psx::gpu::packetColumns(words);
+    return drawn.empty() ? std::nullopt : std::optional(std::pair(drawn.left, drawn.right - 1));
+  }
   std::uint32_t corners = 1u;
   std::uint32_t stride = 1u;
   if ((op & kPolygonBits) == kPolygon) {
@@ -63,6 +72,11 @@ bool droppedAt43(std::span<const std::uint32_t> words) {
   return columns && (columns->second < 0 || columns->first >= world::kScreenColumns);
 }
 
+bool insideOf43(std::span<const std::uint32_t> words) {
+  const auto columns = columnsOf(words);
+  return columns && columns->first >= 0 && columns->second < world::kScreenColumns;
+}
+
 void collectMoved(const psx::present::EmitMemory &mem,
                   const MovedRun &run,
                   const Wanted &wanted,
@@ -86,7 +100,7 @@ void collectMoved(const psx::present::EmitMemory &mem,
       const auto words = std::span(packet.words.data(), packet.count);
       const auto places = std::span(packet.places.data(), packet.count);
       mem.readWords(node + 4u, words);
-      if (words[0] >> 24 == kDrawMode) {
+      if (isModeAlone(words)) {
         mode = packet;
       } else {
         const std::array<std::uint32_t, kMarginPacketWords> drawn = packet.words;

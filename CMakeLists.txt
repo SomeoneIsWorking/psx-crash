@@ -81,6 +81,7 @@ add_library(
   "${CMAKE_CURRENT_SOURCE_DIR}/game/render/morph_reader.cpp"
   "${CMAKE_CURRENT_SOURCE_DIR}/game/render/listed_cover.cpp"
   "${CMAKE_CURRENT_SOURCE_DIR}/game/render/moved_margins.cpp"
+  "${CMAKE_CURRENT_SOURCE_DIR}/game/render/object_margins.cpp"
   "${CMAKE_CURRENT_SOURCE_DIR}/game/render/pause_margins.cpp"
   "${CMAKE_CURRENT_SOURCE_DIR}/game/render/world_default.cpp"
   "${CMAKE_CURRENT_SOURCE_DIR}/game/render/world_margins.cpp"

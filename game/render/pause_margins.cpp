@@ -15,8 +15,10 @@ namespace {
 
 // The two buffers stand side by side, a 4:3 picture wide each.
 constexpr std::int32_t kBufferWidth = 512;
-// Columns inside the edge the sides continue from.
-constexpr std::int32_t kStrip = 8;
+// Columns inside each edge the sides continue from. The game leaves them black beside its window and panels, so they
+// are held like the sides.
+constexpr std::int32_t kLeftStrip = 9;
+constexpr std::int32_t kRightStrip = 11;
 
 // POLY_FT4 without shading, and its 15-bit texture page of a VRAM column.
 constexpr std::uint32_t kTexturedQuad = 0x2D808080u;
@@ -45,27 +47,25 @@ std::optional<std::uint32_t> next(Core &core, std::uint32_t node) {
 
 } // namespace
 
-bool lastEntryEmpty(Core &core, const PauseFacts &facts, std::uint32_t orderingTable) {
-  return !next(core, lastEntry(facts, orderingTable));
-}
-
-void holdPausedMargins(Core &core, const PauseFacts &facts, std::uint32_t frame, std::uint32_t orderingTable) {
-  const auto drawn = psx::present::frameWindows(core).drawn;
-  if (core.mem_r32(facts.paused) == 0u || drawn.total() == 0) {
-    return;
-  }
+PauseWindow pauseWindow(Core &core, const PauseFacts &facts, std::uint32_t frame) {
   const auto environment = [&](std::uint32_t halfword) {
     return std::int32_t{static_cast<std::int16_t>(core.mem_r16(frame + facts.drawEnv + halfword * 2u))};
   };
-  const std::int32_t left = environment(0);
   const std::int32_t top = environment(1);
-  const std::int32_t bottom = top + environment(3);
-  const std::int32_t offsetX = environment(4);
-  // The pause's first and last pictures are not shrunk yet: the level itself still fills the sides.
-  if (offsetX == left) {
+  return {.left = environment(0),
+          .top = top,
+          .bottom = top + environment(3),
+          .offsetX = environment(4),
+          .offsetY = environment(5)};
+}
+
+void holdPausedMargins(Core &core, const PauseFacts &facts, const PauseWindow &window, std::uint32_t orderingTable) {
+  const auto drawn = psx::present::frameWindows(core).drawn;
+  const auto [left, top, bottom, offsetX, offsetY, covered] = window;
+  // Before the window shrinks and once it is whole again the level itself fills the sides.
+  if (core.mem_r32(facts.paused) == 0u || drawn.total() == 0 || (!covered && offsetX == left)) {
     return;
   }
-  const std::int32_t offsetY = environment(5);
   const std::int32_t held = left ^ kBufferWidth;
   std::uint32_t last = lastEntry(facts, orderingTable);
   while (const auto node = next(core, last)) {
@@ -73,9 +73,10 @@ void holdPausedMargins(Core &core, const PauseFacts &facts, std::uint32_t frame,
   }
   // A texture that maps the other buffer pixel for pixel continues into its margins (psxport docs/presentation.md,
   // Displayed-buffer read).
-  for (const std::int32_t inside : {0, kBufferWidth - kStrip}) {
+  for (const std::int32_t inside : {0, kBufferWidth - kRightStrip}) {
+    const std::int32_t strip = inside == 0 ? kLeftStrip : kRightStrip;
     const std::int32_t x0 = left + inside - offsetX;
-    const std::int32_t x1 = x0 + kStrip;
+    const std::int32_t x1 = x0 + strip;
     const std::int32_t y0 = top - offsetY;
     const std::int32_t y1 = bottom - offsetY;
     // A black texel is not drawn: without black under the held side the level shows through its black parts.
@@ -84,11 +85,10 @@ void holdPausedMargins(Core &core, const PauseFacts &facts, std::uint32_t frame,
     const std::array<std::uint32_t, 5> black{
         kBlackQuad, halves(outer0, y0), halves(outer1, y0), halves(outer0, y1), halves(outer1, y1)};
     const std::array<psx::gte::WordPlace, black.size()> flat{};
-    core.hostPackets.insertAfter(
-        core, orderingTable, last, {.words = std::span(black), .places = std::span(flat), .marginsOnly = true}, 0u);
+    core.hostPackets.insertAfter(core, orderingTable, last, {.words = std::span(black), .places = std::span(flat)}, 0u);
     const auto column = static_cast<std::uint32_t>(held + inside);
     const auto u0 = static_cast<std::int32_t>(column % kPageColumns);
-    const std::int32_t u1 = u0 + kStrip;
+    const std::int32_t u1 = u0 + strip;
     const std::uint32_t page = column / kPageColumns | kDirectColour;
     const std::array<std::uint32_t, 9> words{kTexturedQuad,
                                              halves(x0, y0),
@@ -101,7 +101,7 @@ void holdPausedMargins(Core &core, const PauseFacts &facts, std::uint32_t frame,
                                              texel(u1, bottom)};
     const std::array<psx::gte::WordPlace, words.size()> places{};
     core.hostPackets.insertAfter(
-        core, orderingTable, last, {.words = std::span(words), .places = std::span(places), .marginsOnly = true}, 0u);
+        core, orderingTable, last, {.words = std::span(words), .places = std::span(places)}, 0u);
   }
 }
 

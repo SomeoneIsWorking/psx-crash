@@ -6,7 +6,7 @@ symptom: "At 16:9 the sky, the haze or the world stops at or just past the 4:3 e
 state_items: S006
 tags: crash1,crash2,crash3,widescreen
 created: 2026-12-23
-updated: 2026-12-25
+updated: 2026-12-26
 ---
 
 # 0060 — Levels whose picture ends inside the widescreen margins
@@ -15,17 +15,22 @@ Seen at 16:9 on 2026-12-22 and 23, the same in v0.3.1 and after issue 0044's fix
 
 ## Left
 
-- Crash 2 and 3: objects wholly past the 4:3 columns are missing from the margins, since the game's box test leaves them out.
-  Drawing the object queue again with the picture moved a margin each way showed them, but took 20 to 40 M of the 75 to 100 M
-  instructions a frame (Crash 2 0x15 went from 51 M, Crash 3 0x0A from 58 M), so it is not in. To try: skip the second draw on
-  a side no object's box reaches, with the box test done on the host.
 - Crash 3 `warp scene 0x21` (the lava jet-ski level): beside the start the lava itself ends, inside the 4:3 picture
   too; in the margin the black part is larger.
 - Crash 3 N. Gin (`warp scene 0x05`): the sky has a hole behind the Earth, so its mirror image can show a dark disc near the
   right edge.
 - Crash 3's opening (0x28): a small black corner at the bottom left.
-- Crash 2: the bottom corners beside the start of 0x16, and the left edge at the start of 0x0E and 0x26.
 - Mirrored edges repeat what stands near the 4:3 edge. Where a level's picture turns, the repeat turns the other way.
+
+## Fixed on 2026-12-26
+
+- Crash 2 and 3: objects wholly past the 4:3 columns were missing at the sides, since the game's box test leaves them out.
+  `crash::ObjectMargins` watches the one draw of the object queue: which node's box the test refused and on which side it lies
+  (worked out on the host), and which node's packets cross an edge. Only those nodes, one or two of about twenty, are drawn
+  again with the picture moved by a margin, and what the first draw left out is added at the sides. Seen in Crash 2 0x15,
+  0x1E, 0x16, 0x0E, 0x26 and 0x10 and Crash 3 0x28, 0x1D, 0x06, 0x0A, 0x0B, 0x05, 0x21 and 0x19 (the flags of 0x0A's left
+  pole and 0x1D's bird were missing before). The queue itself holds no more than before, so its size did not matter.
+- Crash 2: 0x16, 0x0E and 0x26 fill their sides at the start; nothing is left of the gaps noted there.
 
 ## Fixed on 2026-12-25
 

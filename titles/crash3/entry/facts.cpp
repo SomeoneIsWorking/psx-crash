@@ -343,7 +343,12 @@ constexpr crash::HudQueueFacts kHudQueue{
     .drawCursor = 0x1F800014u,
     .orderingTable = kReplay.orderingTable,
     .drawText = exe::Gfx_DrawText,
-    .pause = {.paused = exe::g_Paused, .drawEnv = 0x2034u, .slots = 0x800u},
+    .pause = {.paused = exe::g_Paused, .drawEnv = 0x2034u, .cover = 0x80017834u, .slots = 0x800u},
+    .margins = {.mainReturn = exe::Sys_MainLoop + 0x76Cu,
+                .boxTest = exe::Gfx_ObjectBoxTest,
+                .boxExtent = 0x1FE0u,
+                .boxNear = 0xC8u,
+                .projection = 0x120u},
     .afterObjects = mirrorSky,
 };
 

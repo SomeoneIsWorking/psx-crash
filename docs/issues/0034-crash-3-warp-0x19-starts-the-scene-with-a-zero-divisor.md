@@ -1,12 +1,12 @@
 ---
 id: 34
 title: "Crash 3 `warp scene 0x19` starts the scene with a zero divisor a console would trap on"
-status: open
+status: resolved
 symptom: after `warp scene 0x19` the guest divides by zero at 0x8001F724; a console takes the guard's break 7 into the BIOS handler
 state_items: S008
 tags: crash3,warp
 created: 2026-10-29
-updated: 2026-12-05
+updated: 2026-12-26
 ---
 
 Reproduce: `crash_port` headless, `pick crash3`, `warp scene 0x19`. A few frames into the scene load the block at 0x8001F724
@@ -21,3 +21,9 @@ console reaches, and no console oracle has compared it.
 ## Where it stands (session transcripts, 2026-12-05)
 
 The session transcripts (2026-10-29 to 2026-12-05) hold no later trace of the a1 word at 0x8001F724 and no fix; the user never mentioned it. Stays open.
+
+## Resolved on 2026-12-26
+
+The divisor is the shown frame's elapsed time (`g_DisplayBuffer`'s +0x18), 0 only while a scene has shown no frame yet. With
+the title owning its frame loop the scene no longer reads it that early: `warp scene 0x19` runs with no `[break]` line, and the
+level plays. If it did happen, the port would go on with the result the processor gives, so nothing stops in play.

@@ -5,6 +5,7 @@
 #pragma once
 
 #include "gool/hud_placement.h"
+#include "render/object_margins.h"
 #include "render/pause_margins.h"
 
 #include <array>
@@ -33,13 +34,15 @@ struct HudQueueFacts {
   // Gfx_QueueObject draws the texts.
   std::uint32_t drawText;
   PauseFacts pause;
+  ObjectMarginFacts margins;
   // What the title adds to the ordering table once the queue is drawn; null for nothing.
   void (*afterObjects)(Core &core, std::uint32_t orderingTable) = nullptr;
 };
 
 class HudQueue {
 public:
-  HudQueue(const HudQueueFacts &facts, HudPlacement &placement) : facts_(facts), placement_(placement) {}
+  HudQueue(const HudQueueFacts &facts, HudPlacement &placement)
+      : facts_(facts), placement_(placement), margins_(facts.margins) {}
 
   // Gfx_DrawObjects, its node leaf and Gfx_DrawText.
   static void registerOverrides(Core &core, const HudQueueFacts &facts);
@@ -60,17 +63,22 @@ private:
   static void drawObjectsOverride(Core *core);
   static void nodeStartOverride(Core *core);
   static void drawTextOverride(Core *core);
+  static void boxTestOverride(Core *core);
+  static void pauseCoverOverride(Core *core);
   void drawObjects(Core &core);
   // Before the objects: a buffer the world filled past half goes to the host, for the retail code never tests its end.
   void makeRoom(Core &core, std::uint32_t frame);
   void nodeStart(Core &core);
   void drawText(Core &core);
+  void pauseCover(Core &core);
   void move(Core &core, std::uint32_t orderingTable, const Drawn &drawn);
   // The real frame's texts or a replay's.
   std::vector<Drawn> &texts(Core &core);
 
   const HudQueueFacts &facts_;
   HudPlacement &placement_;
+  ObjectMargins margins_;
+  std::uint32_t frame_ = 0; // the frame whose objects were drawn last, until its end
   std::vector<Drawn> nodes_;
   std::array<std::vector<Drawn>, 2> texts_;
 };

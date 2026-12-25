@@ -98,6 +98,7 @@ Frame loop: not owned. Each step runs the core loop iteration (`iteration` in ea
 | `crash2::WorldRenderer` | `titles/crash2/render/world_*` | Crash 2's `world::Title` and registration (`world_renderer`), its own colour and vertex modes (`world_modes`) and the light around Crash (`world_light`) |
 | `crash3::WorldRenderer` | `titles/crash3/render/world_*` | Crash 3's `world::Title` and registration (`world_renderer`) and its underwater mode (`world_underwater`) |
 | `crash::mirrorEdges` | `game/render/edge_mirror.*` | The polygons near a 4:3 edge linked again as their mirror image across it, behind everything else and in the margins only; each title lists the levels whose geometry ends inside a wide picture |
+| `crash::ObjectMargins` | `game/render/object_margins.*` | Crash 2 and 3: the objects wholly or partly past the 4:3 columns, their nodes of the queue drawn again for that side only |
 | `crash::collectMoved` | `game/render/moved_margins.*` | What a drawer linked when run again with the picture moved, moved back and put in as margins-only packets (`crash3::SceneMargins`) |
 | `crash::ListedCover` | `game/render/listed_cover.*` | Which slot shows at a point of the 4:3 picture, so that a left-out world polygon reaching into it goes behind |
 | `crash3::mirrorSky` | `titles/crash3/render/far_mirror.*` | The same for the levels without a world: the untextured polygons of the ordering table's farthest slot, where the sky object is |

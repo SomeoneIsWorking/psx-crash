@@ -20,8 +20,8 @@ class EmitMemory;
 
 namespace crash {
 
-// The longest packet a drawer links (a shaded, textured quad).
-inline constexpr std::uint32_t kMarginPacketWords = 12u;
+// The longest packet a drawer links (Crash 3's fading triangle: two draw modes, a flat and a textured polygon).
+inline constexpr std::uint32_t kMarginPacketWords = 16u;
 
 struct MarginPacket {
   std::uint32_t before = 0; // the packet it is drawn ahead of, or the end of the table
@@ -47,6 +47,8 @@ struct MovedRun {
 
 // Whether every corner is left of the 4:3 picture, or every one right of it, so the retail column tests drop it.
 [[nodiscard]] bool droppedAt43(std::span<const std::uint32_t> words);
+// Whether every corner is inside its columns, so nothing of it is in a margin.
+[[nodiscard]] bool insideOf43(std::span<const std::uint32_t> words);
 
 // The packets the run linked that `wanted` takes (its address and words back in place), in walk order, appended to
 // `out`. A draw mode goes with the first packet after it.

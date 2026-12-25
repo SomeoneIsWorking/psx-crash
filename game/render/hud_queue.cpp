@@ -9,6 +9,7 @@
 #include "runtime/session.h"
 
 #include <string_view>
+#include <utility>
 
 namespace crash {
 namespace {
@@ -38,13 +39,18 @@ void HudQueue::drewText(Core &core, std::uint32_t frame, std::uint32_t object, s
 
 void HudQueue::drawObjects(Core &core) {
   const std::uint32_t frame = core.r[psx::cpu::kA1];
+  frame_ = frame;
   nodes_.clear();
   makeRoom(core, frame);
+  if (core.mem_r32(facts_.pause.paused) == 0u) {
+    margins_.open(core, frame + facts_.orderingTable, facts_.pause.slots);
+  }
   // A heavy scene's objects can outlast a turn.
   if (!completeOriginal(core, facts_.drawObjects)) {
     return;
   }
-  std::uint32_t end = cursor(core, frame);
+  const std::uint32_t last = cursor(core, frame);
+  std::uint32_t end = last;
   for (auto node = nodes_.rbegin(); node != nodes_.rend(); ++node) {
     node->end = end;
     end = node->first;
@@ -58,13 +64,13 @@ void HudQueue::drawObjects(Core &core) {
   if (facts_.afterObjects != nullptr) {
     facts_.afterObjects(core, frame + facts_.orderingTable);
   }
-  holdPausedMargins(core, facts_.pause, frame, frame + facts_.orderingTable);
+  margins_.draw(core, facts_.drawObjects, last);
 }
 
 void HudQueue::makeRoom(Core &core, std::uint32_t frame) {
   const std::uint32_t begin = core.mem_r32(frame + facts_.framePrimitives);
   const std::uint32_t half = facts_.primitiveBytes / 2u;
-  // The pause screen is picked by what the table links (lastEntryEmpty), and its frames are light.
+  // A paused frame is light.
   if (cursor(core, frame) - begin <= half || core.mem_r32(facts_.pause.paused) != 0u) {
     return;
   }
@@ -99,20 +105,20 @@ void HudQueue::drawText(Core &core) {
   const std::uint32_t orderingTable = core.r[psx::cpu::kA3];
   const std::uint32_t frame = orderingTable - facts_.orderingTable;
   const std::uint32_t first = cursor(core, frame);
-  const bool under = !lastEntryEmpty(core, facts_.pause, orderingTable);
   if (!completeOriginal(core, facts_.drawText)) {
     return;
   }
   move(core, orderingTable, {.object = object, .first = first, .end = cursor(core, frame)});
-  if (!under && !lastEntryEmpty(core, facts_.pause, orderingTable)) {
-    holdPausedMargins(core, facts_.pause, frame, orderingTable);
-  }
 }
 
 void HudQueue::nodeStart(Core &core) {
   if (core.r[psx::cpu::kRa] == facts_.nodeReturn && psx::present::frameWindows(core).drawn.total() != 0) {
-    nodes_.push_back(
-        {.object = core.mem_r32(core.r[psx::cpu::kSp] + facts_.nodeObject), .first = core.mem_r32(facts_.drawCursor)});
+    const std::uint32_t entry = core.r[psx::cpu::kSp];
+    const std::uint32_t object = core.mem_r32(entry + facts_.nodeObject);
+    const std::uint32_t first = core.mem_r32(facts_.drawCursor);
+    if (!margins_.nodeStart(core, entry, object, first)) {
+      nodes_.push_back({.object = object, .first = first});
+    }
   }
   (void)completeOriginal(core, facts_.nodeStart);
 }
@@ -129,9 +135,29 @@ void HudQueue::drawTextOverride(Core *core) {
   session(*core).hudQueue()->drawText(*core);
 }
 
+void HudQueue::boxTestOverride(Core *core) {
+  session(*core).hudQueue()->margins_.boxTest(*core);
+}
+
+// The covers go over everything of the frame, so the held sides go over them.
+void HudQueue::pauseCover(Core &core) {
+  const std::uint32_t frame = std::exchange(frame_, 0u);
+  PauseWindow window = frame != 0u ? pauseWindow(core, facts_.pause, frame) : PauseWindow{};
+  window.covered = core.r[psx::cpu::kA0] != 0u;
+  if (completeOriginal(core, facts_.pause.cover) && frame != 0u) {
+    holdPausedMargins(core, facts_.pause, window, frame + facts_.orderingTable);
+  }
+}
+
+void HudQueue::pauseCoverOverride(Core *core) {
+  session(*core).hudQueue()->pauseCover(*core);
+}
+
 void HudQueue::registerOverrides(Core &core, const HudQueueFacts &facts) {
   psx::cpu::installNativeOverride(core, facts.drawObjects, kOwner, drawObjectsOverride);
   psx::cpu::installNativeOverride(core, facts.nodeStart, "Crash HUD queue node", nodeStartOverride);
+  psx::cpu::installNativeOverride(core, facts.margins.boxTest, "Crash object box test", boxTestOverride);
+  psx::cpu::installNativeOverride(core, facts.pause.cover, "Crash pause covers", pauseCoverOverride);
   if (facts.drawText != 0u) {
     psx::cpu::installNativeOverride(core, facts.drawText, "Crash HUD text", drawTextOverride);
   }
