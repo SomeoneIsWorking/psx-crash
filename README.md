@@ -85,7 +85,7 @@ Pictures in widescreen with the resolution raised.
 
 ## Known problems
 
-In v0.3.8, the current release:
+In v0.3.9, the current release:
 
 - **None of the three games has been played through to the end in this port.** Levels in all three load and play.
 - In widescreen, a few spots at the sides are still wrong: the sky shows beside the walls in one level of Crash Bandicoot, and
@@ -100,6 +100,7 @@ issue](https://github.com/SomeoneIsWorking/psx-crash/issues).
 ## Thanks
 
 To the players who report problems through RecompLauncher: their logs led to the fix for Crash 3 closing as a level loaded.
+To Pao-8000 on GitHub, who found that choosing another game closed the program and that the left stick was hard to steer with.
 
 ## For developers
 
