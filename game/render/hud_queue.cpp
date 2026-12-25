@@ -39,6 +39,7 @@ void HudQueue::drewText(Core &core, std::uint32_t frame, std::uint32_t object, s
 void HudQueue::drawObjects(Core &core) {
   const std::uint32_t frame = core.r[psx::cpu::kA1];
   nodes_.clear();
+  makeRoom(core, frame);
   // A heavy scene's objects can outlast a turn.
   if (!completeOriginal(core, facts_.drawObjects)) {
     return;
@@ -58,6 +59,30 @@ void HudQueue::drawObjects(Core &core) {
     facts_.afterObjects(core, frame + facts_.orderingTable);
   }
   holdPausedMargins(core, facts_.pause, frame, frame + facts_.orderingTable);
+}
+
+void HudQueue::makeRoom(Core &core, std::uint32_t frame) {
+  const std::uint32_t begin = core.mem_r32(frame + facts_.framePrimitives);
+  const std::uint32_t half = facts_.primitiveBytes / 2u;
+  // The pause screen is picked by what the table links (lastEntryEmpty), and its frames are light.
+  if (cursor(core, frame) - begin <= half || core.mem_r32(facts_.pause.paused) != 0u) {
+    return;
+  }
+  // What still reads the packets where they were built goes first.
+  const std::uint32_t orderingTable = frame + facts_.orderingTable;
+  for (const Drawn &drawn : texts(core)) {
+    move(core, orderingTable, drawn);
+  }
+  texts(core).clear();
+  if (facts_.afterObjects != nullptr) {
+    facts_.afterObjects(core, orderingTable);
+  }
+  core.hostPackets.makeRoom(core,
+                            {.root = orderingTable,
+                             .begin = begin,
+                             .end = begin + facts_.primitiveBytes,
+                             .cursor = frame + facts_.frameCursor},
+                            half);
 }
 
 void HudQueue::move(Core &core, std::uint32_t orderingTable, const Drawn &drawn) {

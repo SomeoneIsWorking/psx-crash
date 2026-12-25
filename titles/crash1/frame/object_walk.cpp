@@ -21,6 +21,9 @@ namespace facts = frame_facts;
 
 inline constexpr std::string_view kOwner = "Crash 1 object walk";
 
+// More than any one object's packets.
+inline constexpr std::uint32_t kObjectRoom = 0x8000u;
+
 bool treeLink(std::uint32_t word) {
   const std::uint32_t offset = word * 4u;
   return offset >= facts::object::kTreeLinks && offset < facts::object::kTreeLinks + facts::object::kTreeLinkBytes;
@@ -87,6 +90,7 @@ void ObjectWalk::transform(Core &core, bool replaying) {
     }
   }
   const DrawContext context(core);
+  core.hostPackets.makeRoom(core, context.pool(), kObjectRoom);
   const std::uint32_t first = context.tail();
   if (!crash::completeOriginal(core, facts::kObjectTransform)) {
     return;

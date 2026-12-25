@@ -3,6 +3,8 @@
 // guest clock.
 #pragma once
 
+#include "host_packets.h"
+
 #include <cstdint>
 
 class Core;
@@ -30,6 +32,8 @@ public:
   std::uint32_t end() const {
     return end_;
   }
+  // The buffer as the framework hands it over: the retail code never tests the tail against its end.
+  psx::gpu::GuestPool pool() const;
 
 private:
   static constexpr std::uint32_t kPrimsHead = 0x74u;

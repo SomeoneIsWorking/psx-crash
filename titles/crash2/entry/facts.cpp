@@ -321,6 +321,8 @@ constexpr crash::HudQueueFacts kHudQueue{
     .nodeReturn = exe::Gfx_DrawObjects + 0xDCu,
     .nodeObject = 0x10u,
     .frameCursor = 0x8u,
+    .framePrimitives = 0x4u,
+    .primitiveBytes = 0x16400u,
     .drawCursor = 0x1F800014u,
     .orderingTable = kReplay.orderingTable,
     .drawText = 0u,

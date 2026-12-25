@@ -24,6 +24,9 @@ struct HudQueueFacts {
   std::uint32_t nodeObject;
   // The primitive cursor: in the frame, and in the scratchpad while the queue is drawn.
   std::uint32_t frameCursor;
+  // The frame's primitive buffer, and the least bytes it has in any level.
+  std::uint32_t framePrimitives;
+  std::uint32_t primitiveBytes;
   std::uint32_t drawCursor;
   std::uint32_t orderingTable;
   // Crash 3's Gfx_DrawText(object, animation, text, ordering table, layer), run after the queue; 0 where
@@ -58,6 +61,8 @@ private:
   static void nodeStartOverride(Core *core);
   static void drawTextOverride(Core *core);
   void drawObjects(Core &core);
+  // Before the objects: a buffer the world filled past half goes to the host, for the retail code never tests its end.
+  void makeRoom(Core &core, std::uint32_t frame);
   void nodeStart(Core &core);
   void drawText(Core &core);
   void move(Core &core, std::uint32_t orderingTable, const Drawn &drawn);

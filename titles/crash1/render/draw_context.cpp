@@ -33,4 +33,8 @@ std::uint32_t DrawContext::tail() const {
   return core_.mem_r32(tailWord());
 }
 
+psx::gpu::GuestPool DrawContext::pool() const {
+  return {.root = ot(), .begin = core_.mem_r32(context_ + kPrimsHead), .end = end_, .cursor = tailWord()};
+}
+
 } // namespace crash1
