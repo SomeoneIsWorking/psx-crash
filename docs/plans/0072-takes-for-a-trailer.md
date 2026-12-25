@@ -18,7 +18,7 @@ The Crash part of psxport plan 0294: the takes only. Music, cut, captions, end c
   makes the same moments; a pair is filmed up to three times until the player stands at the same place at the end.
 - **One game frame is two pictures.** 4:3 and 60 fps off are read when a game starts, so they get a run of their own over the states the
   plain run saved. The 30 fps take is filmed at 30 and the three times faster one at 90, then put at 60.
-- **60 fps is Crash 1 and 2 only** (issue 0032 and `Runtime::interpolates`): no Crash 3 take is shown as 60 fps.
+- **60 fps is all three games** (S007); every picture of the Crash 3 takes moves. The pair is filmed on Crash 1.
 - **Touch** buttons come with the first touch and stay, so a touch take has a run of its own and touches once before it begins.
 
 ## What was filmed (2026-12-25)
@@ -27,6 +27,5 @@ The Crash part of psxport plan 0294: the takes only. Music, cut, captions, end c
 
 - Every pair ended at the same place but the 30 fps one, which is at most a game frame off its 60 fps partner at the end.
 - `c1-wide`: a flat blue patch beside the wreck at pictures 110 to 135, at 4:3 too; cut around it.
-- `c3-menu`: its Picture page has a "60 fps" row, which changes nothing in Crash 3 (issue 0032); show another page.
 - Left out: draw distance (no such option), loading removal (nothing to compare it with), and the plane levels of Crash 3, whose sky ends
   inside the 16:9 margins (issue 0060).

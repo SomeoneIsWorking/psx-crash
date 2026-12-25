@@ -1,0 +1,21 @@
+{
+ "scenes": [
+  "scratch/film/takes/c1-end.mov",
+  "scratch/film/takes/c2-end.mov",
+  "scratch/film/takes/c3-end.mov"
+ ],
+ "from": 40,
+ "seconds": 5.5,
+ "font": "assets/menu/Skranji-Bold.ttf",
+ "title": [
+  "Crash Bandicoot",
+  "Revamped Collection"
+ ],
+ "colour": "#ffb52e",
+ "edge": "#5a1f06",
+ "lines": [
+  "Free for Windows, Linux and macOS",
+  "github.com/SomeoneIsWorking/psx-crash",
+  "Needs your own PlayStation discs"
+ ]
+}
