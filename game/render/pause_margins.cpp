@@ -20,6 +20,8 @@ constexpr std::int32_t kStrip = 8;
 
 // POLY_FT4 without shading, and its 15-bit texture page of a VRAM column.
 constexpr std::uint32_t kTexturedQuad = 0x2D808080u;
+// POLY_F4, black.
+constexpr std::uint32_t kBlackQuad = 0x28000000u;
 constexpr std::uint32_t kPageColumns = 64u;
 constexpr std::uint32_t kDirectColour = 2u << 7;
 
@@ -48,7 +50,8 @@ bool lastEntryEmpty(Core &core, const PauseFacts &facts, std::uint32_t orderingT
 }
 
 void holdPausedMargins(Core &core, const PauseFacts &facts, std::uint32_t frame, std::uint32_t orderingTable) {
-  if (core.mem_r32(facts.paused) == 0u || psx::present::frameWindows(core).drawn.total() == 0) {
+  const auto drawn = psx::present::frameWindows(core).drawn;
+  if (core.mem_r32(facts.paused) == 0u || drawn.total() == 0) {
     return;
   }
   const auto environment = [&](std::uint32_t halfword) {
@@ -75,6 +78,14 @@ void holdPausedMargins(Core &core, const PauseFacts &facts, std::uint32_t frame,
     const std::int32_t x1 = x0 + kStrip;
     const std::int32_t y0 = top - offsetY;
     const std::int32_t y1 = bottom - offsetY;
+    // A black texel is not drawn: without black under the held side the level shows through its black parts.
+    const std::int32_t outer0 = inside == 0 ? x0 - drawn.left : x0;
+    const std::int32_t outer1 = inside == 0 ? x1 : x1 + drawn.right;
+    const std::array<std::uint32_t, 5> black{
+        kBlackQuad, halves(outer0, y0), halves(outer1, y0), halves(outer0, y1), halves(outer1, y1)};
+    const std::array<psx::gte::WordPlace, black.size()> flat{};
+    core.hostPackets.insertAfter(
+        core, orderingTable, last, {.words = std::span(black), .places = std::span(flat), .marginsOnly = true}, 0u);
     const auto column = static_cast<std::uint32_t>(held + inside);
     const auto u0 = static_cast<std::int32_t>(column % kPageColumns);
     const std::int32_t u1 = u0 + kStrip;
