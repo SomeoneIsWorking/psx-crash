@@ -33,12 +33,23 @@ class ObjectMargins {
 public:
   explicit ObjectMargins(const ObjectMarginFacts &facts) : facts_(facts) {}
 
-  // Before Gfx_DrawObjects' real draw into the table at `orderingTable`, in slots of `slots`.
-  void open(Core &core, std::uint32_t orderingTable, std::uint32_t slots);
+  struct Table {
+    std::uint32_t address = 0;
+    std::uint32_t slots = 0;
+  };
+  // A node of the loop: its queue entry, its object, and the primitive cursor it starts at.
+  struct Start {
+    std::uint32_t entry = 0;
+    std::uint32_t object = 0;
+    std::uint32_t first = 0;
+  };
+
+  // Before Gfx_DrawObjects' real draw into `table`.
+  void open(Core &core, const Table &table);
   // After it: the margins from `drawObjects` run again; `end` is the real draw's end in the primitive buffer.
   void draw(Core &core, std::uint32_t drawObjects, std::uint32_t end);
-  // The loop's queue entry `entry`, `object`'s, starts at the primitive cursor `first`. Whether it is a margin run's.
-  bool nodeStart(Core &core, std::uint32_t entry, std::uint32_t object, std::uint32_t first);
+  // A node starts. Whether it is a margin run's.
+  bool nodeStart(Core &core, const Start &start);
   void boxTest(Core &core);
 
 private:
@@ -55,7 +66,12 @@ private:
   };
   // Where the real node's packets, from its first to `end`, cross the 4:3 edges, or its box when it has none.
   void settleReach(const psx::present::EmitMemory &mem, Node &node, std::uint32_t end);
-  void drawMoved(Core &core, std::uint32_t drawObjects, int moved);
+  // A margin's run of `drawObjects` with the picture `moved` columns to the right.
+  struct MovedDraw {
+    std::uint32_t drawObjects = 0;
+    int moved = 0;
+  };
+  void drawMoved(Core &core, const MovedDraw &run);
   // The margins the box whose first corner lies at `corner` and `depth` reaches.
   [[nodiscard]] Side boxReach(Core &core, std::uint32_t corner, std::uint32_t depth) const;
 

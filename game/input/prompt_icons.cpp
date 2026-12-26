@@ -100,7 +100,7 @@ void PromptIcons::drawGlyph(Core &core) {
   }
   // The corners name the last texel, or the one past it.
   const auto span = [](int first, int last) {
-    return static_cast<std::uint16_t>((last - first + 1) & ~1);
+    return static_cast<std::uint16_t>((last - first + 1) / 2 * 2);
   };
   icons_[packet & kRam] = {.button = glyph->button,
                            .page = core.mem_r16(packet + kTexPage),
@@ -122,6 +122,7 @@ std::span<const psx::present::OutlineFont> PromptIcons::fonts(Core & /*core*/) {
   }
   // In one order whatever the packets' addresses, so the same pictures make the same fonts.
   std::vector<Icon> icons;
+  icons.reserve(icons_.size());
   for (const auto &[packet, icon] : icons_) {
     icons.push_back(icon);
   }

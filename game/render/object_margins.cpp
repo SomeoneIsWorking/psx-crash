@@ -28,19 +28,27 @@ inline constexpr std::uint32_t kBoxCorner = 0x118u;
 inline constexpr std::uint32_t kBoxDepth = 0x11Cu;
 // Columns by which a box may be thought to reach a margin.
 inline constexpr std::int64_t kReachSlack = 4;
+// One in the GTE's rotation and in its screen offset.
+inline constexpr std::int64_t kOne = 0x1000;
+inline constexpr std::int64_t kOffsetOne = 0x10000;
 inline constexpr std::array<std::uint32_t, 3> kScreenProjections{6u, 13u, 14u};
+
+// The whole part of a fixed-point value, as the GTE's shift gives it.
+constexpr std::int64_t floorOf(std::int64_t value, std::int64_t one) {
+  return value / one - (value % one < 0 ? 1 : 0);
+}
 
 } // namespace
 
-void ObjectMargins::open(Core &core, std::uint32_t orderingTable, std::uint32_t slots) {
+void ObjectMargins::open(Core &core, const Table &table) {
   nodes_.clear();
   opened_ = core.r[psx::cpu::kRa] == facts_.mainReturn && psx::present::frameWindows(core).drawn.total() != 0;
   if (!opened_) {
     return;
   }
   arguments_ = {core.r[psx::cpu::kA0], core.r[psx::cpu::kA1], core.r[psx::cpu::kA2], core.r[psx::cpu::kA3]};
-  orderingTable_ = orderingTable;
-  heads_.resize(slots);
+  orderingTable_ = table.address;
+  heads_.resize(table.slots);
 }
 
 void ObjectMargins::settleReach(const psx::present::EmitMemory &mem, Node &node, std::uint32_t end) {
@@ -81,12 +89,13 @@ void ObjectMargins::draw(Core &core, std::uint32_t drawObjects, std::uint32_t en
   mem.readWords(orderingTable_, heads_);
   packets_.clear();
   const auto margins = psx::present::frameWindows(core).drawn;
-  drawMoved(core, drawObjects, margins.left);
-  drawMoved(core, drawObjects, -margins.right);
+  drawMoved(core, {.drawObjects = drawObjects, .moved = margins.left});
+  drawMoved(core, {.drawObjects = drawObjects, .moved = -margins.right});
   insertMargins(core, orderingTable_, packets_);
 }
 
-void ObjectMargins::drawMoved(Core &core, std::uint32_t drawObjects, int moved) {
+void ObjectMargins::drawMoved(Core &core, const MovedDraw &run) {
+  const int moved = run.moved;
   wanted_.clear();
   std::ranges::copy_if(nodes_, std::back_inserter(wanted_), [moved](const Node &node) {
     return moved > 0 ? node.reach.left : node.reach.right;
@@ -105,7 +114,7 @@ void ObjectMargins::drawMoved(Core &core, std::uint32_t drawObjects, int moved) 
   arguments[0] = wanted_.front().entry;
   redrawn_.clear();
   moved_ = moved;
-  const bool drawn = redraw.run(drawObjects, arguments);
+  const bool drawn = redraw.run(run.drawObjects, arguments);
   moved_ = 0;
   if (!drawn) {
     return;
@@ -135,17 +144,17 @@ void ObjectMargins::drawMoved(Core &core, std::uint32_t drawObjects, int moved) 
                 packets_.size() - before);
 }
 
-bool ObjectMargins::nodeStart(Core &core, std::uint32_t entry, std::uint32_t object, std::uint32_t first) {
+bool ObjectMargins::nodeStart(Core &core, const Start &start) {
   if (moved_ != 0) {
     Node node = wanted_[std::min(redrawn_.size(), wanted_.size() - 1u)];
-    node.first = first;
+    node.first = start.first;
     redrawn_.push_back(node);
     return true;
   }
   if (opened_) {
-    const std::uint32_t projection = core.mem_r8(object + facts_.projection);
-    nodes_.push_back({.entry = entry,
-                      .first = first,
+    const std::uint32_t projection = core.mem_r8(start.object + facts_.projection);
+    nodes_.push_back({.entry = start.entry,
+                      .first = start.first,
                       .onScreen = std::ranges::find(kScreenProjections, projection) != kScreenProjections.end()});
   }
   return false;
@@ -173,20 +182,21 @@ ObjectMargins::Side ObjectMargins::boxReach(Core &core, std::uint32_t corner, st
   std::int64_t right = -kFar;
   std::int64_t top = kFar;
   std::int64_t bottom = -kFar;
-  for (int at = 0; at < 8; ++at) {
-    const std::array<std::int64_t, 3> place{low(corner) + ((at & 1) != 0 ? extent : 0),
-                                            low(corner >> 16) + ((at & 2) != 0 ? extent : 0),
-                                            low(depth) + ((at & 4) != 0 ? extent : 0)};
+  for (std::uint32_t at = 0; at < 8u; ++at) {
+    const std::array<std::int64_t, 3> place{low(corner) + ((at & 1u) != 0u ? extent : 0),
+                                            low(corner >> 16) + ((at & 2u) != 0u ? extent : 0),
+                                            low(depth) + ((at & 4u) != 0u ? extent : 0)};
     const auto along = [&](const std::array<std::int64_t, 3> &axis, std::uint32_t translation) {
-      return control(translation) + ((axis[0] * place[0] + axis[1] * place[1] + axis[2] * place[2]) >> 12);
+      return control(translation) + floorOf(axis[0] * place[0] + axis[1] * place[1] + axis[2] * place[2], kOne);
     };
     const std::int64_t deep = along(away, psx::gte::kTranslationZ);
     if (deep < facts_.boxNear || deep <= 0) {
       continue;
     }
     const std::int64_t column =
-        (control(psx::gte::kOfx) >> 16) + along(across, psx::gte::kTranslationX) * distance / deep;
-    const std::int64_t row = (control(psx::gte::kOfy) >> 16) + along(down, psx::gte::kTranslationY) * distance / deep;
+        floorOf(control(psx::gte::kOfx), kOffsetOne) + along(across, psx::gte::kTranslationX) * distance / deep;
+    const std::int64_t row =
+        floorOf(control(psx::gte::kOfy), kOffsetOne) + along(down, psx::gte::kTranslationY) * distance / deep;
     left = std::min(left, column);
     right = std::max(right, column);
     top = std::min(top, row);

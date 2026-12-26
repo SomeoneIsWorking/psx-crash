@@ -27,7 +27,8 @@ bool SkyMirror::isSky(Core &core, std::uint32_t worldHeader) {
   return core.mem_r32(worldHeader + kBackdrop) != 0u;
 }
 
-SkyMirror::SkyMirror(Core &core, std::uint32_t worldHeader, std::uint32_t polygons, std::uint32_t vertices) {
+SkyMirror::SkyMirror(Core &core, const World &world) {
+  const auto [worldHeader, polygons, vertices] = world;
   const std::uint32_t vertexCount = core.mem_r32(worldHeader + kVertexCount);
   const std::uint32_t polygonCount = core.mem_r32(worldHeader + kPolygonCount);
   if (vertexCount == 0u || vertexCount * 2u > kMaxVertices) {
@@ -66,16 +67,16 @@ void SkyMirror::addSide(const std::vector<WorldVertex> &sky, std::int32_t edge) 
     }
   }
   const double ex = edge;
-  const double ez = *edgeZ;
+  const double ez = edgeZ.value_or(0);
   const double length = ex * ex + ez * ez;
   for (const WorldVertex &vertex : sky) {
     if (vertex.x() == edge) {
       vertices_.push_back(vertex);
     } else if (upright && length > 0.0) {
       const double along = 2.0 * (vertex.x() * ex + vertex.z() * ez) / length;
-      vertices_.push_back(vertex.at(toGrid(along * ex - vertex.x()), toGrid(along * ez - vertex.z())));
+      vertices_.push_back(vertex.at({.x = toGrid(along * ex - vertex.x()), .z = toGrid(along * ez - vertex.z())}));
     } else {
-      vertices_.push_back(vertex.at(2 * edge - vertex.x(), vertex.z()));
+      vertices_.push_back(vertex.at({.x = 2 * edge - vertex.x(), .z = vertex.z()}));
     }
   }
 }

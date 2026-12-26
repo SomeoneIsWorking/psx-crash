@@ -113,9 +113,9 @@ void collectMoved(const psx::present::EmitMemory &mem,
           packet.site = mem.placingSite(node + 4u, std::span(drawn.data(), packet.count));
           mem.readPlaces(node + 4u, places);
           for (std::uint32_t word = 0; word < packet.count; ++word) {
-            if (words[word] != drawn[word] && places[word].has_value()) {
-              places[word] =
-                  psx::gte::ProjectedVertex(drawn[word], places[word].value()).steppedTo(words[word]).place();
+            psx::gte::WordPlace &place = places[word];
+            if (words[word] != drawn[word] && place.has_value()) {
+              place = psx::gte::ProjectedVertex(drawn[word], *place).steppedTo(words[word]).place();
             }
           }
           if (mode.count != 0u) {

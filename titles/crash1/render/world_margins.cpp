@@ -107,11 +107,6 @@ inline constexpr std::uint32_t kSlotMask = DrawContext::kOtEntries - 1u;
 inline constexpr std::uint32_t kDepthShift = 5u;
 inline constexpr std::uint16_t kNoSlot = 0xFFFFu;
 
-std::uint32_t slotOf(std::uint32_t depth, std::uint32_t slotBase) {
-  const std::uint32_t step = depth >> kDepthShift;
-  return step < slotBase ? slotBase - step : 0u;
-}
-
 // A margin polygon and the slot it is linked at.
 struct Candidate {
   std::uint32_t depth = 0;
@@ -128,20 +123,25 @@ std::int16_t high(std::uint32_t word) {
   return static_cast<std::int16_t>(word >> 16);
 }
 
+struct VertexRegisters {
+  std::uint32_t xy = 0;
+  std::uint32_t z = 0;
+};
+
 // A vertex as the routine loads it: x and y in the second word, z from the first word's top byte and its low bits.
-void loadVertex(Core &core, Gte &gte, std::uint32_t address, std::uint32_t xyReg, std::uint32_t zReg) {
+void loadVertex(Core &core, std::uint32_t address, Gte &gte, const VertexRegisters &to) {
   const WorldVertex vertex{.first = core.mem_r32(address), .second = core.mem_r32(address + 4u)};
-  gte.writeData(xyReg, vertex.second & 0xFFF8FFF8u);
-  gte.writeData(zReg, vertex.zWord());
+  gte.writeData(to.xy, vertex.second & 0xFFF8FFF8u);
+  gte.writeData(to.z, vertex.zWord());
 }
 
 // A polygon's three corners, as the routine loads them.
-void loadPolygon(Core &core, Gte &gte, std::uint32_t polygon, std::uint32_t vertices) {
+void loadPolygon(Core &core, std::uint32_t polygon, Gte &gte, std::uint32_t vertices) {
   const std::uint32_t first = core.mem_r32(polygon);
   const std::uint32_t second = core.mem_r32(polygon + 4u);
-  loadVertex(core, gte, vertices + ((second >> 17) & 0x7FF8u), psx::gte::kVxy0, psx::gte::kVz0);
-  loadVertex(core, gte, vertices + ((second >> 5) & 0x7FF8u), psx::gte::kVxy1, psx::gte::kVz1);
-  loadVertex(core, gte, vertices + ((first >> 17) & 0x7FF8u), psx::gte::kVxy2, psx::gte::kVz2);
+  loadVertex(core, vertices + ((second >> 17) & 0x7FF8u), gte, {.xy = psx::gte::kVxy0, .z = psx::gte::kVz0});
+  loadVertex(core, vertices + ((second >> 5) & 0x7FF8u), gte, {.xy = psx::gte::kVxy1, .z = psx::gte::kVz1});
+  loadVertex(core, vertices + ((first >> 17) & 0x7FF8u), gte, {.xy = psx::gte::kVxy2, .z = psx::gte::kVz2});
 }
 
 std::uint32_t depthSum(Gte &gte) {
@@ -181,7 +181,7 @@ public:
                                                                 .right = canvas.right - kHalfWidth,
                                                                 .retail = kHalfWidth,
                                                                 .rows = kHalfHeight}),
-        listedSlots_(kMaxWorlds * kMaxPolygons, kNoSlot) {}
+        listedSlots_(std::size_t{kMaxWorlds} * kMaxPolygons, kNoSlot) {}
 
   void draw(const Call &call);
   // The edges' mirror image drawn right in front of the sky instead of behind everything.
@@ -253,7 +253,7 @@ void Margins::collect(std::uint32_t world, std::uint32_t slotBase) {
   for (std::uint32_t axis = 0; axis < psx::gte::kTranslationWords; ++axis) {
     gte.writeControl(psx::gte::kTranslationX + axis, c_.mem_r32(table + kWorldTranslation + axis * 4u));
   }
-  std::uint16_t *const listed = &listedSlots_[world * kMaxPolygons];
+  std::uint16_t *const listed = &listedSlots_[std::size_t{world} * kMaxPolygons];
   views_.open(gte, vertices);
   for (std::uint32_t polygon = 0; polygon < count; ++polygon) {
     const std::array<const VertexView *, 3> corners = views_.polygon(c_, polygons + polygon * 8u);
@@ -262,13 +262,14 @@ void Margins::collect(std::uint32_t world, std::uint32_t slotBase) {
       listed[polygon] = static_cast<std::uint16_t>((slotBase - (depth >> kDepthShift)) & kSlotMask);
       continue;
     }
-    if ((corners[0]->outside & corners[1]->outside & corners[2]->outside) != 0u) {
+    if ((corners[0]->edges() & corners[1]->edges() & corners[2]->edges()) != 0u) {
       continue;
     }
-    loadPolygon(c_, gte, polygons + polygon * 8u, vertices);
+    loadPolygon(c_, polygons + polygon * 8u, gte, vertices);
     gte.execute(psx::gte::kRtpt);
+    const std::uint32_t step = depth >> kDepthShift;
     Candidate candidate{.depth = depth,
-                        .slot = slotOf(depth, slotBase),
+                        .slot = step < slotBase ? slotBase - step : 0u,
                         .entry = static_cast<std::uint16_t>((world << kWorldShift) | polygon)};
     if ((gte.readControl(psx::gte::kFlag) & kUnprojectable) != 0u) {
       const ViewTriangle triangle = viewTriangle(gte);
@@ -442,7 +443,10 @@ void Margins::drawSkies(std::uint32_t worlds, const Call &call) {
     const std::uint32_t table = kWorldTable + world * kWorldBytes;
     const std::uint32_t header = c_.mem_r32(table + kWorldHeader);
     if (SkyMirror::isSky(c_, header) && (listed_[world] || !mirrored_)) {
-      const SkyMirror mirror(c_, header, c_.mem_r32(table + kWorldPolygons), c_.mem_r32(table + kWorldVertices));
+      const SkyMirror mirror(c_,
+                             {.header = header,
+                              .polygons = c_.mem_r32(table + kWorldPolygons),
+                              .vertices = c_.mem_r32(table + kWorldVertices)});
       drawSheet(world, mirror.sheet(), nearest_[world], call);
     }
   }
@@ -489,7 +493,7 @@ void Margins::drawSheet(std::uint32_t world, const WorldSheet &sheet, std::uint3
       gte.writeControl(psx::gte::kTranslationX + axis, c_.mem_r32(table + kWorldTranslation + axis * 4u));
     }
     for (std::uint32_t polygon = 0; polygon < polygons.size(); ++polygon) {
-      loadPolygon(c_, gte, polygonAt + polygon * 8u, vertexAt);
+      loadPolygon(c_, polygonAt + polygon * 8u, gte, vertexAt);
       gte.execute(psx::gte::kRtpt);
       if ((gte.readControl(psx::gte::kFlag) & kUnprojectable) == 0u && crossesMargin(gte)) {
         seen.push_back({depthSum(gte), slot, static_cast<std::uint16_t>((world << kWorldShift) | polygon)});

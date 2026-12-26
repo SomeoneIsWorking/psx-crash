@@ -30,10 +30,10 @@ std::uint32_t HudQueue::cursor(Core &core, std::uint32_t frame) const {
   return core.mem_r32(frame + facts_.frameCursor);
 }
 
-void HudQueue::drewText(Core &core, std::uint32_t frame, std::uint32_t object, std::uint32_t first) {
-  const std::uint32_t end = cursor(core, frame);
-  if (end != first && psx::present::frameWindows(core).drawn.total() != 0) {
-    texts(core).push_back({.object = object, .first = first, .end = end});
+void HudQueue::drewText(Core &core, std::uint32_t frame, Drawn text) {
+  text.end = cursor(core, frame);
+  if (text.end != text.first && psx::present::frameWindows(core).drawn.total() != 0) {
+    texts(core).push_back(text);
   }
 }
 
@@ -43,7 +43,7 @@ void HudQueue::drawObjects(Core &core) {
   nodes_.clear();
   makeRoom(core, frame);
   if (core.mem_r32(facts_.pause.paused) == 0u) {
-    margins_.open(core, frame + facts_.orderingTable, facts_.pause.slots);
+    margins_.open(core, {.address = frame + facts_.orderingTable, .slots = facts_.pause.slots});
   }
   // A heavy scene's objects can outlast a turn.
   if (!completeOriginal(core, facts_.drawObjects)) {
@@ -116,7 +116,7 @@ void HudQueue::nodeStart(Core &core) {
     const std::uint32_t entry = core.r[psx::cpu::kSp];
     const std::uint32_t object = core.mem_r32(entry + facts_.nodeObject);
     const std::uint32_t first = core.mem_r32(facts_.drawCursor);
-    if (!margins_.nodeStart(core, entry, object, first)) {
+    if (!margins_.nodeStart(core, {.entry = entry, .object = object, .first = first})) {
       nodes_.push_back({.object = object, .first = first});
     }
   }

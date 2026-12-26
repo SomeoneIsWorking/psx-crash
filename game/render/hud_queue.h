@@ -41,6 +41,13 @@ struct HudQueueFacts {
 
 class HudQueue {
 public:
+  // An object's or a text's packets, from its first to its end in the primitive buffer.
+  struct Drawn {
+    std::uint32_t object = 0;
+    std::uint32_t first = 0;
+    std::uint32_t end = 0;
+  };
+
   HudQueue(const HudQueueFacts &facts, HudPlacement &placement)
       : facts_(facts), placement_(placement), margins_(facts.margins) {}
 
@@ -51,15 +58,10 @@ public:
   void openWalk(Core &core);
   // The frame's primitive cursor.
   [[nodiscard]] std::uint32_t cursor(Core &core, std::uint32_t frame) const;
-  // Gfx_QueueObject drew `object`'s text at once from the cursor `first` on.
-  void drewText(Core &core, std::uint32_t frame, std::uint32_t object, std::uint32_t first);
+  // Gfx_QueueObject drew an object's text at once, from the cursor on; its end is taken here.
+  void drewText(Core &core, std::uint32_t frame, Drawn text);
 
 private:
-  struct Drawn {
-    std::uint32_t object = 0;
-    std::uint32_t first = 0;
-    std::uint32_t end = 0;
-  };
   static void drawObjectsOverride(Core *core);
   static void nodeStartOverride(Core *core);
   static void drawTextOverride(Core *core);

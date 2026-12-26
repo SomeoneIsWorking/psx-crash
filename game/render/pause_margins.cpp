@@ -66,7 +66,7 @@ void holdPausedMargins(Core &core, const PauseFacts &facts, const PauseWindow &w
   if (core.mem_r32(facts.paused) == 0u || drawn.total() == 0 || (!covered && offsetX == left)) {
     return;
   }
-  const std::int32_t held = left ^ kBufferWidth;
+  const auto held = static_cast<std::uint32_t>(left) ^ static_cast<std::uint32_t>(kBufferWidth);
   std::uint32_t last = lastEntry(facts, orderingTable);
   while (const auto node = next(core, last)) {
     last = *node;
@@ -86,7 +86,7 @@ void holdPausedMargins(Core &core, const PauseFacts &facts, const PauseWindow &w
         kBlackQuad, halves(outer0, y0), halves(outer1, y0), halves(outer0, y1), halves(outer1, y1)};
     const std::array<psx::gte::WordPlace, black.size()> flat{};
     core.hostPackets.insertAfter(core, orderingTable, last, {.words = std::span(black), .places = std::span(flat)}, 0u);
-    const auto column = static_cast<std::uint32_t>(held + inside);
+    const auto column = held + static_cast<std::uint32_t>(inside);
     const auto u0 = static_cast<std::int32_t>(column % kPageColumns);
     const std::int32_t u1 = u0 + strip;
     const std::uint32_t page = column / kPageColumns | kDirectColour;

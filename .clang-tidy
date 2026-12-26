@@ -11,5 +11,7 @@ ExcludeHeaderFilterRegex: '(^|/)psxport/'
 SystemHeaders: false
 CheckOptions:
   readability-braces-around-statements.ShortStatementLines: '0'
+  # A positive literal mask or shift count carries no sign; signed variables still count.
+  bugprone-signed-bitwise.IgnorePositiveIntegerLiterals: true
 FormatStyle: file
 ...

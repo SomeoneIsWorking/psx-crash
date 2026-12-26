@@ -20,6 +20,10 @@ struct VertexView {
   std::uint8_t outside = 0;
   // Which `VertexViews::open` it was seen in.
   std::uint8_t seen = 0;
+
+  [[nodiscard]] std::uint32_t edges() const {
+    return outside;
+  }
 };
 
 class VertexViews {

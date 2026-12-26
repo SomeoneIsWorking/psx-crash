@@ -17,7 +17,14 @@ public:
   // Whether the world with this WGEO header is a sky.
   [[nodiscard]] static bool isSky(Core &core, std::uint32_t worldHeader);
 
-  SkyMirror(Core &core, std::uint32_t worldHeader, std::uint32_t polygons, std::uint32_t vertices);
+  // Where the world's parts lie in the guest.
+  struct World {
+    std::uint32_t header = 0;
+    std::uint32_t polygons = 0;
+    std::uint32_t vertices = 0;
+  };
+
+  SkyMirror(Core &core, const World &world);
 
   [[nodiscard]] WorldSheet sheet() const {
     return {.vertices = vertices_, .polygons = polygons_};

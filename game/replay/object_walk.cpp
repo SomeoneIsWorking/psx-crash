@@ -75,7 +75,7 @@ void ObjectWalk::queue(Core &core, QueuePoses *poses, HudQueue *hud) {
     poses->queued(core, packet);
   }
   if (hud != nullptr) {
-    hud->drewText(core, frame, object, cursor);
+    hud->drewText(core, frame, {.object = object, .first = cursor});
   }
 }
 
