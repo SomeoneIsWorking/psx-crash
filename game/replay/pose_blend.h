@@ -5,8 +5,8 @@
 // docs/notes/frame-loop.md, Animation). At the queue, a t = 1/2 replay
 // refetches both ticks' pairs; when those four frames are at most two frames, that pair is drawn with k quarters on
 // the second, and three or four frames are drawn as one pair with the other decoded beside it, a quarter on each frame
-// (crash::MorphReader, keyed by the queued packet). Any other t, or a frame of another model, is drawn as the later
-// tick's.
+// (crash::MorphReader, keyed by the queued packet). Any other t, or a pose of another model
+// than the later tick's, is drawn as the later tick's.
 #pragma once
 
 #include "render/morph_reader.h"
@@ -29,9 +29,9 @@ struct PoseFacts {
   // The block's two vertex frames, which Gfx_QueueObject's vertex kind draws.
   std::uint32_t firstFrame;
   std::uint32_t secondFrame;
+  // The block's model entry, which the pose fetch opens for the animation it reads.
+  std::uint32_t model;
   std::uint8_t vertexKind;
-  // A vertex frame's model entry id, which both frames of a morph must share.
-  std::uint32_t frameModel;
   MorphFacts reader;
 };
 

@@ -175,8 +175,8 @@ constexpr crash::PoseFacts kPoses{
     .animFrame = 0xECu,
     .firstFrame = 0x20u,
     .secondFrame = 0x24u,
+    .model = 0x28u,
     .vertexKind = 1,
-    .frameModel = 0x10u,
     .reader =
         {.owner = "Crash 2 morph reader",
          .unlitReader = exe::func_8003ED14,

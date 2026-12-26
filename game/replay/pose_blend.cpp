@@ -32,13 +32,19 @@ void callFetch(Core &core, const PoseFacts &facts, std::uint32_t object) {
   (void)completeOriginal(core, facts.fetchPose);
 }
 
-// The frames the pose fetch puts in the object's block for `pose`.
-Frames fetch(Core &core, const PoseFacts &facts, std::uint32_t object, Pose pose) {
+// What the pose fetch puts in the object's block for a pose.
+struct Fetched {
+  Frames frames;
+  std::uint32_t model = 0;
+};
+
+Fetched fetch(Core &core, const PoseFacts &facts, std::uint32_t object, Pose pose) {
   core.mem_w32(object + facts.anim, pose.anim);
   core.mem_w32(object + facts.animFrame, pose.frame);
   callFetch(core, facts, object);
   const std::uint32_t block = core.mem_r32(object + facts.block);
-  return {core.mem_r32(block + facts.firstFrame), core.mem_r32(block + facts.secondFrame)};
+  return {.frames = {core.mem_r32(block + facts.firstFrame), core.mem_r32(block + facts.secondFrame)},
+          .model = core.mem_r32(block + facts.model)};
 }
 
 // The pair the queue draws and its mix.
@@ -86,19 +92,16 @@ MorphReader::Mix PoseBlend::blendPose(Core &core, std::uint32_t object) const {
   }
   const Pose later{.anim = anim, .frame = core.mem_r32(object + facts_.animFrame)};
   const Frames drawn{core.mem_r32(block + facts_.firstFrame), core.mem_r32(block + facts_.secondFrame)};
-  const Frames from =
+  const Fetched from =
       fetch(core,
             facts_,
             object,
             {.anim = samples->from[ReplayTracks::kAnimField], .frame = samples->from[ReplayTracks::kAnimFrameField]});
-  const Frames to = fetch(core, facts_, object, later);
-  const std::uint32_t model = core.mem_r32(drawn.first + facts_.frameModel);
-  const std::array<std::uint32_t, 4> frames{from.first, from.second, to.first, to.second};
-  // A block that does not hold its animation's frames, or frames of another model, is drawn as it stands.
-  const bool blends = to == drawn && std::ranges::all_of(frames, [&](std::uint32_t f) {
-                        return core.mem_r32(f + facts_.frameModel) == model;
-                      });
-  const Morph shown = blends ? quarterPose(from, to) : Morph{.pair = drawn};
+  const Fetched to = fetch(core, facts_, object, later);
+  // A block that does not hold its animation's frames, or an earlier pose of another model, whose vertices do not
+  // pair, is drawn as it stands.
+  const bool blends = to.frames == drawn && from.model == to.model;
+  const Morph shown = blends ? quarterPose(from.frames, to.frames) : Morph{.pair = drawn};
   core.mem_w32(block + facts_.firstFrame, shown.pair.first);
   core.mem_w32(block + facts_.secondFrame, shown.pair.second);
   return shown.mix;
