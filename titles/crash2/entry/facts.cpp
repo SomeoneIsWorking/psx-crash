@@ -176,6 +176,7 @@ constexpr crash::PoseFacts kPoses{
     .firstFrame = 0x20u,
     .secondFrame = 0x24u,
     .model = 0x28u,
+    .frameSet = 0x04u,
     .vertexKind = 1,
     .reader =
         {.owner = "Crash 2 morph reader",

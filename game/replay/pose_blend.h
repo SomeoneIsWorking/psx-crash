@@ -5,8 +5,9 @@
 // docs/notes/frame-loop.md, Animation). At the queue, a t = 1/2 replay
 // refetches both ticks' pairs; when those four frames are at most two frames, that pair is drawn with k quarters on
 // the second, and three or four frames are drawn as one pair with the other decoded beside it, a quarter on each frame
-// (crash::MorphReader, keyed by the queued packet). Any other t, or a pose of another model
-// than the later tick's, is drawn as the later tick's.
+// (crash::MorphReader, keyed by the queued packet). The vertices of two poses pair when
+// they are of one model or one set of frames, which can be drawn with several models (Crash 3's waving flags). Any
+// other t, or poses that do not pair, are drawn as the later tick's.
 #pragma once
 
 #include "render/morph_reader.h"
@@ -31,6 +32,8 @@ struct PoseFacts {
   std::uint32_t secondFrame;
   // The block's model entry, which the pose fetch opens for the animation it reads.
   std::uint32_t model;
+  // The animation's word for the entry that holds its vertex frames.
+  std::uint32_t frameSet;
   std::uint8_t vertexKind;
   MorphFacts reader;
 };

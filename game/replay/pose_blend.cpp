@@ -36,7 +36,13 @@ void callFetch(Core &core, const PoseFacts &facts, std::uint32_t object) {
 struct Fetched {
   Frames frames;
   std::uint32_t model = 0;
+  std::uint32_t frameSet = 0;
 };
+
+// Whether the two poses' vertices pair.
+bool pairs(const Fetched &from, const Fetched &to) {
+  return from.model == to.model || from.frameSet == to.frameSet;
+}
 
 Fetched fetch(Core &core, const PoseFacts &facts, std::uint32_t object, Pose pose) {
   core.mem_w32(object + facts.anim, pose.anim);
@@ -44,7 +50,8 @@ Fetched fetch(Core &core, const PoseFacts &facts, std::uint32_t object, Pose pos
   callFetch(core, facts, object);
   const std::uint32_t block = core.mem_r32(object + facts.block);
   return {.frames = {core.mem_r32(block + facts.firstFrame), core.mem_r32(block + facts.secondFrame)},
-          .model = core.mem_r32(block + facts.model)};
+          .model = core.mem_r32(block + facts.model),
+          .frameSet = core.mem_r32(pose.anim + facts.frameSet)};
 }
 
 // The pair the queue draws and its mix.
@@ -98,9 +105,8 @@ MorphReader::Mix PoseBlend::blendPose(Core &core, std::uint32_t object) const {
             object,
             {.anim = samples->from[ReplayTracks::kAnimField], .frame = samples->from[ReplayTracks::kAnimFrameField]});
   const Fetched to = fetch(core, facts_, object, later);
-  // A block that does not hold its animation's frames, or an earlier pose of another model, whose vertices do not
-  // pair, is drawn as it stands.
-  const bool blends = to.frames == drawn && from.model == to.model;
+  // A block that does not hold its animation's frames, or an earlier pose that does not pair, is drawn as it stands.
+  const bool blends = to.frames == drawn && pairs(from, to);
   const Morph shown = blends ? quarterPose(from.frames, to.frames) : Morph{.pair = drawn};
   core.mem_w32(block + facts_.firstFrame, shown.pair.first);
   core.mem_w32(block + facts_.secondFrame, shown.pair.second);

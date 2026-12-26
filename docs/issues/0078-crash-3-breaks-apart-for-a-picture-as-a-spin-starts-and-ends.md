@@ -26,10 +26,11 @@ the entry's address after, so the in-betweens of an animation's first pass were 
 
 ## Fix (2026-12-26)
 
-The model of a pose is the entry the pose fetch opens for it, block +0x28 in both games. Two models are not mixed: the
-in-between shows the later tick's pose. `tests/pose_model_switch.py` counts 2 mixed model changes in Crash 3 before and
+The model of a pose is the entry the pose fetch opens for it, block +0x28 in both games. Poses of two models are mixed only
+when their frames come from one entry (Crash 3's flag in the plane races is one set of frames drawn with eight models, so
+comparing models alone, as the first commit did, made it step); otherwise the in-between shows the later tick's pose. `tests/pose_model_switch.py` counts 2 mixed model changes in Crash 3 before and
 none after.
 
-Of about 460 pictures of Crash 3 (spin standing, running, in a jump, twice, and a slide) only those two of each spin
+Of about 640 pictures of Crash 3 (spin standing, running, in a jump, twice, a slide, and scenes 0x13 and 0x1F) only those two of each spin
 changed. In Crash 2 the first run cycle's in-betweens now lie halfway; Crash 1's pictures are the same. At 16:9 nothing
 else looked wrong in those pictures. Not looked at: Crash being hit.
