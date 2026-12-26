@@ -27,3 +27,13 @@ Measured 2026-12-22 from the report's state, 400 frames, sink 3840x2160, two run
 The two builds also differ in psxport, so issue 0055's fix is not the whole difference. On 2026-12-25 another scene took 45.1 M a frame before
 and after that day's changes, and nothing further was found. Pacing on the player's display
 was not measured; this stays open until a play shows the drops gone.
+
+2026-12-26: a replay's ordering table and primitive buffer go back as one copy instead of a log of every store. Median
+instructions per logic frame over 150 frames after a warp, a build with and one without it, one run each (repeats differ
+by at most 0.1 M):
+
+| scene | before | after |
+|---|---|---|
+| Crash 1 0x09, 0x37 | 106.3 M, 104.1 M | 102.4 M, 101.0 M |
+| Crash 2 0x0D, 0x0A | 70.0 M, 60.4 M | 68.2 M, 59.2 M |
+| Crash 3 0x13, 0x05 | 118.7 M, 124.8 M | 117.3 M, 122.8 M |

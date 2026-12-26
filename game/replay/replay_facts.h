@@ -63,7 +63,11 @@ struct ReplayFacts {
   // g_BuildBuffer, and its GfxFrame's ordering table and object packet list head.
   std::uint32_t buildBuffer;
   std::uint32_t orderingTable;
+  std::uint32_t orderingTableSlots;
   std::uint32_t packetHead;
+  // The GfxFrame's word for its primitive buffer, and the least bytes that buffer has in any level.
+  std::uint32_t primitives;
+  std::uint32_t primitiveBytes;
   std::uint32_t paused;
   // g_FrameFlags: Obj_Update runs an object's logic only while `objectLogic` is set; `additiveFade` picks the fade's
   // blend.

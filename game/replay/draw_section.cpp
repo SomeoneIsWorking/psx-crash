@@ -11,6 +11,9 @@ namespace crash {
 std::optional<std::uint32_t> DrawSection::draw(Core &core, psx::present::GuestRedraw &redraw) const {
   const ReplayFacts &f = facts_;
   const std::uint32_t frame = core.mem_r32(f.buildBuffer);
+  // Nearly every store of the section lands in these two; one copy each costs far less than logging the stores.
+  redraw.restoreWhole({frame + f.orderingTable, f.orderingTableSlots * 4u});
+  redraw.restoreWhole({core.mem_r32(frame + f.primitives), f.primitiveBytes});
   // The buffer as the last end of frame left it: primitives from the start, no object queued.
   const std::array<std::uint32_t, 1> buffer{frame};
   // The real frame's Obj_UpdateAll argument, so the same objects queue; with logic off each one only places itself.
