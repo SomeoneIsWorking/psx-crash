@@ -34,3 +34,7 @@ none after.
 Of about 640 pictures of Crash 3 (spin standing, running, in a jump, twice, a slide, and scenes 0x13 and 0x1F) only those two of each spin
 changed. In Crash 2 the first run cycle's in-betweens now lie halfway; Crash 1's pictures are the same. At 16:9 nothing
 else looked wrong in those pictures. Not looked at: Crash being hit.
+
+Left in Crash 1, not reported by anyone: the in-between out of a spin shows the whole new model, but facing halfway through the
+snap of its angle (0x2AC to 0x800), a direction neither tick has. Nothing is torn. `crash1::PoseBlend` holds the pose there while
+the object's rotation still blends.
