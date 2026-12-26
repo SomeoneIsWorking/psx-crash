@@ -6,6 +6,7 @@
 #include "crash1/render/draw_context.h"
 #include "crash1/render/near_clip.h"
 #include "crash1/render/sky_mirror.h"
+#include "crash1/render/vertex_views.h"
 #include "crash1/render/world_sheet.h"
 #include "render/edge_mirror.h"
 #include "render/listed_cover.h"
@@ -176,7 +177,11 @@ class Margins {
 public:
   // `mirrored`: the edges' mirror image lies behind the margins.
   Margins(Core &core, psx::present::CullWindow canvas, bool mirrored)
-      : c_(core), canvas_(canvas), mirrored_(mirrored), listedSlots_(kMaxWorlds * kMaxPolygons, kNoSlot) {}
+      : c_(core), canvas_(canvas), mirrored_(mirrored), views_({.left = canvas.left - kHalfWidth,
+                                                                .right = canvas.right - kHalfWidth,
+                                                                .retail = kHalfWidth,
+                                                                .rows = kHalfHeight}),
+        listedSlots_(kMaxWorlds * kMaxPolygons, kNoSlot) {}
 
   void draw(const Call &call);
   // The edges' mirror image drawn right in front of the sky instead of behind everything.
@@ -200,6 +205,7 @@ private:
   Core &c_;
   psx::present::CullWindow canvas_;
   bool mirrored_;
+  VertexViews views_;
   std::optional<crash::EdgeMirror> overSky_;
   // Each listed polygon's own slot, by world and polygon.
   std::vector<std::uint16_t> listedSlots_;
@@ -232,8 +238,8 @@ bool Margins::crossesMargin(Gte &gte) const {
   return onCanvas && !retailOnly;
 }
 
-// The world's polygons projected as the routine projects them: a listed one keeps its own slot; an unlisted one that
-// reaches the canvas but not only the retail columns is a candidate.
+// The world's polygons at the routine's depths: a listed one keeps its own slot; an unlisted one that reaches the
+// canvas but not only the retail columns is a candidate, decided on the routine's GTE unless its corners rule it out.
 void Margins::collect(std::uint32_t world, std::uint32_t slotBase) {
   const std::uint32_t table = kWorldTable + world * kWorldBytes;
   const std::uint32_t polygons = c_.mem_r32(table + kWorldPolygons);
@@ -248,14 +254,19 @@ void Margins::collect(std::uint32_t world, std::uint32_t slotBase) {
     gte.writeControl(psx::gte::kTranslationX + axis, c_.mem_r32(table + kWorldTranslation + axis * 4u));
   }
   std::uint16_t *const listed = &listedSlots_[world * kMaxPolygons];
+  views_.open(gte, vertices);
   for (std::uint32_t polygon = 0; polygon < count; ++polygon) {
-    loadPolygon(c_, gte, polygons + polygon * 8u, vertices);
-    gte.execute(psx::gte::kRtpt);
-    const std::uint32_t depth = depthSum(gte);
+    const std::array<const VertexView *, 3> corners = views_.polygon(c_, polygons + polygon * 8u);
+    const std::uint32_t depth = corners[0]->depth + corners[1]->depth + corners[2]->depth;
     if (listed[polygon] != kNoSlot) {
       listed[polygon] = static_cast<std::uint16_t>((slotBase - (depth >> kDepthShift)) & kSlotMask);
       continue;
     }
+    if ((corners[0]->outside & corners[1]->outside & corners[2]->outside) != 0u) {
+      continue;
+    }
+    loadPolygon(c_, gte, polygons + polygon * 8u, vertices);
+    gte.execute(psx::gte::kRtpt);
     Candidate candidate{.depth = depth,
                         .slot = slotOf(depth, slotBase),
                         .entry = static_cast<std::uint16_t>((world << kWorldShift) | polygon)};

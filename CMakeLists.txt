@@ -141,6 +141,7 @@ add_crash_title(
   "${CMAKE_CURRENT_SOURCE_DIR}/titles/crash1/render/draw_context.cpp"
   "${CMAKE_CURRENT_SOURCE_DIR}/titles/crash1/render/margin_clear.cpp"
   "${CMAKE_CURRENT_SOURCE_DIR}/titles/crash1/render/near_clip.cpp"
+  "${CMAKE_CURRENT_SOURCE_DIR}/titles/crash1/render/vertex_views.cpp"
   "${CMAKE_CURRENT_SOURCE_DIR}/titles/crash1/render/screen_sprites.cpp"
   "${CMAKE_CURRENT_SOURCE_DIR}/titles/crash1/render/sky_mirror.cpp"
   "${CMAKE_CURRENT_SOURCE_DIR}/titles/crash1/render/object_cull.cpp"

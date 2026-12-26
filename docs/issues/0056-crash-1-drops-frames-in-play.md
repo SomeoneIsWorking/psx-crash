@@ -37,3 +37,8 @@ by at most 0.1 M):
 | Crash 1 0x09, 0x37 | 106.3 M, 104.1 M | 102.4 M, 101.0 M |
 | Crash 2 0x0D, 0x0A | 70.0 M, 60.4 M | 68.2 M, 59.2 M |
 | Crash 3 0x13, 0x05 | 118.7 M, 124.8 M | 117.3 M, 122.8 M |
+
+Same day: `VertexViews` works out each world vertex once in host code, and only polygons that may reach a margin go through
+the GTE. On top of the change above, Crash 1 0x09 went from 102.4 M to 88.5 M and 0x37 from 101.0 M to 78.4 M; Crash 2 and 3
+have no such pass. With both changes, 241 pictures of 0x0F, 0x1E and 0x2C running and 455 of the first level equal those of
+the build before, 16:9 with in-betweens on.
