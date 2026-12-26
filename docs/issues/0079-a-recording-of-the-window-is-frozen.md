@@ -15,4 +15,4 @@ GitHub issue 4: OBS's window capture gives a frozen picture, its monitor capture
 bugs of Crash 2, not named in the text; the attached video was not opened.
 
 psxport's issue 0306 holds the cause it is thought to have and a fix that is newer than v0.3.9 (d93d8d1b). Not checked
-with OBS on Windows.
+with OBS on Windows. v0.3.10 is the first release with it.

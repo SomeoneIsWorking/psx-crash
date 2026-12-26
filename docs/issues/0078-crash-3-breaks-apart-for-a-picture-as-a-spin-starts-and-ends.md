@@ -38,3 +38,6 @@ else looked wrong in those pictures. Not looked at: Crash being hit.
 Left in Crash 1, not reported by anyone: the in-between out of a spin shows the whole new model, but facing halfway through the
 snap of its angle (0x2AC to 0x800), a direction neither tick has. Nothing is torn. `crash1::PoseBlend` holds the pose there while
 the object's rotation still blends.
+
+Released in v0.3.10 (title 9ea70f7, psxport 8389aee5, the Mac packages too). Its AppImage gives the same in-betweens as the
+fixed build in the still, run, air and slide spins.
