@@ -42,10 +42,10 @@ private:
   static void drawFadeOverride(Core *core);
 
   const ReplayFacts &facts_;
+  ObjectWalk walk_;
   ReplayTracks tracks_;
   ViewEntry view_;
   FadeLevel fade_;
-  ObjectWalk walk_;
   DrawSection section_;
   std::array<psx::present::MotionSource *, 2> sources_{&view_, &fade_};
   psx::present::ReplayFrame frame_;

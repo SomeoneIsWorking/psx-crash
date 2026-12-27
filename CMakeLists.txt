@@ -94,6 +94,7 @@ add_library(
   "${CMAKE_CURRENT_SOURCE_DIR}/game/replay/fade_level.cpp"
   "${CMAKE_CURRENT_SOURCE_DIR}/game/replay/object_walk.cpp"
   "${CMAKE_CURRENT_SOURCE_DIR}/game/replay/pose_blend.cpp"
+  "${CMAKE_CURRENT_SOURCE_DIR}/game/replay/drawn_runs.cpp"
   "${CMAKE_CURRENT_SOURCE_DIR}/game/replay/replay_tracks.cpp"
   "${CMAKE_CURRENT_SOURCE_DIR}/game/replay/script_lines.cpp"
   "${CMAKE_CURRENT_SOURCE_DIR}/game/replay/view_entry.cpp"

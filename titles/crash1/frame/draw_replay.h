@@ -42,8 +42,8 @@ public:
 
 private:
   DrawSection section_;
-  crash::ReplayTracks tracks_;
   ObjectWalk walk_;
+  crash::ReplayTracks tracks_;
   PoseBlend poses_;
   ScreenEffects screen_;
   psx::present::ReplayFrame frame_;

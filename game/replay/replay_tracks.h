@@ -1,5 +1,5 @@
 // replay_tracks.h — what every Crash draw replay blends by address: the camera's position and angles, and each live
-// GOOL object's position, angles, scale and animation, paired by the object's address and executable.
+// GOOL object's position, angles, scale and animation, paired by the object's address and executable while it is drawn.
 #pragma once
 
 #include "motion_set.h"
@@ -38,7 +38,8 @@ struct TrackFacts {
 
 class ReplayTracks {
 public:
-  explicit ReplayTracks(const TrackFacts &facts);
+  // `drawn` names each object's unbroken run of drawn ticks.
+  ReplayTracks(const TrackFacts &facts, const psx::present::MotionIncarnation &drawn);
   ReplayTracks(const ReplayTracks &) = delete;
   ReplayTracks &operator=(const ReplayTracks &) = delete;
   ReplayTracks(ReplayTracks &&) = delete;

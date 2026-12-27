@@ -48,24 +48,30 @@ void ReplayTracks::Placement::blend(const Samples &samples, float t, std::span<s
   }
 }
 
-ReplayTracks::ReplayTracks(const TrackFacts &facts)
+ReplayTracks::ReplayTracks(const TrackFacts &facts, const psx::present::MotionIncarnation &drawn)
     : camera_(cameraFields()), object_(objectFields(facts.object)), keys_{{{.offset = facts.object.exec}}},
-      placement_(object_, facts.blinkStep),
-      tracks_{{
-          {.name = "camera", .address = facts.camera, .fields = camera_},
-          {.name = "objects",
-           .address = facts.objectPool,
-           .fields = object_,
-           .rule = &placement_,
-           .keys = keys_,
-           .records =
-               {.throughPointer = true, .stride = facts.objectStride, .count = facts.objectCount, .live = kObjectLive}},
-          {.name = "player",
-           .address = facts.player,
-           .fields = object_,
-           .rule = &placement_,
-           .keys = keys_,
-           .records = {.throughPointer = true, .stride = facts.objectStride, .count = 1, .live = kObjectLive}},
-      }} {}
+      placement_(object_, facts.blinkStep), tracks_{{
+                                                {.name = "camera", .address = facts.camera, .fields = camera_},
+                                                {.name = "objects",
+                                                 .address = facts.objectPool,
+                                                 .fields = object_,
+                                                 .rule = &placement_,
+                                                 .keys = keys_,
+                                                 .records = {.throughPointer = true,
+                                                             .stride = facts.objectStride,
+                                                             .count = facts.objectCount,
+                                                             .live = kObjectLive,
+                                                             .incarnation = &drawn}},
+                                                {.name = "player",
+                                                 .address = facts.player,
+                                                 .fields = object_,
+                                                 .rule = &placement_,
+                                                 .keys = keys_,
+                                                 .records = {.throughPointer = true,
+                                                             .stride = facts.objectStride,
+                                                             .count = 1,
+                                                             .live = kObjectLive,
+                                                             .incarnation = &drawn}},
+                                            }} {}
 
 } // namespace crash

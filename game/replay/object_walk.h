@@ -4,6 +4,7 @@
 // title's pose owner (QueuePoses) sees each queued object and the packet it got.
 #pragma once
 
+#include "replay/drawn_runs.h"
 #include "replay/replay_facts.h"
 #include "replay/script_lines.h"
 
@@ -34,6 +35,10 @@ public:
   // Obj_ForEachList, Gfx_QueueObject and the scripts' lines.
   static void registerOverrides(Core &core, const ReplayFacts &facts);
 
+  [[nodiscard]] const DrawnRuns &drawn() const {
+    return drawn_;
+  }
+
 private:
   static void forEachListOverride(Core *core);
   static void queueOverride(Core *core);
@@ -51,6 +56,7 @@ private:
   std::vector<Queued> queued_;
   // The one a replay is queueing now.
   const Queued *replayed_ = nullptr;
+  DrawnRuns drawn_;
   ScriptLines lines_;
 };
 

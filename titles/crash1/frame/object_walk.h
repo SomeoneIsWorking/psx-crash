@@ -5,6 +5,7 @@
 #pragma once
 
 #include "crash1/frame/frame_facts.h"
+#include "replay/drawn_runs.h"
 
 #include <array>
 #include <cstdint>
@@ -27,6 +28,9 @@ public:
   void openPass();
   // Each object the last real walk drew written as its draw read it, its tree links as the walk left them.
   void putDrawn(Core &core, psx::present::GuestRedraw &redraw) const;
+  [[nodiscard]] const crash::DrawnRuns &drawn() const {
+    return runs_;
+  }
 
 private:
   static constexpr std::uint32_t kRecordWords = frame_facts::kObjectStride / 4u;
@@ -45,6 +49,7 @@ private:
   // The real walk's draws in order; the storage is kept across walks.
   std::vector<Drawn> drawn_;
   std::size_t count_ = 0;
+  crash::DrawnRuns runs_;
 };
 
 } // namespace crash1

@@ -45,6 +45,7 @@ void ObjectWalk::forEachList(Core &core, std::optional<float> replaying, QueuePo
   }
   if (update) {
     queued_.clear();
+    drawn_.openWalk();
     lines_.nextTick();
   }
   // A level load's walk can outrun the turn; its budget exit is the caller's, resumed at the next turn.
@@ -55,6 +56,7 @@ void ObjectWalk::queue(Core &core, QueuePoses *poses, HudQueue *hud) {
   const std::uint32_t object = core.r[4];
   const std::uint32_t place = core.r[5];
   if (!core.writeRollback.armed()) {
+    drawn_.drew(object);
     queued_.push_back(
         {.object = object, .textureClock = facts_.textureClock ? core.mem_r32(object + *facts_.textureClock) : 0u});
   } else if (facts_.textureClock && replayed_ != nullptr && replayed_->object == object) {

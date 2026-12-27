@@ -8,7 +8,7 @@
 namespace crash {
 
 DrawReplay::DrawReplay(const ReplayFacts &facts)
-    : facts_(facts), tracks_(facts.tracks), view_(facts), fade_(facts), walk_(facts), section_(facts),
+    : facts_(facts), walk_(facts), tracks_(facts.tracks, walk_.drawn()), view_(facts), fade_(facts), section_(facts),
       frame_(section_, tracks_.tracks(), sources_) {}
 
 std::optional<psx::present::MotionRule::Samples> DrawReplay::pairedObject(std::uint32_t object) const {

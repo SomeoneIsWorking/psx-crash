@@ -55,7 +55,7 @@ void padUpdateOverride(Core *core) {
 
 } // namespace
 
-DrawReplay::DrawReplay() : tracks_(kTracks), frame_(section_, tracks_.tracks()) {}
+DrawReplay::DrawReplay() : tracks_(kTracks, walk_.drawn()), frame_(section_, tracks_.tracks()) {}
 
 void DrawReplay::registerOverrides(Core &core) {
   psx::cpu::installNativeOverride(core, facts::kGoolUpdateObjects, "Crash 1 draw replay sample", updateObjectsOverride);

@@ -33,6 +33,7 @@ bool treeLink(std::uint32_t word) {
 
 void ObjectWalk::openPass() {
   count_ = 0;
+  runs_.openWalk();
   list_.reset();
 }
 
@@ -83,6 +84,7 @@ void ObjectWalk::transform(Core &core, bool replaying) {
       drawn_.emplace_back();
     }
     Drawn &drawn = drawn_[count_++];
+    runs_.drew(object);
     drawn.list = *list_;
     drawn.object = object;
     for (std::uint32_t word = 0; word < kRecordWords; ++word) {
