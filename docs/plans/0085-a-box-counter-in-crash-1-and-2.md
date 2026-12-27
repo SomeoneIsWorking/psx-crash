@@ -1,11 +1,11 @@
 ---
-id: 0083
+id: 0085
 title: A box counter in Crash 1 and 2
 status: planned
 created: 2026-12-27
 ---
 
-# 0083: A box counter in Crash 1 and 2
+# 0085: A box counter in Crash 1 and 2
 
 A player asked for it on YouTube; approved by the user on 2026-12-27. Like Crash 3's counter, as an option.
 
