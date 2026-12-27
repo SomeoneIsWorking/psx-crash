@@ -2,6 +2,7 @@
 
 #include "crash2/entry/executable_symbols.h"
 #include "front_end/title_objects.h"
+#include "host_input.h"
 
 #include <array>
 
@@ -261,6 +262,9 @@ constexpr std::array<crash::WordPatch, 3> kCardCode{{
     {0x682u * 4, 0x1181FE59u, 0x3209402Au},
 }};
 
+// IntOC's state 0 takes Start after data[33] 135 frames.
+constexpr std::array<crash::WordPatch, 1> kOpeningHold{{{0xA4u * 4, 0x0C021E1Fu, 0x0C800E1Fu}}};
+
 constexpr crash::FrontEndFacts kFrontEnd{
     .tag = "crash2",
     .objSpawn = exe::Obj_Spawn,
@@ -270,6 +274,8 @@ constexpr crash::FrontEndFacts kFrontEnd{
     .dispCType = 4u,
     .menuRowSubtype = 19u,
     .logoHolds = kLogoHolds,
+    .intOC = 0x58BBB94Du,
+    .openingHold = kOpeningHold,
     .logoSubtypes = kLogoSubtypes,
     .menuSubtype = 1u,
     .requestSubtype = 1u,
@@ -341,6 +347,20 @@ constexpr crash::HudQueueFacts kHudQueue{
                 .projection = 0x120u},
 };
 
+// IntOC's New Game film takes Start, Cortex's hologram in the warp room Triangle. The two endings' WinOC takes nothing
+// and ends in the title or, with every gem, in the warp room.
+constexpr crash::Film kFilms[]{{.scene = 0x1Cu, .button = psx::input::kButtonStart},
+                               {.scene = 0x02u, .button = psx::input::kButtonTriangle},
+                               {.scene = 0x28u, .button = psx::input::kButtonStart, .next = 0x3Cu},
+                               {.scene = 0x29u, .button = psx::input::kButtonStart, .next = 0x02u}};
+constexpr crash::FilmFacts kFilmFacts{.globals = exe::g_GoolGlobals,
+                                      .pressed = exe::g_Pads + 0x24u,
+                                      .titleScene = 0x3Cu,
+                                      .films = kFilms,
+                                      .holdsPause = true,
+                                      .endSubstate = 0x300u,
+                                      .clearsSpawn = true};
+
 constexpr crash::TitleFacts kFacts{
     .crt0 = kCrt0,
     .staticConstructors = exe::__main,
@@ -373,6 +393,7 @@ constexpr crash::TitleFacts kFacts{
     .poses = kPoses,
     .cameraCuts = kCameraCuts,
     .frontEnd = kFrontEnd,
+    .films = kFilmFacts,
 };
 
 static_assert(crash::isCoherent(kFacts));

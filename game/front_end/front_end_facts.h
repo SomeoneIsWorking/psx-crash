@@ -32,6 +32,9 @@ struct FrontEndFacts {
   // TitOC's hold compares (lte data[N] (sub state-stamp stamp)) before each logo's pad test, made against 0.
   std::span<const WordPatch> logoHolds;
 
+  std::uint32_t intOC; // the opening film, whose pad test waits a hold of its own
+  std::span<const WordPatch> openingHold;
+
   std::span<const std::uint32_t> logoSubtypes; // TitOC's logos and the scene after them, which Start leaves
 
   std::uint32_t menuSubtype;    // TitOC's menu

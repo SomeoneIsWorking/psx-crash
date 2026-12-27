@@ -160,8 +160,13 @@ psx::input::EscapeStep Runtime::escapeStep(Core &core) const {
 }
 
 bool Runtime::skippable(Core &core) const {
-  return facts_.frontEnd.has_value() && session(core).frontEnd().logoUp &&
-         core.mem_r32(facts_.frame.sceneIdAddress) == facts_.frontEnd->titleScene;
+  const bool logo = facts_.frontEnd.has_value() && session(core).frontEnd().logoUp &&
+                    core.mem_r32(facts_.frame.sceneIdAddress) == facts_.frontEnd->titleScene;
+  return logo || FilmSkip::button(core, facts_.films, facts_.frame).has_value();
+}
+
+std::uint16_t Runtime::skipButton(Core &core) const {
+  return FilmSkip::button(core, facts_.films, facts_.frame).value_or(psx::input::kButtonStart);
 }
 
 bool Runtime::quickLoadReady(Core &core) const {

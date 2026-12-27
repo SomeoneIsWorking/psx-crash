@@ -23,6 +23,10 @@ Session::Session(const TitleFacts &facts, Game &game)
   }
 }
 
+void Session::filmFrame(Core &core) {
+  filmSkip_.frameStart(core, facts_.films, facts_.frame);
+}
+
 void Session::frontEndFrame(Core &core) {
   if (frontEnd_) {
     frontEnd_->gameSave.frameStart(core);

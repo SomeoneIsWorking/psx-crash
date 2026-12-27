@@ -3,6 +3,7 @@
 #include "frame/camera_cuts.h"
 #include "frame/frame_cut.h"
 #include "frame/frame_state.h"
+#include "front_end/film_skip.h"
 #include "front_end/front_end.h"
 #include "game_runtime.h"
 #include "gool/hud_placement.h"
@@ -38,6 +39,8 @@ public:
 
   // The title's front end at a frame start, before the guest turn: its Start skips, title menu and autosave.
   virtual void frontEndFrame(Core &core);
+  // At the same point: the press that leaves a cutscene.
+  void filmFrame(Core &core);
   // A machine state replaced guest RAM: what the owners remember of the screen before it is dropped.
   virtual void stateRestored();
   // Whether the screen up now resumes from a state: no on the title's, whose owners hold changes of their objects.
@@ -78,6 +81,7 @@ private:
   std::unique_ptr<PromptIcons> promptIcons_;
   std::optional<CameraCuts> cameraCuts_;
   std::unique_ptr<FrontEnd> frontEnd_;
+  FilmSkip filmSkip_;
 };
 
 // The session of the Game `core` belongs to; aborts when it has none.

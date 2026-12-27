@@ -57,6 +57,7 @@ public:
   bool quickSaveReady(Core &core) const override;
   psx::input::EscapeStep escapeStep(Core &core) const override;
   bool skippable(Core &core) const override;
+  std::uint16_t skipButton(Core &core) const override;
   // From the title too: a load drops what its owners remember.
   bool quickLoadReady(Core &core) const override;
   const psx::game::TitleDebugMenu &debugMenu() const override {

@@ -271,6 +271,9 @@ constexpr std::array<crash::WordPatch, 3> kCardCode{{
     {0x7B5u * 4, 0x1181FE3Eu, 0x32094029u},
 }};
 
+// IntOC's states take Triangle after data[40] 135 frames.
+constexpr std::array<crash::WordPatch, 1> kOpeningHold{{{0x2Au * 4, 0x0C028E1Fu, 0x0C800E1Fu}}};
+
 constexpr crash::FrontEndFacts kFrontEnd{
     .tag = "crash3",
     .objSpawn = exe::Obj_Spawn,
@@ -280,6 +283,8 @@ constexpr crash::FrontEndFacts kFrontEnd{
     .dispCType = 4u,
     .menuRowSubtype = 19u,
     .logoHolds = kLogoHolds,
+    .intOC = 0x58BBB94Du,
+    .openingHold = kOpeningHold,
     .logoSubtypes = kLogoSubtypes,
     .menuSubtype = 7u,
     .requestSubtype = 1u,
@@ -377,6 +382,20 @@ constexpr crash::PromptFacts kPrompts{
     .nameButtons = nameButtons,
 };
 
+// IntOC's opening takes Triangle, and so do HeadC's talking heads (scene 0x3A). The two endings' CredC takes nothing
+// and ends in the warp room.
+constexpr crash::Film kFilms[]{{.scene = 0x28u, .button = psx::input::kButtonTriangle},
+                               {.scene = 0x3Au, .button = psx::input::kButtonTriangle},
+                               {.scene = 0x29u, .button = psx::input::kButtonStart, .next = 0x02u},
+                               {.scene = 0x2Au, .button = psx::input::kButtonStart, .next = 0x02u}};
+constexpr crash::FilmFacts kFilmFacts{.globals = exe::g_GoolGlobals,
+                                      .pressed = 0x80065BF0u, // Sys_MainLoop's Start test
+                                      .titleScene = 0x3Cu,
+                                      .films = kFilms,
+                                      .holdsPause = true,
+                                      .endSubstate = 0x300u,
+                                      .clearsSpawn = true};
+
 constexpr crash::TitleFacts kFacts{
     .crt0 = kCrt0,
     .staticConstructors = exe::__main,
@@ -411,6 +430,7 @@ constexpr crash::TitleFacts kFacts{
     .poses = kPoses,
     .cameraCuts = kCameraCuts,
     .frontEnd = kFrontEnd,
+    .films = kFilmFacts,
     .prompts = kPrompts,
 };
 

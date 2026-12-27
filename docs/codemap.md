@@ -75,7 +75,8 @@ Frame loop: not owned. Each step runs the core loop iteration (`iteration` in ea
 | `crash2::Runtime`, `crash2::facts` | `titles/crash2/entry/` | Crash 2's facts: libpad buffers, code-module arena, scene table, the draw replay's `ReplayFacts`, the poses' `PoseFacts` and the title scene's `FrontEndFacts` |
 | `crash::FrontEndFacts`, `crash::FrontEnd` | `game/front_end/front_end_facts.h`, `front_end.h` | A TitOC/GamOC title's (Crash 2, 3) logo hold words, menu change, save record layout and addresses; the session's save and menu owners built from them (`crash::Session::frontEnd`) |
 | `crash::TitleObjects` | `game/front_end/title_objects.*` | The Obj_Spawn owner of the title scene's and the save screens' objects (TitOC, GamOC, menu rows, CardC), the GoolObject and entry words they read |
-| `crash::LogoSkip` | `game/front_end/logo_skip.*` | Start on the boot logos: TitOC's hold compares made against 0 |
+| `crash::FilmSkip` | `game/front_end/film_skip.*` | The cutscenes, demos and talking heads of the three games, the button that leaves each, and the stores that end a film without a pad test |
+| `crash::LogoSkip` | `game/front_end/logo_skip.*` | Start on the boot logos: TitOC's hold compares, and the opening film's in IntOC, made against 0 |
 | `crash::MenuContinue` | `game/front_end/menu_continue.*` | The title menu's CONTINUE: TitOC's menu changed while a save copy is held (`crash::WordPatch`), CONTINUE's row spawned, GamOC's request for the hub |
 | `crash::OptionsRow` | `game/front_end/options_row.*` | Crash 2 and 3's pause menu OPTIONS: the `Gool_ChangeState` owner opens the port's menu in place of the options page's state (plan 0066) |
 | `crash::GameSave` | `game/front_end/game_save.*` | The slot record built from the globals the hub's CardC saves, kept as the newest host copy (`CardAutosave`) on each arrival at the hub from a level, loaded as CONTINUE opens the hub (Nsf_OpenLevel) |

@@ -314,6 +314,7 @@ void FrameDriver::stepFrame(Core &core, std::uint32_t frame) {
   warp_.apply(core, program_);
   if (!resumePc_ && enteredCoreLoop_) {
     session(core).frontEndFrame(core);
+    session(core).filmFrame(core);
     session(core).gameOptions.frameStart(core);
     session(core).spareLife.frameStart(core);
   }

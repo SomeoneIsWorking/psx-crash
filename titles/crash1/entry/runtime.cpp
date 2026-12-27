@@ -75,7 +75,7 @@ psx::input::EscapeStep Runtime::escapeStep(Core &core) const {
 }
 
 bool Runtime::skippable(Core &core) const {
-  return crash1::skippable(core);
+  return crash1::skippable(core) || crash::Runtime::skippable(core);
 }
 
 } // namespace crash1

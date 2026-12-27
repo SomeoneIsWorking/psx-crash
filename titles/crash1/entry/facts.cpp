@@ -158,6 +158,18 @@ constexpr crash::PromptFacts kPrompts{
     .unshadedOnly = false,
 };
 
+// WinGC's story intro takes Start itself (state 16); the ending has no pad test. Both end with substate 6 and scene
+// 0x19.
+constexpr crash::Film kFilms[]{{.scene = 0x38u, .button = psx::input::kButtonStart},
+                               {.scene = 0x39u, .button = psx::input::kButtonStart, .next = 0x19u}};
+constexpr crash::FilmFacts kFilmFacts{.globals = exe::g_game_substate - 17u * 4u,
+                                      .pressed = exe::g_gool_pads,
+                                      .titleScene = 0x19u,
+                                      .films = kFilms,
+                                      .holdsPause = false,
+                                      .endSubstate = 0x600u,
+                                      .clearsSpawn = false};
+
 constexpr crash::TitleFacts kFacts{
     .crt0 = kCrt0,
     .staticConstructors = exe::__main,
@@ -191,6 +203,7 @@ constexpr crash::TitleFacts kFacts{
     .hudQueue = std::nullopt,
     .poses = std::nullopt,
     .cameraCuts = kCameraCuts,
+    .films = kFilmFacts,
     .prompts = kPrompts,
 };
 

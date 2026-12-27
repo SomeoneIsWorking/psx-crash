@@ -6,6 +6,7 @@
 #include "crt0_boot.h"
 #include "frame/camera_cuts.h"
 #include "frame/frame_program.h"
+#include "front_end/film_skip.h"
 #include "front_end/front_end_facts.h"
 #include "gool/hud_facts.h"
 #include "gool/spare_life.h"
@@ -60,6 +61,8 @@ struct TitleFacts {
   std::optional<CameraCutFacts> cameraCuts;
   // The title scene's Start skips, CONTINUE and the hub autosave (Crash 2 and 3); empty for a title with its own.
   std::optional<FrontEndFacts> frontEnd;
+  // The cutscenes and the button that leaves each.
+  FilmFacts films;
   // The buttons the title's texts show or name; empty for a title whose texts have none (Crash 2).
   std::optional<PromptFacts> prompts = std::nullopt;
 };

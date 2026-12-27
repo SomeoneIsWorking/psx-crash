@@ -71,10 +71,12 @@ void TitleObjects::spawn(Core *host) {
   const std::uint32_t entry = core.mem_r32(object + kObjectEntry);
   const std::uint32_t eid = core.mem_r32(entry + kEntryEid);
   if (eid == facts.titOC) {
-    LogoSkip::titleSpawned(core, facts, entry);
+    LogoSkip::spawned(core, facts, entry);
     menu.titleSpawned(core, object, requested);
     frontEnd.menuUp = requested == facts.menuSubtype;
     frontEnd.logoUp = std::ranges::find(facts.logoSubtypes, requested) != facts.logoSubtypes.end();
+  } else if (eid == facts.intOC) {
+    LogoSkip::spawned(core, facts, entry);
   } else if (eid == facts.gamOC) {
     menu.requestSpawned(core, requested, argument);
     frontEnd.menuUp = frontEnd.menuUp && requested != facts.requestSubtype;
