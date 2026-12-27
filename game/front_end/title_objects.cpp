@@ -10,6 +10,8 @@
 #include "runtime/runtime.h"
 #include "runtime/session.h"
 
+#include <algorithm>
+
 namespace crash {
 namespace {
 
@@ -72,6 +74,7 @@ void TitleObjects::spawn(Core *host) {
     LogoSkip::titleSpawned(core, facts, entry);
     menu.titleSpawned(core, object, requested);
     frontEnd.menuUp = requested == facts.menuSubtype;
+    frontEnd.logoUp = std::ranges::find(facts.logoSubtypes, requested) != facts.logoSubtypes.end();
   } else if (eid == facts.gamOC) {
     menu.requestSpawned(core, requested, argument);
     frontEnd.menuUp = frontEnd.menuUp && requested != facts.requestSubtype;

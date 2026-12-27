@@ -13,6 +13,8 @@ struct FrontEnd {
   MenuContinue menuContinue;
   // The title menu is on screen: spawned, and no scene asked for since.
   bool menuUp = false;
+  // A boot logo Start leaves is on screen.
+  bool logoUp = false;
 };
 
 } // namespace crash

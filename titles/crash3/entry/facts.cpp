@@ -204,6 +204,8 @@ constexpr crash::CameraCutFacts kCameraCuts{
     .loadCheckpoint = exe::Sys_LoadCheckpoint,
 };
 
+// TitOC: the Universal logo, the Naughty Dog crate and the clock.
+constexpr std::array<std::uint32_t, 3> kLogoSubtypes{2u, 3u, 5u};
 // The GPU watchdog check differs from Crash 1 and 2's, so it runs as guest code. libpad PadInitDirect
 // reads the pad through the title's own SIO code, so no receive buffers are published.
 // The title scene (scene 0x3C) and the time twister's save (crash3-decomp docs/notes/front-end.md). TitOC's root
@@ -278,6 +280,7 @@ constexpr crash::FrontEndFacts kFrontEnd{
     .dispCType = 4u,
     .menuRowSubtype = 19u,
     .logoHolds = kLogoHolds,
+    .logoSubtypes = kLogoSubtypes,
     .menuSubtype = 7u,
     .requestSubtype = 1u,
     .menuCode = kMenuCode,

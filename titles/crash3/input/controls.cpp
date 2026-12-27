@@ -17,21 +17,21 @@ using namespace psx::input;
 // PlayControls moves these on the machines and while the bazooka is aimed. The ids carry the game because one settings
 // file holds the keys of all three.
 constexpr std::array kLayout{
-    KeyBinding{"c3_jump", "Jump, Accelerate", kButtonCross, {SDL_SCANCODE_SPACE, SDL_SCANCODE_K}, {kPadSouth}},
+    KeyBinding{"c3_jump", "Jump, Accelerate", kButtonCross, {SDL_SCANCODE_SPACE}, {kPadSouth}},
     KeyBinding{"c3_spin", "Spin, Fire, Brake", kButtonSquare, {kMouseLeft, SDL_SCANCODE_J, SDL_SCANCODE_E}, {kPadWest}},
     // Circle goes back in the port's menu alone. Ahead of the crouch, so the menu names this key.
     KeyBinding{"c3_back", "Back", kButtonCircle, {SDL_SCANCODE_BACKSPACE}, {}},
     KeyBinding{"c3_crouch",
                "Crouch, Slide, Body Slam",
                kButtonCircle,
-               {SDL_SCANCODE_LCTRL, SDL_SCANCODE_C, SDL_SCANCODE_L},
+               {SDL_SCANCODE_LCTRL, SDL_SCANCODE_C},
                {kPadEast, kPadRightShoulder}},
     KeyBinding{"c3_run", "Run (Speed Shoes)", kButtonR2, {SDL_SCANCODE_LSHIFT}, {kPadRightTrigger}},
     KeyBinding{"c3_aim", "Aim (Fruit Bazooka)", kButtonL2, {kMouseRight, SDL_SCANCODE_V}, {kPadLeftTrigger}},
-    KeyBinding{"c3_counters", "Counters, Skip Talk", kButtonTriangle, {SDL_SCANCODE_TAB, SDL_SCANCODE_I}, {kPadNorth}},
+    KeyBinding{"c3_counters", "Counters, Skip Talk", kButtonTriangle, {SDL_SCANCODE_TAB}, {kPadNorth}},
     KeyBinding{"c3_confirm", "Confirm", kButtonCross, {SDL_SCANCODE_RETURN, SDL_SCANCODE_KP_ENTER}, {}},
     KeyBinding{"c3_pause", "Pause", kButtonStart, {SDL_SCANCODE_P}, {kPadStart}},
-    KeyBinding{"c3_leave", "Leave Level (Paused)", kButtonSelect, {SDL_SCANCODE_Q, SDL_SCANCODE_RSHIFT}, {kPadBack}},
+    KeyBinding{"c3_leave", "Leave Level (Paused)", kButtonSelect, {SDL_SCANCODE_Q}, {kPadBack}},
 };
 
 // The pause menu takes the stick, Jump and Pause alone.

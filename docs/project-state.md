@@ -31,6 +31,7 @@ Decomps).
 | S020 | The games' OPTIONS hold the PC options | verified | Crash 1's main menu and the pause menus of Crash 2 and 3 open the port's menu, drawn in each game's look; music, effects, speakers and Crash 2's jetpack steering are its settings and hold over restarts and loaded saves (plan 0066) |
 | S021 | Controls made for keyboard and mouse, controller and touch screen | partial | each game has its own actions, touch layout and prompts that show the key or button that is set; Crash 3's machines take W and the mouse aims the bazooka. Played hidden on foot in all three, on the jetpack, jet ski, motorcycle and plane; the animals, water levels, boss reward pages and real touch hardware are not (plan 0068, `docs/controls.md`) |
 | S022 | Quick save and quick load | verified | F5, F9 and the Saves page in all three games: in a level, from another level, on the title after a fresh start, on the island map and in the warp rooms, played on after each load (plan 0070); not tried in a boss fight or on a machine |
+| S023 | One way into the menus: Esc pauses and closes the pause menu in Crash 2 and 3, and opens the port's menu in Crash 1, whose pause has no menu; logos are skipped with Esc, Enter or Space; the port's menu opens from OPTIONS, with Game speed under Gameplay | verified | seen in a level of each game (psxport plan 0310, 2026-12-26) |
 
 ## Comparison baseline
 

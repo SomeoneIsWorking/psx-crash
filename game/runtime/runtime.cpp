@@ -150,6 +150,20 @@ bool Runtime::quickSaveReady(Core &core) const {
   return core.game->frameDriverAs<FrameDriver>().betweenIterations(core) && session(core).resumesHere(core);
 }
 
+psx::input::EscapeStep Runtime::escapeStep(Core &core) const {
+  using psx::input::EscapeStep;
+  if (!facts_.frontEnd || !facts_.replay || core.mem_r32(facts_.frame.sceneIdAddress) == facts_.frontEnd->titleScene) {
+    return {};
+  }
+  return core.mem_r32(facts_.replay->paused) != 0u ? EscapeStep::back(psx::input::kButtonStart)
+                                                   : EscapeStep::pause(psx::input::kButtonStart);
+}
+
+bool Runtime::skippable(Core &core) const {
+  return facts_.frontEnd.has_value() && session(core).frontEnd().logoUp &&
+         core.mem_r32(facts_.frame.sceneIdAddress) == facts_.frontEnd->titleScene;
+}
+
 bool Runtime::quickLoadReady(Core &core) const {
   return core.game->frameDriverAs<FrameDriver>().betweenIterations(core);
 }

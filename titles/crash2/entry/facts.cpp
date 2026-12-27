@@ -201,6 +201,8 @@ constexpr crash::CameraCutFacts kCameraCuts{
     .loadCheckpoint = exe::Sys_LoadCheckpoint,
 };
 
+// TitOC: the Universal logo, the Naughty Dog logo and the flyby.
+constexpr std::array<std::uint32_t, 3> kLogoSubtypes{2u, 6u, 15u};
 // The title scene (scene 0x3C) and the warp room's save. TitOC's root spawns the Universal logo (subtype 2, state 7),
 // the Naughty Dog logo (subtype 6, state 8) and the flyby (subtype 15, state 9); each trans takes Start (pad 0x083840)
 // once its hold has run (data[44] 90, data[28] 60, data[83] 81 frames). Code word index * 4, as gool_lisp.py reads
@@ -268,6 +270,7 @@ constexpr crash::FrontEndFacts kFrontEnd{
     .dispCType = 4u,
     .menuRowSubtype = 19u,
     .logoHolds = kLogoHolds,
+    .logoSubtypes = kLogoSubtypes,
     .menuSubtype = 1u,
     .requestSubtype = 1u,
     .menuCode = kMenuCode,

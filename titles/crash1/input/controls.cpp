@@ -18,19 +18,15 @@ using namespace psx::input;
 // A prompt shows the first key of the first action of its button. The ids carry the game because one settings file
 // holds the keys of all three.
 constexpr std::array kLayout{
-    KeyBinding{"c1_jump", "Jump", kButtonCross, {SDL_SCANCODE_SPACE, SDL_SCANCODE_K}, {kPadSouth}},
+    KeyBinding{"c1_jump", "Jump", kButtonCross, {SDL_SCANCODE_SPACE}, {kPadSouth}},
     KeyBinding{"c1_spin", "Spin", kButtonSquare, {kMouseLeft, SDL_SCANCODE_J, SDL_SCANCODE_LSHIFT}, {kPadWest}},
     // Circle spins as Square does, and on the save screen picks another place.
+    KeyBinding{"c1_spin_2", "Spin, Pick Save Slot", kButtonCircle, {SDL_SCANCODE_E, kMouseRight}, {kPadEast}},
     KeyBinding{
-        "c1_spin_2", "Spin, Pick Save Slot", kButtonCircle, {SDL_SCANCODE_E, kMouseRight, SDL_SCANCODE_L}, {kPadEast}},
-    KeyBinding{"c1_back",
-               "Back, Show Counters",
-               kButtonTriangle,
-               {SDL_SCANCODE_BACKSPACE, SDL_SCANCODE_TAB, SDL_SCANCODE_I},
-               {kPadNorth}},
+        "c1_back", "Back, Show Counters", kButtonTriangle, {SDL_SCANCODE_BACKSPACE, SDL_SCANCODE_TAB}, {kPadNorth}},
     KeyBinding{"c1_confirm", "Confirm", kButtonCross, {SDL_SCANCODE_RETURN, SDL_SCANCODE_KP_ENTER}, {}},
     KeyBinding{"c1_pause", "Pause", kButtonStart, {SDL_SCANCODE_P}, {kPadStart}},
-    KeyBinding{"c1_leave", "Leave Level", kButtonSelect, {SDL_SCANCODE_Q, SDL_SCANCODE_RSHIFT}, {kPadBack}},
+    KeyBinding{"c1_leave", "Leave Level", kButtonSelect, {SDL_SCANCODE_Q}, {kPadBack}},
 };
 
 // Back is for the save and password screens and Leave Level for the levels, so one of the two shows. The counters show
@@ -70,6 +66,18 @@ std::uint32_t touchButtonsShown(Core &core) {
   const bool leave = !screen && (core.mem_r32(kPlayFlags) & kNoLeaving) == 0u;
   const bool paused = !screen && core.mem_r32(kPauseObject) != 0u;
   return ~((back ? 0u : kBack) | (leave ? 0u : kLeave) | (paused ? 0u : kOptions));
+}
+
+// A pause here is a held picture without rows, so in a level Esc opens the port's menu, which holds the game too.
+psx::input::EscapeStep escapeStep(Core &core) {
+  const std::optional<std::uint32_t> screen = title::loadedScreen(core);
+  const bool page = screen && *screen != title::kMainMenu && *screen != title::kIslandMap;
+  return page ? psx::input::EscapeStep::back(kButtonTriangle) : psx::input::EscapeStep{};
+}
+
+bool skippable(Core &core) {
+  const std::optional<std::uint32_t> screen = title::loadedScreen(core);
+  return screen == title::kSonyPresents || screen == title::kUniversal || screen == title::kNaughtyDog;
 }
 
 } // namespace crash1

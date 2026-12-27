@@ -2,7 +2,7 @@
 
 What the player does in each game, and why each action sits where it does on keyboard and mouse, controller and touch screen. The
 tables are `titles/crash1/input/controls.cpp`, `titles/crash2/input/controls.cpp` and `titles/crash3/input/controls.cpp`; every key and
-button can be changed in the port's menu (Esc, Controls), for each game by itself. Sources: the published button lists
+button can be changed in the port's menu (Options, Controls), for each game by itself. Sources: the published button lists
 (psxdatacenter: [Crash 1](https://psxdatacenter.com/games/U/C/SCUS-94900.html), [Crash 2](https://psxdatacenter.com/games/U/C/SCUS-94154.html),
 [Crash 3](https://psxdatacenter.com/games/U/C/SCUS-94244.html)) and the games' own object code, read from the discs (the buttons each state
 of Crash and of each machine tests; Crash 3's are in crash3-decomp `docs/notes/controls.md`).
@@ -13,13 +13,14 @@ Crash runs along a path and the camera follows it by itself; nothing in the game
 jumping and spinning go on all the time and together. That puts them on three different fingers: W A S D under the left hand, the
 jump under the thumb, the spin under the mouse's left button.
 
-- **Enter** and Space confirm in every menu. **Esc** is the port's menu. **P** pauses. **Backspace** goes back where a screen can.
+- **Enter** and Space confirm in every menu. **Esc** pauses and closes the pause menu, and goes back
+  one step in the port's menu, which OPTIONS opens. Crash 1's pause has no menu, so there Esc opens the port's menu, which holds the game;
+  **P** pauses in all three. Esc, Enter and Space skip a movie or a logo. **Backspace** goes back where a screen can.
 - **The key left of 1** speeds the game up while it is held, because Tab shows the counters here. **F5** keeps a quick save and **F9** goes
   back to it, as in PC games; the port's menu has both under Saves, with the one before and an undo. How fast, and whether the speed key
   is held or switched, is on the Controls page. None has a controller button until the player sets one.
 - **Q** leaves a level. It is out of the way of the keys held in play, and the later games take it only on the pause menu.
-- J, K, L and I are the places versions before gave the four face buttons, so a player used to them, or one who plays with the
-  arrow keys and no mouse, has every action. Enter was Start: it confirms now, and P pauses.
+- J spins too, for play without a mouse. No other key is there because of where its button sits on the pad.
 - The controller keeps the original's places: A jumps, X spins, B crouches, Y shows the counters. Where a game leaves the triggers
   free, or uses them, they take an action that is held together with A or X.
 - On a touch screen a stick stands where the left thumb lands. Jump is the largest button, under the right thumb, and spin beside it.
@@ -40,13 +41,13 @@ screens one button chooses, one picks another place, one goes back.
 | action | PlayStation button | keys | controller | touch | why there |
 |---|---|---|---|---|---|
 | Move | d-pad | W A S D, arrows | left stick, d-pad | stick | |
-| Jump | Cross | Space, K | A | large, corner | the thumb is free of everything else |
+| Jump | Cross | Space | A | large, corner | the thumb is free of everything else |
 | Spin | Square | left button, J, Left Shift | X | beside Jump | pressed while running and jumping |
-| Spin, Pick Save Slot | Circle | E, right button, L | B | | the same spin; the save screen names this key, which is why it is not "Spin" alone |
-| Back, Show Counters | Triangle | Backspace, Tab, I | Y | small, under Pause, on the title's screens | the save screen names this key for going back, so Backspace is first |
+| Spin, Pick Save Slot | Circle | E, right button | B | | the same spin; the save screen names this key, which is why it is not "Spin" alone |
+| Back, Show Counters | Triangle | Backspace, Tab | Y | small, under Pause, on the title's screens | the save screen names this key for going back, so Backspace is first |
 | Confirm | Cross | Enter | | | A and Jump do too |
-| Pause | Start | P | Menu | small, top | |
-| Leave Level | Select | Q, Right Shift | View | small, top, in a level that lets him leave | taken only where the game lets him leave |
+| Pause | Start | P | Menu | small, top | Esc opens the port's menu |
+| Leave Level | Select | Q | View | small, top, in a level that lets him leave | taken only where the game lets him leave |
 
 The password screen types with the four face buttons. Its pictures stay the PlayStation's: a password is made of them.
 
@@ -57,16 +58,16 @@ of the other two. On the jetpack two buttons, held, fly forward and back while t
 
 | action | PlayStation button | keys | controller | touch | why there |
 |---|---|---|---|---|---|
-| Jump, Fly Forward | Cross | Space, K | A | large, corner | |
+| Jump, Fly Forward | Cross | Space | A | large, corner | |
 | Spin | Square | left button, J, E | X | beside Jump | |
-| Crouch, Slide, Fly Back | Circle | Left Ctrl, C, L | B | above Jump | the little finger, so slide then jump or spin needs no finger to move |
+| Crouch, Slide, Fly Back | Circle | Left Ctrl, C | B | above Jump | the little finger, so slide then jump or spin needs no finger to move |
 | Fly Forward, Crouch | R1 | Left Shift | RB, RT | | held with the directions; a trigger flies more naturally than A |
 | Fly Back | L1 | X | LB, LT | | its opposite, on the other side |
-| Show Counters | Triangle | Tab, I | Y | the player can add it | fruit and lives show by themselves when they change |
+| Show Counters | Triangle | Tab | Y | the player can add it | fruit and lives show by themselves when they change |
 | Confirm | Cross | Enter | | | |
 | Back | Circle | Backspace | | | the port's menu only; the game's own menus have a row for it |
-| Pause | Start | P | Menu | small, top | |
-| Leave Level (Paused) | Select | Q, Right Shift | View | | the pause menu holds the same choice as a row, so touch needs no button |
+| Pause | Start | Esc, P | Menu | small, top | |
+| Leave Level (Paused) | Select | Q | View | | the pause menu holds the same choice as a row, so touch needs no button |
 
 | riding | jump button | spin button | crouch button |
 |---|---|---|---|
@@ -82,16 +83,16 @@ Crash 2's moves, two powers of the bosses with buttons of their own, and a machi
 
 | action | PlayStation button | keys | controller | touch | why there |
 |---|---|---|---|---|---|
-| Jump, Accelerate | Cross | Space, K | A | large, corner | |
+| Jump, Accelerate | Cross | Space | A | large, corner | |
 | Spin, Fire, Brake | Square | left button, J, E | X | beside Jump | |
-| Crouch, Slide, Body Slam | Circle | Left Ctrl, C, L | B, RB | above Jump | |
+| Crouch, Slide, Body Slam | Circle | Left Ctrl, C | B, RB | above Jump | |
 | Run (Speed Shoes) | R2 | Left Shift | RT | latched, once he has the shoes | held with a direction while he jumps |
 | Aim (Fruit Bazooka) | L2 | right button, V | LT | latched, above the stick, once he has the bazooka and in a level that takes it | held, as in any shooter; the fire is the left button and RT |
-| Counters, Skip Talk | Triangle | Tab, I | Y | small, top, while someone talks or a boss's reward page is up | fruit and lives show by themselves when they change |
+| Counters, Skip Talk | Triangle | Tab | Y | small, top, while someone talks or a boss's reward page is up | fruit and lives show by themselves when they change |
 | Confirm | Cross | Enter | | | |
 | Back | Circle | Backspace | | | the port's menu only; the game's own menus have a row for it |
-| Pause | Start | P | Menu | small, top | |
-| Leave Level (Paused) | Select | Q, Right Shift | View | | the pause menu holds it as a row |
+| Pause | Start | Esc, P | Menu | small, top | |
+| Leave Level (Paused) | Select | Q | View | | the pause menu holds it as a row |
 
 **The fruit bazooka is the one free aim in the three games.** While it is up the mouse moves the sight (a drag on a touch screen), and
 spin fires as well as the original's Circle; the directions and the stick still move the sight, and up lowers it, as in the original,

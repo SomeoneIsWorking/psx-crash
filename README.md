@@ -51,7 +51,8 @@ raw data track, the `.bin` file; a `.chd` file has a different one.
 
    It needs a graphics card with Vulkan support.
 
-Play with keyboard and mouse, a controller, or a touch screen. Esc opens the port's own menu, with the picture settings and
+Play with keyboard and mouse, a controller, or a touch screen. Esc pauses, and Options in the pause menu opens the port's own menu
+(Crash 1's pause has no menu, so there Esc opens it), with the picture settings and
 the options above; F11 switches full screen. Every key and button can be changed there, under Controls, for each game by
 itself, and the games' texts show the one you set.
 

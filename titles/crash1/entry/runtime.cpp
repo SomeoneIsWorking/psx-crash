@@ -70,4 +70,12 @@ std::uint32_t Runtime::touchButtonsShown(Core &core) const {
   return crash1::touchButtonsShown(core);
 }
 
+psx::input::EscapeStep Runtime::escapeStep(Core &core) const {
+  return crash1::escapeStep(core);
+}
+
+bool Runtime::skippable(Core &core) const {
+  return crash1::skippable(core);
+}
+
 } // namespace crash1

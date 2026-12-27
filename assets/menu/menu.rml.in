@@ -50,12 +50,16 @@
 			<pane id="gameplay" title="Gameplay">
 				<select-button adjust="title:infinite_lives" help="Losing a life takes none away."><key>Infinite lives</key><value></value></select-button>
 				<div id="title_settings"></div>
+				<select-button open="speed" help="Runs the game faster while you press a key."><key>Game speed</key></select-button>
+			</pane>
+
+			<pane id="speed" title="Game speed">
+				<select-button adjust="title:speed_up" help="How fast the game runs when it is sped up."><key>Speed-up</key><value></value></select-button>
+				<select-button adjust="title:speed_up_switch" help="Hold the key, or press it for on and again for off. The key is in Controls."><key>Speed-up key</key><value></value></select-button>
 			</pane>
 
 			<pane id="controls" title="Controls">
-@MENU_CONTROLS_ROWS@				<select-button adjust="title:speed_up" help="How much faster the game runs with the Speed Up key."><key>Speed up</key><value></value></select-button>
-				<select-button adjust="title:speed_up_switch" help="Hold the Speed Up key, or press it for on and off."><key>Speed up key</key><value></value></select-button>
-				<select-button toggle="touch_controls" help="Shows buttons on a touch screen."><key>Touch controls</key><value></value></select-button>
+@MENU_CONTROLS_ROWS@				<select-button toggle="touch_controls" help="Shows buttons on a touch screen."><key>Touch controls</key><value></value></select-button>
 				<!-- The changeable keys, filled by psxport (plan 0282). -->
 				<div id="key_bindings"></div>
 			</pane>
