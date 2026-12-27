@@ -67,7 +67,7 @@ itself, and the games' texts show the one you set.
 | Aim the fruit bazooka (Warped), then fire | Right mouse button and mouse, left button | LT and stick, RT |
 | Show the counters | Tab | Y |
 | Confirm | Enter or Space | A |
-| Pause | P | Menu |
+| Pause | Esc, P (the first game: P) | Menu |
 | Leave the level (Crash 2 and Warped: while paused) | Q | View |
 | Speed the game up | the key left of 1, held | - |
 | Quick save, quick load | F5, F9 | - |
