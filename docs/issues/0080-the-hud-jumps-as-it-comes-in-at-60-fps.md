@@ -24,3 +24,6 @@ games: an object that was not drawn the tick before is drawn as it is now.
 
 Proof: the press filmed picture by picture (at rest, and again midway), before and after; no in-between shows what neither real
 picture has.
+
+Crash 1 draws the press, a run and a stand picture for picture as v0.3.10 does, and `tests/pose_model_switch.py` passes. Not
+filmed: 4:3, the HUD called up by a pickup or a broken box, the lives and pause displays. They run through the same rule.

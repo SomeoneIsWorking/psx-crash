@@ -16,3 +16,10 @@ A player asked for it on YouTube; approved by the user on 2026-12-27. Like Crash
 - Shown only in a level where it means something, never "n/0" (issue 0083).
 - Off in Vanilla and on in Revamped once the presets exist (psxport plan 0311). Until then a row in the options, off by default.
 - Frames of the look in each game go to the user's coordinator before it is tested over all levels.
+
+## Found so far (2026-12-27, nothing built)
+
+- Crash 2 has a crate counter already: `DispC` subtype 22, a turning box and the number of broken boxes without a total, shown when the
+  HUD is called up. Only the total is missing there. Crash 3 shows both (0/42) with the same object, so its layout is the model.
+- Crash 1's HUD has no crate counter in its notes (crash-bandicoot-decomp `docs/notes/hud.md`), so its box needs a model from the disc.
+- To find first in each game: the words the end screen compares for the box gem.
