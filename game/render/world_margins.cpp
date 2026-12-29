@@ -28,6 +28,8 @@ namespace {
 
 // A zone's entry id.
 inline constexpr std::uint32_t kZoneId = 0x04u;
+// A name's first letter in an entry's id.
+inline constexpr std::uint32_t kNameFirstShift = 25u;
 // The zone's world records (the core loop's copy into scratch::kWorlds): a count, then 0x30 bytes a world whose word
 // 0x10 is its WGEO header.
 inline constexpr std::uint32_t kZoneWorlds = 0x10u;
@@ -271,6 +273,15 @@ std::uint32_t loadedHeader(Core &core, std::uint32_t record) {
   return core.mem_r32(entry + kEntryFirstItem) == header ? header : 0u;
 }
 
+// Whether the camera is in a bonus stage or side path of a level mirrored there.
+bool onMirroredPath(Core &c, const Title &title) {
+  if (!isLevelIn(c, title.levelId, title.mirroredPaths)) {
+    return false;
+  }
+  const std::uint32_t name = c.mem_r32(c.mem_r32(title.currentZone) + kZoneId);
+  return std::ranges::find(title.pathZones, name >> kNameFirstShift) != title.pathZones.end();
+}
+
 } // namespace
 
 void drawMargins(Pass &pass, const Mode &mode, std::uint32_t list, std::uint32_t first) {
@@ -391,7 +402,8 @@ void drawMargins(Pass &pass, const Mode &mode, std::uint32_t list, std::uint32_t
 
   lucent::debug(
       kChannel, "{}: {} listed, {} through the mode, {} drawn", title.owner, count, kept.size(), packets.size());
-  const bool mirrored = title.levelId != 0u && isLevelIn(c, title.levelId, title.mirrored);
+  const bool mirrored =
+      title.levelId != 0u && (isLevelIn(c, title.levelId, title.mirrored) || onMirroredPath(c, title));
   if (mirrored) {
     mirrorEdges(
         c,

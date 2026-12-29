@@ -300,6 +300,10 @@ struct Title {
   // The levels whose worlds end inside the wide picture (edge_mirror.h), by the id in the word at `levelId`.
   std::uint32_t levelId = 0;
   std::span<const std::uint32_t> mirrored;
+  // The levels mirrored only in the zones of their bonus stages and side paths, and the first letters of such zones'
+  // names as an entry's id packs them (its top six bits of 31).
+  std::span<const std::uint32_t> mirroredPaths;
+  std::span<const std::uint32_t> pathZones;
   // The levels whose margins hold only what the 4:3 list names: it leaves out pieces that stand in the way.
   std::span<const std::uint32_t> listedOnly;
   // The scene's setup word; the four steps follow it.

@@ -175,6 +175,12 @@ constexpr Costs kCosts{
 // The opening beach and the snow levels 0x15 and 0x18 end inside a wide picture; the space chase leaves out the passed
 // tunnel's pieces.
 inline constexpr std::array<std::uint32_t, 3> kMirrored{0x15u, 0x18u, 0x29u};
+// The levels whose bonus stage or side path, seen from the side, has walls that stop near the 4:3 edge where it starts
+// and ends. Not the whole level: they open in rooms with half-transparent ice, and a mirror image shows through that.
+inline constexpr std::array<std::uint32_t, 11> kMirroredPaths{
+    0x0Au, 0x0Du, 0x10u, 0x17u, 0x19u, 0x1Bu, 0x1Eu, 0x1Fu, 0x21u, 0x23u, 0x24u};
+// B, T and (level 0x10) h; the other zones' names start with a digit.
+inline constexpr std::array<std::uint32_t, 3> kPathZones{37u, 55u, 17u};
 inline constexpr std::array<std::uint32_t, 1> kListedOnly{0x07u};
 
 // The rooms the levels with a sky start in, by the zone the level's data starts the player in.
@@ -204,6 +210,8 @@ inline constexpr crash::world::Title kTitle{
     .rooms = kRooms,
     .levelId = exe::g_LevelId,
     .mirrored = kMirrored,
+    .mirroredPaths = kMirroredPaths,
+    .pathZones = kPathZones,
     .listedOnly = kListedOnly,
     .sceneModes = 0x10u,
     .modes = kModes,
