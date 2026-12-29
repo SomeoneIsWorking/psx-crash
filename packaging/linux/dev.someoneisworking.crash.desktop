@@ -2,6 +2,8 @@
 Type=Application
 Name=Crash Bandicoot Revamped Collection
 X-OpenSU-BoxArt=psx/Crash Bandicoot (USA)
+X-OpenSU-Games=crash1:psx/Crash Bandicoot (USA);crash2:psx/Crash Bandicoot 2 - Cortex Strikes Back (USA);crash3:psx/Crash Bandicoot - Warped (USA);
+X-OpenSU-Label=Revamped
 GenericName=Platform game
 Comment=PC-native port of Crash Bandicoot, Crash Bandicoot 2 and Crash Bandicoot: Warped
 Icon=dev.someoneisworking.crash
