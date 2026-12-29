@@ -1,18 +1,26 @@
 // object_walk.h — the objects the real Obj_UpdateAll queued, in its order: an object spawned during the walk where the
 // walk reached it, one moved to another list once each time the walk met it. A replay's walk runs Obj_Update on the
-// same objects in the same order, so it queues what the real frame queued. Gfx_QueueObject reports each queue, and a
-// title's pose owner (QueuePoses) sees each queued object and the packet it got.
+// same objects in the same order, so it queues what the real frame queued. The logic later in the walk changes objects
+// already queued (an event sent to Crash, a new animation, a depth), so the sample and the replays run from each
+// object's record as its queue read it. Gfx_QueueObject reports each queue, and a title's pose owner (QueuePoses) sees
+// each queued object and the packet it got.
 #pragma once
 
 #include "replay/drawn_runs.h"
 #include "replay/replay_facts.h"
 #include "replay/script_lines.h"
 
+#include <array>
+#include <cstddef>
 #include <cstdint>
 #include <optional>
 #include <vector>
 
 class Core;
+
+namespace psx::present {
+class GuestRedraw;
+}
 
 namespace crash {
 
@@ -35,6 +43,8 @@ public:
   // Obj_ForEachList, Gfx_QueueObject and the scripts' lines.
   static void registerOverrides(Core &core, const ReplayFacts &facts);
 
+  // Each object the last real walk queued written as its queue read it, its links as the walk left them.
+  void putQueued(Core &core, psx::present::GuestRedraw &redraw) const;
   [[nodiscard]] const DrawnRuns &drawn() const {
     return drawn_;
   }
@@ -47,15 +57,17 @@ private:
   void forEachList(Core &core, std::optional<float> replaying, QueuePoses *poses, HudQueue *hud);
   void queue(Core &core, QueuePoses *poses, HudQueue *hud);
 
+  // An object's record in the pool, which both titles share.
+  static constexpr std::uint32_t kRecordWords = 0x23Cu / 4u;
   struct Queued {
     std::uint32_t object = 0;
-    std::uint32_t textureClock = 0;
+    std::array<std::uint32_t, kRecordWords> record{};
   };
 
   const ReplayFacts &facts_;
+  // The real walk's queues in order; the storage is kept across walks.
   std::vector<Queued> queued_;
-  // The one a replay is queueing now.
-  const Queued *replayed_ = nullptr;
+  std::size_t count_ = 0;
   DrawnRuns drawn_;
   ScriptLines lines_;
 };

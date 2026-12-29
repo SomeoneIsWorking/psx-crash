@@ -1,7 +1,9 @@
 #include "crash1/render/world_margins.h"
 
 #include "crash1/entry/executable_symbols.h"
+#include "crash1/entry/session.h"
 #include "crash1/frame/frame_facts.h"
+#include "crash1/frame/listed_polygons.h"
 #include "crash1/render/beach_dunes.h"
 #include "crash1/render/draw_context.h"
 #include "crash1/render/near_clip.h"
@@ -168,6 +170,11 @@ struct Packet {
   std::uint32_t site = 0;
   TrianglePacket triangle;
 };
+
+// The worlds of the camera's zone.
+std::uint32_t zoneWorlds(Core &core) {
+  return core.mem_r32(core.mem_r32(core.mem_r32(kCameraZone) + kZoneHeader));
+}
 
 std::uint32_t linkOf(std::uint32_t tag) {
   return (tag & 0x00FFFFFFu) | 0x80000000u;
@@ -542,7 +549,36 @@ void Margins::insertPackets(const Call &call) {
   }
 }
 
+// The list this draw walks: a real one's own, kept for the in-betweens; a replay's, with what the tick before listed
+// too, written at the end of the primitive buffer, whose stores go back with the replay.
+std::uint32_t listToDraw(Core &core, std::uint32_t list) {
+  DrawReplay &replay = session(core).drawReplay;
+  if (!replay.frame().replaying()) {
+    ListedPolygons::Worlds worlds{};
+    const std::uint32_t count = zoneWorlds(core);
+    for (std::uint32_t world = 0; world < std::min(count, kMaxWorlds); ++world) {
+      worlds[world] = core.mem_r32(kWorldTable + world * kWorldBytes + kWorldHeader);
+    }
+    replay.listed().drew(core, list, worlds);
+    return list;
+  }
+  const std::span<const std::uint16_t> both = replay.listed().both();
+  const DrawContext context(core);
+  const auto count = static_cast<std::uint32_t>(both.size());
+  const std::uint32_t bytes = kListEntries + count * 2u;
+  if (both.empty() || context.end() - context.tail() < count * kPacketBytes + bytes + 4u) {
+    return list;
+  }
+  const std::uint32_t at = (context.end() - bytes) & ~3u;
+  core.mem_w32(at, count);
+  for (std::uint32_t i = 0; i < count; ++i) {
+    core.mem_w16(at + kListEntries + i * 2u, both[i]);
+  }
+  return at;
+}
+
 template <std::uint32_t Entry> void transformWorlds(Core *core) {
+  core->r[kA0] = listToDraw(*core, core->r[kA0]);
   const psx::present::CullWindow canvas =
       psx::present::recordCanvasColumns(core->game->guestDisplay.plan(), crash::world::kScreenColumns);
   Call call{

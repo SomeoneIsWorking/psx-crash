@@ -1,6 +1,7 @@
 #include "replay/draw_replay.h"
 
 #include "core.h"
+#include "guest_redraw.h"
 #include "native_dispatch.h"
 #include "runtime/guest_calls.h"
 #include "runtime/session.h"
@@ -21,7 +22,11 @@ std::optional<psx::present::MotionRule::Samples> DrawReplay::pairedObject(std::u
 }
 
 void DrawReplay::sampleOverride(Core *core) {
-  session(*core).drawReplay().frame().beforeDraw(*core);
+  DrawReplay &replay = session(*core).drawReplay();
+  // The frame goes on from the walk's end.
+  psx::present::GuestRedraw queued(*core);
+  replay.walk().putQueued(*core, queued);
+  replay.frame().beforeDraw(*core);
 }
 
 void DrawReplay::updateViewOverride(Core *core) {

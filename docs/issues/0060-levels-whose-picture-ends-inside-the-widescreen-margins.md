@@ -65,7 +65,7 @@ Also:
 - Crash 1's title pictures had a strip of a tile column past their right end (`crash1::SpareColumn`).
 - Crash 2 and 3's pause screen showed cut-off pieces of the level and black gaps in the margins. The game goes on drawing
   the level, shrunk into a window of the 4:3 picture, and covers the rest of that picture with black
-  (`0x80016C58`, Crash 3 `0x80017834`). `crash::holdPausedMargins` keeps the margins of the last whole picture instead,
+  (`0x80016C58`, Crash 3 `0x80017834`). `crash::holdPausedMargins` keeps the margins of the last whole picture instead (black since 2026-12-29, issue 0087),
   and the HUD stays out of them while the game is paused. Crash 1 draws the level at full size behind its pause text and
   never had the defect.
 - Not a defect: the pale pipe end at the top left of Crash 2's factory rooms is the lit end of the game's own pipe.

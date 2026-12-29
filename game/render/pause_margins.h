@@ -1,7 +1,6 @@
 // pause_margins.h: the sides of a wide picture while Crash 2 or 3 is paused. The pause screen shrinks the level into a
-// window of the 4:3 picture and covers the rest of it, so the sides hold the last whole picture instead: each shrunk
-// frame takes them from the frame before it. They cover everything the frame drew, as the level's HUD slides out past
-// the 4:3 edge and would leave a trail in what the next frame takes. Guest RAM is unchanged.
+// window of the 4:3 picture and covers the rest of it with black, so the sides are black too, over everything the frame
+// drew: the level's HUD slides out past the 4:3 edge. Guest RAM is unchanged.
 #pragma once
 
 #include <cstdint>
@@ -33,8 +32,8 @@ struct PauseWindow {
 };
 [[nodiscard]] PauseWindow pauseWindow(Core &core, const PauseFacts &facts, std::uint32_t frame);
 
-// Adds the held sides to the table at `orderingTable`, over everything linked so far. A packet linked into its last
+// Adds the black sides to the table at `orderingTable`, over everything linked so far. A packet linked into its last
 // entry later is still under them, unless that entry was empty.
-void holdPausedMargins(Core &core, const PauseFacts &facts, const PauseWindow &window, std::uint32_t orderingTable);
+void blackPausedMargins(Core &core, const PauseFacts &facts, const PauseWindow &window, std::uint32_t orderingTable);
 
 } // namespace crash

@@ -93,9 +93,6 @@ struct ReplayFacts {
   std::uint32_t objForEachList;
   std::uint32_t objUpdate;
   std::uint32_t queueObject;
-  // The object's own clock for its textures' steps, which Gfx_QueueObject may read; an object updated later in the walk
-  // can move it for the tick after.
-  std::optional<std::uint32_t> textureClock;
   std::optional<ScriptLineFacts> scriptLines;
   TrackFacts tracks;
 };

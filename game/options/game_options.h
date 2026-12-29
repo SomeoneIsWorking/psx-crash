@@ -36,8 +36,11 @@ class GameOptions {
 public:
   explicit GameOptions(const GameOptionFacts &facts) : facts_(facts) {}
 
-  // The menu rows of a title: the sound rows, the jetpack's for a title that has it.
+  // The menu rows of a title: the sound rows, the jetpack's and the box counter's for a title that has them.
   static std::span<const psx::game::TitleIntSetting> settings(const GameOptionFacts &facts);
+
+  // The box counter shows the level's total (BoxCounter).
+  static bool boxTotal();
 
   // Before the guest's turn.
   void frameStart(Core &core) const;

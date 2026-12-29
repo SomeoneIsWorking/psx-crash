@@ -92,7 +92,8 @@ const PoseBlend::Pose *PoseBlend::poseOf(const std::vector<Pose> &poses, std::ui
 }
 
 bool PoseBlend::pairs(const Pose &earlier, const Pose &later) {
-  return earlier.exec == later.exec && earlier.kind == later.kind && earlier.shown.size() == later.target.size() &&
+  return earlier.exec == later.exec && earlier.mirrored == later.mirrored && earlier.kind == later.kind &&
+         earlier.shown.size() == later.target.size() &&
          wordAt(earlier.shown, svtx::kModel) == wordAt(later.target, svtx::kModel);
 }
 
@@ -139,7 +140,10 @@ void PoseBlend::transform(Core &core, Kind kind, std::uint32_t frame, std::uint3
     draw(target, blendFrames(earlier->shown, later->shown, *t, kind == Kind::Svtx));
     return;
   }
-  Pose pose{.object = object, .exec = core.mem_r32(object + frame_facts::object::kExec), .kind = kind};
+  Pose pose{.object = object,
+            .exec = core.mem_r32(object + frame_facts::object::kExec),
+            .kind = kind,
+            .mirrored = (core.mem_r32(object + frame_facts::object::kScale) & 0x80000000u) != 0u};
   pose.target = readFrame(core, frame, frameBytes(core, frame));
   pose.start = pose.target;
   pose.shown = pose.target;

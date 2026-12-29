@@ -23,7 +23,8 @@ constexpr crash::TrackFacts kTracks{.camera = facts::kCamera,
                                                .rot = object::kRot,
                                                .scale = object::kScale,
                                                .anim = object::kAnimSeq,
-                                               .animFrame = object::kAnimFrame},
+                                               .animFrame = object::kAnimFrame,
+                                               .projection = {.offset = object::kStatusB, .mask = object::kOnScreen}},
                                     .blinkStep = facts::kTokenBlinkStep};
 
 void updateObjectsOverride(Core *core) {

@@ -16,9 +16,11 @@ inline constexpr std::uint32_t kQuadRecordBytes = 8u;
 inline constexpr std::uint32_t kMaterialAnimated = 0x800u;
 inline constexpr std::uint32_t kMaterialIndexMask = 0x7FFu;
 inline constexpr std::uint32_t kTextureBytes = 12u;
-inline constexpr std::uint32_t kDepthShiftStep = 6u;
 inline constexpr std::uint32_t kAverageShift = 15u;
 inline constexpr std::uint32_t kSumShift = 5u;
+// A level-of-detail texture names up to four pictures, each half as wide and high as the one before; the bit pair the
+// game's depth table takes nearest the camera is the full-size one.
+inline constexpr std::uint32_t kNearestLevel = 29u;
 inline constexpr std::uint32_t kLevelMask = 3u;
 inline constexpr std::uint32_t kShiftMask = 31u;
 inline constexpr std::uint32_t kTagLengthShift = 24u;
@@ -129,9 +131,6 @@ TextureLookup Pass::lookupTexture() {
     return {.address = textures + index * kTextureBytes - kTextureBytes, .path = TexturePath::Fixed};
   }
   std::uint32_t animation = core_.mem_r32(animations + index * 4u);
-  const std::uint32_t levelShift =
-      title_.sceneLevelShift != 0u ? scratchWord(scratch::kLevelShift) & kShiftMask : kDepthShiftStep;
-  const std::uint32_t shift = core_.mem_r8(scratch::kBase + scratch::kDepthShifts + (depth >> levelShift));
   TexturePath path = TexturePath::Level;
   if (!negative(animation)) {
     const std::uint32_t clock = scratchWord(scratch::kClock);
@@ -144,7 +143,8 @@ TextureLookup Pass::lookupTexture() {
     animation = core_.mem_r32(animations + index * 4u);
     path = TexturePath::FrameLevel;
   }
-  index = (animation & kMaterialIndexMask) + ((animation >> (shift & kShiftMask)) & kLevelMask);
+  // The smaller pictures are for a 512-column picture (issue 0086). All of them are in the world's own pages.
+  index = (animation & kMaterialIndexMask) + ((animation >> kNearestLevel) & kLevelMask);
   return {.address = textures + index * kTextureBytes - kTextureBytes, .path = path};
 }
 

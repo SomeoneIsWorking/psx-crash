@@ -12,7 +12,8 @@
 namespace crash {
 
 // A GOOL object's fields (Crash 1 GoolObj, Crash 2 and 3 GoolObject): its executable, position (three words), angles
-// (three, 4096 a turn), scale (three, x negated to flip), animation and animation frame.
+// (three, 4096 a turn), scale (three, x negated to flip), animation and animation frame, and what says how its position
+// is projected: a pickup flying to its counter goes from a place in the level to one on the screen.
 struct ObjectLayout {
   std::uint32_t exec;
   std::uint32_t trans;
@@ -20,6 +21,7 @@ struct ObjectLayout {
   std::uint32_t scale;
   std::uint32_t anim;
   std::uint32_t animFrame;
+  psx::present::MotionKey projection;
 };
 
 // The camera's position (three words, 24.8) followed by its angles (three, 4096 a turn); the word holding the object
@@ -56,8 +58,13 @@ public:
   // The animation fields' places in an object's samples.
   static constexpr std::size_t kAnimField = 9;
   static constexpr std::size_t kAnimFrameField = 10;
+  // Whether the object is mirrored in one of the two samples only.
+  [[nodiscard]] static bool mirrors(const psx::present::MotionRule::Samples &samples) {
+    return ((samples.from[kFirstScale] ^ samples.to[kFirstScale]) & 0x80000000u) != 0;
+  }
 
 private:
+  static constexpr std::size_t kFirstScale = 6;
   // Position and angles by their fields' motion; a scale whose sign changes (a flip) steps, and so does the x of an
   // object that moved by the blink step: it was hidden or shown, not moved.
   class Placement final : public psx::present::MotionRule {
@@ -73,8 +80,8 @@ private:
 
   std::array<psx::present::MotionField, 6> camera_;
   std::array<psx::present::MotionField, 11> object_;
-  // The executable: a slot freed and reused by another kind does not pair.
-  std::array<psx::present::MotionKey, 1> keys_;
+  // The executable, as a slot freed and reused by another kind does not pair, and the projection.
+  std::array<psx::present::MotionKey, 2> keys_;
   Placement placement_;
   std::array<psx::present::MotionTrack, 3> tracks_;
 };

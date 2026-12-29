@@ -9,7 +9,6 @@ using psx::present::Motion;
 using psx::present::MotionField;
 
 constexpr std::size_t kPositionX = 0;
-constexpr std::size_t kFirstScale = 6;
 constexpr psx::present::RecordByte kObjectLive{.offset = 0x00u, .low = 1, .high = 1};
 
 std::array<MotionField, 6> cameraFields() {
@@ -49,29 +48,30 @@ void ReplayTracks::Placement::blend(const Samples &samples, float t, std::span<s
 }
 
 ReplayTracks::ReplayTracks(const TrackFacts &facts, const psx::present::MotionIncarnation &drawn)
-    : camera_(cameraFields()), object_(objectFields(facts.object)), keys_{{{.offset = facts.object.exec}}},
-      placement_(object_, facts.blinkStep), tracks_{{
-                                                {.name = "camera", .address = facts.camera, .fields = camera_},
-                                                {.name = "objects",
-                                                 .address = facts.objectPool,
-                                                 .fields = object_,
-                                                 .rule = &placement_,
-                                                 .keys = keys_,
-                                                 .records = {.throughPointer = true,
-                                                             .stride = facts.objectStride,
-                                                             .count = facts.objectCount,
-                                                             .live = kObjectLive,
-                                                             .incarnation = &drawn}},
-                                                {.name = "player",
-                                                 .address = facts.player,
-                                                 .fields = object_,
-                                                 .rule = &placement_,
-                                                 .keys = keys_,
-                                                 .records = {.throughPointer = true,
-                                                             .stride = facts.objectStride,
-                                                             .count = 1,
-                                                             .live = kObjectLive,
-                                                             .incarnation = &drawn}},
-                                            }} {}
+    : camera_(cameraFields()), object_(objectFields(facts.object)),
+      keys_{{{.offset = facts.object.exec}, facts.object.projection}}, placement_(object_, facts.blinkStep),
+      tracks_{{
+          {.name = "camera", .address = facts.camera, .fields = camera_},
+          {.name = "objects",
+           .address = facts.objectPool,
+           .fields = object_,
+           .rule = &placement_,
+           .keys = keys_,
+           .records = {.throughPointer = true,
+                       .stride = facts.objectStride,
+                       .count = facts.objectCount,
+                       .live = kObjectLive,
+                       .incarnation = &drawn}},
+          {.name = "player",
+           .address = facts.player,
+           .fields = object_,
+           .rule = &placement_,
+           .keys = keys_,
+           .records = {.throughPointer = true,
+                       .stride = facts.objectStride,
+                       .count = 1,
+                       .live = kObjectLive,
+                       .incarnation = &drawn}},
+      }} {}
 
 } // namespace crash

@@ -139,13 +139,13 @@ void HudQueue::boxTestOverride(Core *core) {
   session(*core).hudQueue()->margins_.boxTest(*core);
 }
 
-// The covers go over everything of the frame, so the held sides go over them.
+// The covers go over everything of the frame, so the black sides go over them.
 void HudQueue::pauseCover(Core &core) {
   const std::uint32_t frame = std::exchange(frame_, 0u);
   PauseWindow window = frame != 0u ? pauseWindow(core, facts_.pause, frame) : PauseWindow{};
   window.covered = core.r[psx::cpu::kA0] != 0u;
   if (completeOriginal(core, facts_.pause.cover) && frame != 0u) {
-    holdPausedMargins(core, facts_.pause, window, frame + facts_.orderingTable);
+    blackPausedMargins(core, facts_.pause, window, frame + facts_.orderingTable);
   }
 }
 

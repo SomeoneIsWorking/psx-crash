@@ -94,7 +94,8 @@ MorphReader::Mix PoseBlend::blendPose(Core &core, std::uint32_t object) const {
     return {};
   }
   const std::optional<psx::present::MotionRule::Samples> samples = replay.pairedObject(object);
-  if (!samples) {
+  // A mirrored pose and one that is not have their left and right swapped: their mean is neither's.
+  if (!samples || ReplayTracks::mirrors(*samples)) {
     return {};
   }
   const Pose later{.anim = anim, .frame = core.mem_r32(object + facts_.animFrame)};

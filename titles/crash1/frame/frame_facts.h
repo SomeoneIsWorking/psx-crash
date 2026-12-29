@@ -84,6 +84,9 @@ inline constexpr std::uint32_t kRot = 0x8Cu;
 inline constexpr std::uint32_t kScale = 0x98u;
 // target_rot: a pickup flying to its counter holds the place it flies to there.
 inline constexpr std::uint32_t kTarget = 0xB0u;
+// status-b, and its bit for a position in screen pixels (docs/notes/hud.md).
+inline constexpr std::uint32_t kStatusB = 0xCCu;
+inline constexpr std::uint32_t kOnScreen = 0x200u;
 inline constexpr std::uint32_t kSubtype = 0xD4u;
 // The tick the state began.
 inline constexpr std::uint32_t kStateTime = 0x100u;

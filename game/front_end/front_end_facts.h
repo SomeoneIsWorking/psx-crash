@@ -55,6 +55,7 @@ struct FrontEndFacts {
   std::uint32_t dispC; // its EID
   std::uint32_t pauseRowsState;
   std::uint32_t optionsState;
+  std::span<const WordPatch> boxTotalCode{}; // DispC's code changed so that the box counter never shows a total of 0
 
   // The hub's card screens, CardC: its changed code (SaveScreens) and its text animation (bytes into its animations).
   std::uint32_t cardC;

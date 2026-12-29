@@ -23,19 +23,22 @@ psx::config::Var<long> cvQuieterMusicVolume("PSXPORT_CRASH3_MUSIC_VOLUME", kQuie
 psx::config::Var<long> cvEffectsVolume("PSXPORT_CRASH_EFFECTS_VOLUME", kFullPercent, psx::config::kSaved);
 psx::config::Var<long> cvMono("PSXPORT_CRASH_MONO", 0, psx::config::kSaved);
 psx::config::Var<long> cvDirectSteering("PSXPORT_CRASH2_DIRECT_STEERING", 0, psx::config::kSaved);
+psx::config::Var<long> cvBoxTotal("PSXPORT_CRASH2_BOX_TOTAL", 0, psx::config::kSaved);
 const psx::config::Registration kRegistration{
-    cvMusicVolume, cvQuieterMusicVolume, cvEffectsVolume, cvMono, cvDirectSteering};
+    cvMusicVolume, cvQuieterMusicVolume, cvEffectsVolume, cvMono, cvDirectSteering, cvBoxTotal};
 
 constexpr psx::config::SteppedRange kPercent{.min = 0, .max = kFullPercent, .step = 5};
 constexpr std::array<const char *, 2> kSpeakers{"Stereo", "Mono"};
 constexpr std::array<const char *, 2> kSteering{"Flight", "Direct"};
+constexpr std::array<const char *, 2> kBoxCounter{"Broken", "Broken / total"};
 
 psx::config::Var<long> &musicVolume(const GameOptionFacts &facts) {
   return facts.quieterMusic ? cvQuieterMusicVolume : cvMusicVolume;
 }
 
-// The jetpack's row is last, so a title without it takes the rows before it.
-constexpr std::size_t kRows = 5;
+// Crash 2's own rows are last, so another title takes the rows before them.
+constexpr std::size_t kRows = 6;
+constexpr std::size_t kCrash2Rows = 2;
 std::array<psx::game::TitleIntSetting, kRows> rows(psx::config::Var<long> &music) {
   return {{
       psx::game::infiniteLivesSetting(),
@@ -53,6 +56,12 @@ std::array<psx::game::TitleIntSetting, kRows> rows(psx::config::Var<long> &music
        .var = &cvDirectSteering,
        .range = {.min = 0, .max = 1, .step = 1},
        .labels = kSteering},
+      {.id = "box_counter",
+       .label = "Box counter",
+       .unit = "",
+       .var = &cvBoxTotal,
+       .range = {.min = 0, .max = 1, .step = 1},
+       .labels = kBoxCounter},
   }};
 }
 
@@ -73,7 +82,11 @@ std::span<const psx::game::TitleIntSetting> GameOptions::settings(const GameOpti
   static const std::array<psx::game::TitleIntSetting, kRows> full = rows(cvMusicVolume);
   static const std::array<psx::game::TitleIntSetting, kRows> quieter = rows(cvQuieterMusicVolume);
   const std::span<const psx::game::TitleIntSetting> all = facts.quieterMusic ? quieter : full;
-  return facts.padOptions ? all : all.first(all.size() - 1u);
+  return facts.padOptions ? all : all.first(all.size() - kCrash2Rows);
+}
+
+bool GameOptions::boxTotal() {
+  return cvBoxTotal.get() != 0;
 }
 
 void GameOptions::followVolume(

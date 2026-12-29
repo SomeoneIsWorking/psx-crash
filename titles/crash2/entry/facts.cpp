@@ -159,13 +159,18 @@ constexpr crash::ReplayFacts kReplay{
     .objForEachList = exe::Obj_ForEachList,
     .objUpdate = exe::Obj_Update,
     .queueObject = exe::Gfx_QueueObject,
-    .tracks =
-        {.camera = exe::g_CameraX,
-         .objectPool = exe::g_ObjPool,
-         .objectStride = 0x23Cu,
-         .objectCount = 0x60u,
-         .player = kPlayer,
-         .object = {.exec = 0x0Cu, .trans = 0x60u, .rot = 0x6Cu, .scale = 0x78u, .anim = 0xE8u, .animFrame = 0xECu}},
+    .tracks = {.camera = exe::g_CameraX,
+               .objectPool = exe::g_ObjPool,
+               .objectStride = 0x23Cu,
+               .objectCount = 0x60u,
+               .player = kPlayer,
+               .object = {.exec = 0x0Cu,
+                          .trans = 0x60u,
+                          .rot = 0x6Cu,
+                          .scale = 0x78u,
+                          .anim = 0xE8u,
+                          .animFrame = 0xECu,
+                          .projection = {.offset = 0x120u, .mask = 0xFFu}}},
 };
 
 // The vertex poses and the unlit morph reader (crash2-decomp src/game/8001A014.c, docs/notes/frame-loop.md, Animation):
@@ -262,6 +267,10 @@ constexpr std::array<crash::WordPatch, 3> kCardCode{{
     {0x682u * 4, 0x1181FE59u, 0x3209402Au},
 }};
 
+// The box counter at a level's end (DispC subtype 17): in Turtle Woods, with the box gem held, the blue gem not and a
+// box broken, `(store-global 0 37888)` makes the total 0, so it reads "5/0". The word before it again: the total stays.
+constexpr std::array<crash::WordPatch, 1> kBoxTotalCode{{{0x8B3u * 4, 0x20800894u, 0x11800E3Du}}};
+
 // IntOC's state 0 takes Start after data[33] 135 frames.
 constexpr std::array<crash::WordPatch, 1> kOpeningHold{{{0xA4u * 4, 0x0C021E1Fu, 0x0C800E1Fu}}};
 
@@ -288,6 +297,7 @@ constexpr crash::FrontEndFacts kFrontEnd{
     .dispC = 0x4E938CCDu,
     .pauseRowsState = 14u,
     .optionsState = 15u,
+    .boxTotalCode = kBoxTotalCode,
     .cardC = 0x4C5366CDu,
     .cardCode = kCardCode,
     .cardText = 0xEA8u,
@@ -390,6 +400,11 @@ constexpr crash::TitleFacts kFacts{
     .replay = kReplay,
     .hud = kHud,
     .hudQueue = kHudQueue,
+    .boxCounter = crash::BoxCounterFacts{.drawText = exe::Gfx_DrawObjectText,
+                                         .dispC = 0x4E938CCDu,
+                                         .digitsSubtype = 10u,
+                                         .boxesSubtype = 22u,
+                                         .total = exe::g_GoolGlobals + 148u * 4u},
     .poses = kPoses,
     .cameraCuts = kCameraCuts,
     .frontEnd = kFrontEnd,

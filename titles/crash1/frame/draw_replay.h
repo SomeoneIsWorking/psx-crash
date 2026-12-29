@@ -3,6 +3,7 @@
 #pragma once
 
 #include "crash1/frame/draw_section.h"
+#include "crash1/frame/listed_polygons.h"
 #include "crash1/frame/object_walk.h"
 #include "crash1/frame/pose_blend.h"
 #include "crash1/frame/screen_effects.h"
@@ -33,6 +34,9 @@ public:
   [[nodiscard]] const PoseBlend &poses() const {
     return poses_;
   }
+  [[nodiscard]] ListedPolygons &listed() {
+    return listed_;
+  }
   [[nodiscard]] ScreenEffects &screen() {
     return screen_;
   }
@@ -45,6 +49,7 @@ private:
   ObjectWalk walk_;
   crash::ReplayTracks tracks_;
   PoseBlend poses_;
+  ListedPolygons listed_;
   ScreenEffects screen_;
   psx::present::ReplayFrame frame_;
 };

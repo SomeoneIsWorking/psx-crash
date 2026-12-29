@@ -8,6 +8,7 @@
 #include "frame/frame_program.h"
 #include "front_end/film_skip.h"
 #include "front_end/front_end_facts.h"
+#include "gool/box_counter.h"
 #include "gool/hud_facts.h"
 #include "gool/spare_life.h"
 #include "guest_address_range.h"
@@ -55,6 +56,8 @@ struct TitleFacts {
   // The HUD's objects, and how the shared object queue draws them (empty for a title with a draw of its own, Crash 1).
   HudFacts hud;
   std::optional<HudQueueFacts> hudQueue;
+  // The box counter that can show the level's total; empty for a title that shows it itself (Crash 3) or has none.
+  std::optional<BoxCounterFacts> boxCounter = std::nullopt;
   // The vertex-animated poses the replay blends through the morph reader; empty for a title without them.
   std::optional<PoseFacts> poses;
   // The camera cuts the title declares (CameraCuts).

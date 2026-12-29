@@ -82,6 +82,11 @@ void TitleObjects::spawn(Core *host) {
     frontEnd.menuUp = frontEnd.menuUp && requested != facts.requestSubtype;
   } else if (eid == facts.cardC) {
     SaveScreens::spawned(core, facts, entry);
+  } else if (eid == facts.dispC) {
+    const std::uint32_t code = entryItem(core, entry, kCodeItem);
+    if (patchState(core, code, facts.boxTotalCode) == PatchState::Original) {
+      writePatch(core, code, facts.boxTotalCode, true);
+    }
   }
   core.r[2] = object;
 }

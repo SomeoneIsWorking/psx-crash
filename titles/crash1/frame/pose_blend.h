@@ -36,6 +36,8 @@ private:
     std::uint32_t object = 0;
     std::uint32_t exec = 0;
     Kind kind = Kind::Svtx;
+    // The scale's x is negative: the pose is drawn with its left and right swapped.
+    bool mirrored = false;
     // The guest's frame, the pose shown when it was set, and the pose shown this tick.
     Bytes target;
     Bytes start;

@@ -3,34 +3,53 @@
 #include "core.h"
 #include "execution_control.h"
 #include "guest_call.h"
+#include "guest_redraw.h"
 #include "native_dispatch.h"
 #include "r3000.h"
 #include "render/hud_queue.h"
 #include "runtime/guest_calls.h"
 #include "runtime/session.h"
 
+#include <span>
+
 namespace crash {
+namespace {
+
+// The object's links to itself, its parent, sibling, child and the rest: the walk's lists, not its picture.
+constexpr std::uint32_t kLinks = 0x40u;
+constexpr std::uint32_t kLinksEnd = 0x60u;
+
+} // namespace
+
+void ObjectWalk::putQueued(Core &core, psx::present::GuestRedraw &redraw) const {
+  for (const Queued &queued : std::span(queued_).first(count_)) {
+    for (std::uint32_t word = 0; word < kRecordWords; ++word) {
+      const std::uint32_t offset = word * 4u;
+      const bool link = offset >= kLinks && offset < kLinksEnd;
+      if (!link && core.mem_r32(queued.object + offset) != queued.record[word]) {
+        redraw.writeWord(queued.object + offset, queued.record[word]);
+      }
+    }
+  }
+}
 
 void ObjectWalk::replay(Core &core, float t, QueuePoses *poses) {
   const std::uint32_t argument = core.r[psx::cpu::kA2];
-  for (std::size_t i = 0; i < queued_.size(); ++i) {
+  for (std::size_t i = 0; i < count_; ++i) {
     if (!lines_.draw(core, i, t)) {
       return;
     }
-    replayed_ = &queued_[i];
+    const std::uint32_t object = queued_[i].object;
     // The real walk's later objects can page out this one's model entry, which the logic-off placement reads.
     if (poses != nullptr) {
-      poses->fetchPose(core, replayed_->object);
+      poses->fetchPose(core, object);
     }
     // An update a replay cannot finish ends the replay, and the frame is shown as it was drawn.
-    const bool updated = psx::cpu::completeOrPropagate(
-        core, psx::cpu::dispatchGuestNow(core, facts_.objUpdate, replayed_->object, argument));
-    replayed_ = nullptr;
-    if (!updated) {
+    if (!psx::cpu::completeOrPropagate(core, psx::cpu::dispatchGuestNow(core, facts_.objUpdate, object, argument))) {
       return;
     }
   }
-  (void)lines_.draw(core, queued_.size(), t);
+  (void)lines_.draw(core, count_, t);
 }
 
 void ObjectWalk::forEachList(Core &core, std::optional<float> replaying, QueuePoses *poses, HudQueue *hud) {
@@ -44,7 +63,7 @@ void ObjectWalk::forEachList(Core &core, std::optional<float> replaying, QueuePo
     return;
   }
   if (update) {
-    queued_.clear();
+    count_ = 0;
     drawn_.openWalk();
     lines_.nextTick();
   }
@@ -57,10 +76,14 @@ void ObjectWalk::queue(Core &core, QueuePoses *poses, HudQueue *hud) {
   const std::uint32_t place = core.r[5];
   if (!core.writeRollback.armed()) {
     drawn_.drew(object);
-    queued_.push_back(
-        {.object = object, .textureClock = facts_.textureClock ? core.mem_r32(object + *facts_.textureClock) : 0u});
-  } else if (facts_.textureClock && replayed_ != nullptr && replayed_->object == object) {
-    core.mem_w32(object + *facts_.textureClock, replayed_->textureClock);
+    if (count_ == queued_.size()) {
+      queued_.emplace_back();
+    }
+    Queued &queued = queued_[count_++];
+    queued.object = object;
+    for (std::uint32_t word = 0; word < kRecordWords; ++word) {
+      queued.record[word] = core.mem_r32(object + word * 4u);
+    }
   }
   if (poses != nullptr) {
     poses->beforeQueue(core, object);
@@ -94,7 +117,7 @@ void ObjectWalk::queueOverride(Core *core) {
 
 void ObjectWalk::operandOverride(Core *core) {
   ObjectWalk &walk = session(*core).drawReplay().walk();
-  walk.lines_.operand(*core, walk.queued_.size());
+  walk.lines_.operand(*core, walk.count_);
 }
 
 void ObjectWalk::registerOverrides(Core &core, const ReplayFacts &facts) {

@@ -70,6 +70,9 @@ void Runtime::registerOverrides(Game &game) {
   if (facts_.hudQueue) {
     HudQueue::registerOverrides(game.core, *facts_.hudQueue);
   }
+  if (facts_.boxCounter) {
+    BoxCounter::registerOverrides(game.core, *facts_.boxCounter);
+  }
   if (facts_.prompts) {
     PromptIcons::registerOverrides(game.core, *facts_.prompts);
   }
