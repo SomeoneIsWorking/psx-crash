@@ -2,6 +2,7 @@
 
 #include "crash2/entry/facts.h"
 #include "crash2/input/controls.h"
+#include "crash2/panel/title_art.h"
 #include "crash2/render/world_renderer.h"
 #include "crash2_menu_skin.h"
 #include "game.h"
@@ -13,6 +14,10 @@ Runtime::Runtime() : crash::Runtime(crash2::facts()) {}
 void Runtime::registerOverrides(Game &game) {
   crash::Runtime::registerOverrides(game);
   WorldRenderer::registerOverrides(game.core);
+}
+
+std::optional<psx::present::ArtScene> Runtime::panelArt(psx::cd::Disc &disc) const {
+  return titleArt(disc);
 }
 
 const psx::ui::MenuSkin *Runtime::menuSkin() const {

@@ -3,6 +3,7 @@
 #include "crash3/entry/facts.h"
 #include "crash3/input/controls.h"
 #include "crash3/input/play_controls.h"
+#include "crash3/panel/title_art.h"
 #include "crash3/render/scene_margins.h"
 #include "crash3/render/water_grid.h"
 #include "crash3/render/world_renderer.h"
@@ -18,6 +19,10 @@ void Runtime::registerOverrides(Game &game) {
   WorldRenderer::registerOverrides(game.core);
   WaterGrid::registerOverrides(game.core);
   SceneMargins::registerOverrides(game.core);
+}
+
+std::optional<psx::present::ArtScene> Runtime::panelArt(psx::cd::Disc &disc) const {
+  return titleArt(disc);
 }
 
 const psx::ui::MenuSkin *Runtime::menuSkin() const {

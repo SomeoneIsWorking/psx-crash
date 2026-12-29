@@ -10,9 +10,11 @@ public:
   Runtime();
 
   void registerOverrides(Game &game) override;
+  // The title screen as a still, for the panel until its scene is there.
+  std::optional<psx::present::ArtScene> panelArt(psx::cd::Disc &disc) const override;
   // Measured in a 1920x1080 present.
   std::optional<psx::game::PanelScene> panelScene() const override {
-    return psx::game::PanelScene{.litWidth = 1755.0 / 1920.0, .litHeight = 969.0 / 1080.0, .settleMs = 12500};
+    return psx::game::PanelScene{.litWidth = 1.0, .litHeight = 1076.0 / 1080.0, .settleMs = 12500};
   }
   const psx::ui::MenuSkin *menuSkin() const override;
   psx::input::KeyLayout keyLayout() const override;

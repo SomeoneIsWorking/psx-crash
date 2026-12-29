@@ -104,6 +104,11 @@ Frame loop: not owned. Each step runs the core loop iteration (`iteration` in ea
 | `crash::ObjectMargins` | `game/render/object_margins.*` | Crash 2 and 3: the objects wholly or partly past the 4:3 columns, their nodes of the queue drawn again for that side only |
 | `crash::collectMoved` | `game/render/moved_margins.*` | What a drawer linked when run again with the picture moved, moved back and put in as margins-only packets (`crash3::SceneMargins`) |
 | `crash::ListedCover` | `game/render/listed_cover.*` | Which slot shows at a point of the 4:3 picture, so that a left-out world polygon reaching into it goes behind |
+| `crash::LevelFile` | `game/panel/level_file.*` | A level's NSD and NSF read straight from the disc, entry by entry, without a guest |
+| `crash::ArtStage` | `game/panel/art_stage.*` | Models (`crash::Mesh`, `mesh.h`) placed before a camera as psxport's `ArtScene`: texture pages, projection, ordering-table order, stars |
+| `crash::readStripModel` | `game/panel/strip_model.*` | Crash 2 and 3's packed strip models in one pose as a `crash::Mesh` |
+| `crash1::readObjectModel`, `crash1::addTilePicture` | `titles/crash1/panel/object_model.*`, `tile_picture.*` | Crash 1's object models with their light, and the title engine's tile pictures |
+| `crash1::titleArt`, `crash2::titleArt`, `crash3::titleArt` | `titles/crash*/panel/title_art.*` | The title selection's still of each title screen: which entries and frames, their places, the camera |
 | `crash3::mirrorSky` | `titles/crash3/render/far_mirror.*` | The same for the levels without a world: the untextured polygons of the ordering table's farthest slot, where the sky object is |
 | `crash3::SceneMargins` | `titles/crash3/render/scene_margins.*` | `Gfx_DrawTerrain`, `Gfx_DrawStars` and `Gfx_DrawBuoys`: run again in a `GuestRedraw` with OFX moved a margin each way; what those runs drew past the 4:3 columns goes into the margins as host packets |
 | `crash1::SpareColumn` | `titles/crash1/title/spare_column.*` | The title pictures' 33rd column of tiles, past the picture's end, left out of the walk |

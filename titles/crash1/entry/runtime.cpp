@@ -5,6 +5,7 @@
 #include "crash1/frame/frame_driver.h"
 #include "crash1/input/controls.h"
 #include "crash1/input/stick_walk.h"
+#include "crash1/panel/title_art.h"
 #include "crash1/render/object_cull.h"
 #include "crash1/render/screen_sprites.h"
 #include "crash1/render/world_margins.h"
@@ -52,6 +53,10 @@ bool Runtime::panelSceneShowing(Core &core) const {
 void Runtime::reportRun(Core &core) const {
   session(core).drawReplay.poses().report();
   session(core).drawReplay.screen().report();
+}
+
+std::optional<psx::present::ArtScene> Runtime::panelArt(psx::cd::Disc &disc) const {
+  return titleArt(disc);
 }
 
 const psx::ui::MenuSkin *Runtime::menuSkin() const {

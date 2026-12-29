@@ -16,9 +16,11 @@ public:
   std::unique_ptr<psx::game::FrameDriver> createFrameDriver(Game &game) override;
   psx::present::ReplayFrame *replayFrame(Core &core) override;
   void reportRun(Core &core) const override;
+  // The title screen as a still, for the panel until its scene is there.
+  std::optional<psx::present::ArtScene> panelArt(psx::cd::Disc &disc) const override;
   // Measured in a 1920x1080 present.
   std::optional<psx::game::PanelScene> panelScene() const override {
-    return psx::game::PanelScene{.litWidth = 1483.0 / 1920.0, .litHeight = 969.0 / 1080.0, .settleMs = 8000};
+    return psx::game::PanelScene{.litWidth = 1596.0 / 1920.0, .litHeight = 1076.0 / 1080.0, .settleMs = 8000};
   }
   bool panelSceneShowing(Core &core) const override;
   const psx::ui::MenuSkin *menuSkin() const override;
