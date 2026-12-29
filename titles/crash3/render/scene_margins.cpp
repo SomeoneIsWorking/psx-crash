@@ -2,6 +2,7 @@
 
 #include "core.h"
 #include "crash3/entry/executable_symbols.h"
+#include "crash3/render/near_ground.h"
 #include "emit_memory.h"
 #include "gte_registers.h"
 #include "guest_redraw.h"
@@ -74,6 +75,9 @@ void draw(Core &core, const Routine &routine) {
   }
   lucent::debug(kChannel, "{}: {} packets in the margins", routine.name, packets.size());
   crash::insertMargins(core, ot, packets);
+  if (routine.entry == exe::Gfx_DrawTerrain) {
+    fillNearGround(core, arguments[0], arguments[1]);
+  }
 }
 
 template <const Routine &kRoutine> void drawRoutine(Core *core) {

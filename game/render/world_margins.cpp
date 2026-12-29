@@ -20,7 +20,9 @@
 #include <cstdint>
 #include <limits>
 #include <lucent/log.h>
+#include <numeric>
 #include <span>
+#include <utility>
 #include <vector>
 
 namespace crash::world {
@@ -72,6 +74,44 @@ struct Listed {
   std::vector<std::uint8_t> triangles;
   std::vector<std::uint8_t> quads;
 };
+
+// Calls `use` with the list entry of each polygon of a world the list leaves out, or half quad.
+template <typename Use> void eachLeftOut(const Listed &names, std::uint32_t bits, Use use) {
+  for (std::uint32_t index = 0; index < names.triangles.size(); ++index) {
+    if (names.triangles[index] == 0u) {
+      use(bits | kKindTriangle | index);
+    }
+  }
+  for (std::uint32_t index = 0; index < names.quads.size(); ++index) {
+    switch (names.quads[index]) {
+    case 0u:
+      use(bits | kKindQuad | index);
+      break;
+    case kQuadFirst:
+      use(bits | kKindQuadLast | index);
+      break;
+    case kQuadLast:
+      use(bits | kKindQuadFirst | index);
+      break;
+    default:
+      break;
+    }
+  }
+}
+
+// The same for each the list names, a quad whole.
+template <typename Use> void eachListed(const Listed &names, std::uint32_t bits, Use use) {
+  for (std::uint32_t index = 0; index < names.triangles.size(); ++index) {
+    if (names.triangles[index] != 0u) {
+      use(bits | kKindTriangle | index);
+    }
+  }
+  for (std::uint32_t index = 0; index < names.quads.size(); ++index) {
+    if (names.quads[index] != 0u) {
+      use(bits | kKindQuad | index);
+    }
+  }
+}
 
 // Where the GTE's perspective transform (RTPS, sf = 1) can put a vertex moved by up to `reach` on each axis, in host
 // arithmetic with a column of slack for the GTE's rounding: the pre-filter only, the mode's projector on the GTE
@@ -185,7 +225,8 @@ enum Place : std::uint8_t {
   kUncertain = 1u << 7,
 };
 
-std::uint8_t placeOf(const Spread &spread, psx::present::CullWindow canvas) {
+// A vertex up to `inside` columns inside a retail column edge counts as past it.
+std::uint8_t placeOf(const Spread &spread, psx::present::CullWindow canvas, double inside) {
   if (spread.behind) {
     return kBehind;
   }
@@ -193,8 +234,8 @@ std::uint8_t placeOf(const Spread &spread, psx::present::CullWindow canvas) {
     return kUncertain;
   }
   std::uint8_t place = 0;
-  place |= spread.left < 0.0 ? kMayLeft : 0u;
-  place |= spread.right >= kScreenColumns ? kMayRight : 0u;
+  place |= spread.left < inside ? kMayLeft : 0u;
+  place |= spread.right >= kScreenColumns - inside ? kMayRight : 0u;
   place |= spread.right < canvas.left ? kPastCanvasLeft : 0u;
   place |= spread.left >= canvas.right ? kPastCanvasRight : 0u;
   place |= spread.bottom < 0.0 ? kAbove : 0u;
@@ -205,9 +246,9 @@ std::uint8_t placeOf(const Spread &spread, psx::present::CullWindow canvas) {
 // The current world's vertices, each placed once a pass.
 class VertexSides {
 public:
-  VertexSides(Pass &pass, const Mode &mode, const Perspective &perspective, std::uint32_t vertices)
-      : pass_(pass), mode_(mode), perspective_(perspective), canvas_(pass.columns()), places_(vertices),
-        done_(vertices, false) {}
+  VertexSides(Pass &pass, const Mode &mode, const Perspective &perspective, std::uint32_t vertices, double inside)
+      : pass_(pass), mode_(mode), perspective_(perspective), canvas_(pass.columns()), inside_(inside),
+        places_(vertices), done_(vertices, false) {}
 
   [[nodiscard]] bool holds(std::uint32_t index) const {
     return index < places_.size();
@@ -216,7 +257,8 @@ public:
     if (!done_[index]) {
       const Vertex vertex = vertexAt(pass_, index);
       const double reach = vertexReach(pass_, mode_, vertex.word);
-      places_[index] = reach < 0.0 ? kUncertain : placeOf(perspective_.spread(vertex.xy, vertex.z, reach), canvas_);
+      places_[index] =
+          reach < 0.0 ? kUncertain : placeOf(perspective_.spread(vertex.xy, vertex.z, reach), canvas_, inside_);
       done_[index] = true;
     }
     return places_[index];
@@ -227,6 +269,7 @@ private:
   const Mode &mode_;
   const Perspective &perspective_;
   psx::present::CullWindow canvas_;
+  double inside_;
   std::vector<std::uint8_t> places_;
   std::vector<bool> done_;
 };
@@ -257,6 +300,67 @@ bool mayReachMargin(Pass &pass, VertexSides &sides) {
   }
   return (some & (kMayLeft | kMayRight)) != 0u &&
          (every & (kPastCanvasLeft | kPastCanvasRight | kAbove | kBelow)) == 0u;
+}
+
+// The left-out polygons of one world that go on from its listed ones past an edge of the 4:3 picture: wholly past it,
+// or all but a few columns of them, and joined by their corners, one to the next, to a listed one.
+class Continuations {
+public:
+  explicit Continuations(std::uint32_t vertices) : groups_(vertices), listed_(vertices, false) {
+    std::iota(groups_.begin(), groups_.end(), 0u);
+  }
+
+  void addListed(std::span<const std::uint32_t> corners) {
+    for (const std::uint32_t corner : corners) {
+      if (corner < listed_.size()) {
+        listed_[corner] = true;
+      }
+    }
+  }
+  void addPast(std::span<const std::uint32_t> corners) {
+    for (const std::uint32_t corner : corners) {
+      groups_[groupOf(corner)] = groupOf(corners.front());
+    }
+  }
+  // Once all are added.
+  void settle() {
+    goesOn_.assign(groups_.size(), false);
+    for (std::uint32_t vertex = 0; vertex < groups_.size(); ++vertex) {
+      if (listed_[vertex]) {
+        goesOn_[groupOf(vertex)] = true;
+      }
+    }
+  }
+  [[nodiscard]] bool holds(std::uint32_t corner) {
+    return goesOn_[groupOf(corner)];
+  }
+
+private:
+  std::uint32_t groupOf(std::uint32_t vertex) {
+    while (groups_[vertex] != vertex) {
+      groups_[vertex] = groups_[groups_[vertex]];
+      vertex = groups_[vertex];
+    }
+    return vertex;
+  }
+
+  std::vector<std::uint32_t> groups_;
+  std::vector<bool> listed_;
+  std::vector<bool> goesOn_;
+};
+
+// The current record's corners when it lies wholly past one side of the 4:3 picture and may reach the margin.
+std::span<const std::uint32_t> cornersPast(Pass &pass, VertexSides &sides, std::array<std::uint32_t, 4> &indices) {
+  if (!mayReachMargin(pass, sides)) {
+    return {};
+  }
+  const std::span<const std::uint32_t> corners(indices.data(),
+                                               static_cast<std::size_t>(cornerIndices(pass.current, indices)));
+  std::uint8_t every = 0xFFu;
+  for (const std::uint32_t corner : corners) {
+    every &= sides.at(corner);
+  }
+  return (every & (kMayLeft | kMayRight)) != 0u ? corners : std::span<const std::uint32_t>{};
 }
 
 // A world's header, 0 while its page is not loaded: its record then holds nothing yet or the addresses it last had.
@@ -348,39 +452,44 @@ void drawMargins(Pass &pass, const Mode &mode, std::uint32_t list, std::uint32_t
     pass.enterWorld();
     const std::uint32_t header = headers[world];
     const bool backdrop = header != 0u && c.mem_r32(header + kHeaderBackdrop) != 0u;
-    if (header == 0u || listedOnly || (room && backdrop)) {
+    if (header == 0u || (backdrop && (room || listedOnly))) {
       continue;
     }
     if (backdrop) {
       backdrops.push_back(pass.current.world);
     }
-    VertexSides sides(pass, mode, perspective, c.mem_r32(header + kHeaderVertices));
-    const auto consider = [&](std::uint32_t entry) {
+    const std::uint32_t vertices = c.mem_r32(header + kHeaderVertices);
+    // What goes on from a listed polygon may start a little inside the edge.
+    constexpr double kStartsInside = 16.0;
+    VertexSides sides(pass, mode, perspective, vertices, listedOnly ? kStartsInside : 0.0);
+    if (!listedOnly) {
+      eachLeftOut(names, bits, [&](std::uint32_t entry) {
+        pass.read(entry, pass.current);
+        if (mayReachMargin(pass, sides)) {
+          kept.push_back(entry);
+        }
+      });
+      continue;
+    }
+    Continuations on(vertices);
+    std::array<std::uint32_t, 4> corners{};
+    eachListed(names, bits, [&](std::uint32_t entry) {
       pass.read(entry, pass.current);
-      if (mayReachMargin(pass, sides)) {
+      on.addListed(std::span(corners.data(), static_cast<std::size_t>(cornerIndices(pass.current, corners))));
+    });
+    eachLeftOut(names, bits, [&](std::uint32_t entry) {
+      pass.read(entry, pass.current);
+      if (const auto past = cornersPast(pass, sides, corners); !past.empty()) {
+        on.addPast(past);
+      }
+    });
+    on.settle();
+    eachLeftOut(names, bits, [&](std::uint32_t entry) {
+      pass.read(entry, pass.current);
+      if (const auto past = cornersPast(pass, sides, corners); !past.empty() && on.holds(past.front())) {
         kept.push_back(entry);
       }
-    };
-    for (std::uint32_t index = 0; index < names.triangles.size(); ++index) {
-      if (names.triangles[index] == 0u) {
-        consider(bits | kKindTriangle | index);
-      }
-    }
-    for (std::uint32_t index = 0; index < names.quads.size(); ++index) {
-      switch (names.quads[index]) {
-      case 0u:
-        consider(bits | kKindQuad | index);
-        break;
-      case kQuadFirst:
-        consider(bits | kKindQuadLast | index);
-        break;
-      case kQuadLast:
-        consider(bits | kKindQuadFirst | index);
-        break;
-      default:
-        break;
-      }
-    }
+    });
   }
 
   std::vector<MarginPacket> packets;
@@ -413,6 +522,13 @@ void drawMargins(Pass &pass, const Mode &mode, std::uint32_t list, std::uint32_t
     // The mirror image stands behind the level, not a backdrop the list leaves out whole: 4:3 never shows it here.
     std::erase_if(packets, [&](const MarginPacket &packet) {
       return pass.nearestLinked(packet.world) == 0u && std::ranges::find(backdrops, packet.world) != backdrops.end();
+    });
+  }
+  if (listedOnly) {
+    // Glows end where the list stops them: more of one would start at the 4:3 edge in a straight line.
+    constexpr std::uint32_t kBlended = 0x02000000u;
+    std::erase_if(packets, [](const MarginPacket &packet) {
+      return (packet.words[0] & kBlended) != 0u;
     });
   }
   std::uint32_t pastBackdrops = 0u;

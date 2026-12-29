@@ -6,7 +6,7 @@ symptom: "At 16:9 the sky, the haze or the world stops at or just past the 4:3 e
 state_items: S006
 tags: crash1,crash2,crash3,widescreen
 created: 2026-12-23
-updated: 2026-12-26
+updated: 2026-12-30
 ---
 
 # 0060 — Levels whose picture ends inside the widescreen margins
@@ -16,7 +16,7 @@ Seen at 16:9 on 2026-12-22 and 23, the same in v0.3.1 and after issue 0044's fix
 ## Left
 
 - Crash 3 `warp scene 0x21` (the lava jet-ski level): beside the start the lava itself ends, inside the 4:3 picture
-  too; in the margin the black part is larger.
+  too; in the margin the black part is larger. The sea of 0x0D ends the same way at one spot: the game's water has an end there.
 - Crash 3 N. Gin (`warp scene 0x05`): the sky has a hole behind the Earth, so its mirror image can show a dark disc near the
   right edge.
 - Crash 3's opening (0x28): a small black corner at the bottom left.
@@ -61,7 +61,7 @@ Also:
 - Crash 2's entrance rooms showed the level's sky through their side walls; the margins leave the backdrop out in those
   rooms (`Title::rooms`).
 - Crash 2's space chase (0x07) showed pieces of the passed tunnel in the margins, cut off at the 4:3 edge; its margins hold
-  only what the 4:3 list names (`Title::listedOnly`).
+  only what the 4:3 list names (`Title::listedOnly`), and since issue 0091 what goes on from it past the edge.
 - Crash 1's title pictures had a strip of a tile column past their right end (`crash1::SpareColumn`).
 - Crash 2 and 3's pause screen showed cut-off pieces of the level and black gaps in the margins. The game goes on drawing
   the level, shrunk into a window of the 4:3 picture, and covers the rest of that picture with black

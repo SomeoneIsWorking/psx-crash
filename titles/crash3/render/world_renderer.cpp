@@ -147,6 +147,9 @@ constexpr Costs kCosts{
 // N. Tropy, the underwater levels, the prehistoric bonus level and the opening (render/far_mirror.h has the levels
 // without a world).
 inline constexpr std::array<std::uint32_t, 5> kMirrored{0x04u, 0x0Eu, 0x1Cu, 0x26u, 0x28u};
+// The warp room and the motorcycle levels: polygons the 4:3 list leaves out reach into its picture there, so the
+// margins would show them cut off straight at its edge.
+inline constexpr std::array<std::uint32_t, 5> kListedOnly{0x02u, 0x14u, 0x15u, 0x20u, 0x25u};
 
 inline constexpr Title kTitle{
     .owner = "Crash 3 world renderer",
@@ -159,6 +162,7 @@ inline constexpr Title kTitle{
     .currentZone = exe::g_CurrentZone,
     .levelId = exe::g_LevelId,
     .mirrored = kMirrored,
+    .listedOnly = kListedOnly,
     .sceneModes = 0x14u,
     .sceneLinkTail = 0x28u,
     .sceneLevelShift = 0x30u,

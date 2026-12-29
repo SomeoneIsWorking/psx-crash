@@ -178,6 +178,7 @@ add_crash_title(
   "${CMAKE_CURRENT_SOURCE_DIR}/titles/crash3/input/play_controls.cpp"
   "${CMAKE_CURRENT_SOURCE_DIR}/titles/crash3/panel/title_art.cpp"
   "${CMAKE_CURRENT_SOURCE_DIR}/titles/crash3/render/far_mirror.cpp"
+  "${CMAKE_CURRENT_SOURCE_DIR}/titles/crash3/render/near_ground.cpp"
   "${CMAKE_CURRENT_SOURCE_DIR}/titles/crash3/render/scene_margins.cpp"
   "${CMAKE_CURRENT_SOURCE_DIR}/titles/crash3/render/water_grid.cpp"
   "${CMAKE_CURRENT_SOURCE_DIR}/titles/crash3/render/world_renderer.cpp"
