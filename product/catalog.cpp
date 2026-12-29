@@ -9,7 +9,11 @@
 
 namespace crash {
 
-Catalog::Catalog() : identities_{crash1::identity(), crash2::identity(), crash3::identity()} {}
+Catalog::Catalog() : identities_{crash1::identity(), crash2::identity(), crash3::identity()} {
+  for (psx::host::TitleIdentity &identity : identities_) {
+    identity.firstRunPage = &psx::host::productFirstRunPage;
+  }
+}
 
 std::string_view Catalog::productName() const {
   return "Crash Bandicoot";

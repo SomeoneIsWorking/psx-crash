@@ -202,3 +202,4 @@ target_compile_features(crash_catalog PUBLIC cxx_std_20)
 target_link_libraries(crash_catalog PUBLIC crash1_runtime crash2_runtime crash3_runtime)
 
 psxport_add_product(crash_port CATALOG crash::createCatalog HEADER catalog.h LIBRARIES crash_catalog)
+psxport_add_first_run_page(crash_port DIR assets/first_run)
