@@ -22,3 +22,5 @@ unmodified original does. If it does, Vanilla keeps it and Revamped mends it; if
 Not started. Known: Crash 3's counter is `DispC` (0x4E938CCD) subtype 22, and 15 in the bottom row (crash3-decomp
 `docs/notes/hud.md`); in Toad Village on a new game it shows 0/42. Next: find where its script reads the total and whether the collected
 gem clears it, with `gool_lisp.py` on `DispC`; then run it with the gem's bit set, in the port and in the unmodified original.
+
+Another player on GitHub says the original does the same (2026-12-29); still to be checked.
