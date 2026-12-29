@@ -6,7 +6,7 @@
   "inputs": [
     {
       "id": "crash1",
-      "label": "Your Crash Bandicoot disc (.chd, .cue or .bin)",
+      "label": "Crash Bandicoot disc (.chd, .cue or .bin)",
       "help": "An image of the original PlayStation disc of Crash Bandicoot, USA (SCUS-94900). For a .cue, keep its .bin beside it.",
       "formats": [
         {
@@ -26,7 +26,7 @@
     },
     {
       "id": "crash2",
-      "label": "Your Crash Bandicoot 2: Cortex Strikes Back disc (.chd, .cue or .bin)",
+      "label": "Crash Bandicoot 2: Cortex Strikes Back disc (.chd, .cue or .bin)",
       "help": "An image of the original PlayStation disc of Crash Bandicoot 2: Cortex Strikes Back, USA (SCUS-94154). For a .cue, keep its .bin beside it.",
       "formats": [
         {
@@ -46,7 +46,7 @@
     },
     {
       "id": "crash3",
-      "label": "Your Crash Bandicoot: Warped disc (.chd, .cue or .bin)",
+      "label": "Crash Bandicoot: Warped disc (.chd, .cue or .bin)",
       "help": "An image of the original PlayStation disc of Crash Bandicoot: Warped, USA (SCUS-94244). For a .cue, keep its .bin beside it.",
       "formats": [
         {
