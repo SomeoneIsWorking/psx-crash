@@ -29,6 +29,3 @@ The Crash part of psxport plan 0294: the takes only. Music, cut, captions, end c
 - `c1-wide`: a flat blue patch beside the wreck at pictures 110 to 135, at 4:3 too; cut around it.
 - Left out: draw distance (no such option), loading removal (nothing to compare it with), and the plane levels of Crash 3, whose sky ends
   inside the 16:9 margins (issue 0060).
-
-`tools/trailer.py` steered the player by scripted button presses and was removed on 2026-12-30: nothing simulates a press (psxport issue
-0326). The next takes come from the title's own demos and from commands. What follows is how the first ones were made.
