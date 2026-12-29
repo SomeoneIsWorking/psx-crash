@@ -6,7 +6,7 @@ symptom: "Player report: a few bugs that look like geometry, mostly in the space
 state_items: S006, S007
 tags: crash1,crash2,crash3,widescreen,user-report
 created: 2026-12-29
-updated: 2026-12-29
+updated: 2026-12-30
 ---
 
 # 0091 - Geometry faults at the sides of the wide picture
@@ -39,7 +39,8 @@ The sides of the levels of the three games were looked at where the level opens 
 ## Left
 
 - The warp room (0x02): a faint blue glow at the lower right still begins at the 4:3 edge.
-- Crash 1's "Continue?" screen: its tiles stop a little short of both edges.
+- Crash 1's game over screen: its stone wall stops short of both edges and the black strips sway. It is a zone of the map's level (0x19, `0b_pZ`).
+  Mirroring its edges when `g_cur_zone_ptr` names that zone (id `0x005FCCFB`) changed nothing on 2026-12-30; why was not looked into.
 - Crash 2's opening beach (0x29): a small black wedge at the left for a few ticks at one spot, where neither the level nor its mirror image has
   anything.
 - Not reached: several Crash 2 levels past their second or third spot (the restart waits there for a part of the level that is not loaded). What only
