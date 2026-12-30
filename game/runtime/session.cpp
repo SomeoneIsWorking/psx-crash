@@ -18,6 +18,12 @@ Session::Session(const TitleFacts &facts, Game &game)
   if (facts.cameraCuts) {
     cameraCuts_.emplace(*facts.cameraCuts);
   }
+  if (facts.entranceSkip) {
+    entranceSkip_.emplace(*facts.entranceSkip);
+  }
+  if (facts.earlyFruit) {
+    earlyFruit_.emplace(*facts.earlyFruit);
+  }
   if (facts.frontEnd) {
     frontEnd_ = std::make_unique<FrontEnd>(*facts.frontEnd);
   }
@@ -63,6 +69,22 @@ CameraCuts &Session::cameraCuts() {
     std::abort();
   }
   return *cameraCuts_;
+}
+
+EntranceSkip &Session::entranceSkip() {
+  if (!entranceSkip_) {
+    lucent::error("crash-runtime", "an entrance skip override ran for a title without its facts");
+    std::abort();
+  }
+  return *entranceSkip_;
+}
+
+EarlyFruit &Session::earlyFruit() {
+  if (!earlyFruit_) {
+    lucent::error("crash-runtime", "an early fruit override ran for a title without its facts");
+    std::abort();
+  }
+  return *earlyFruit_;
 }
 
 MorphReader &Session::morphReader() {

@@ -52,6 +52,7 @@ public:
 private:
   static void forEachListOverride(Core *core);
   static void queueOverride(Core *core);
+  static void initOverride(Core *core);
   static void operandOverride(Core *core);
   void replay(Core &core, float t, QueuePoses *poses);
   void forEachList(Core &core, std::optional<float> replaying, QueuePoses *poses, HudQueue *hud);

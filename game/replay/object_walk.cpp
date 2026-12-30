@@ -96,8 +96,13 @@ void ObjectWalk::queue(Core &core, QueuePoses *poses, HudQueue *hud) {
   if (!completeOriginal(core, facts_.queueObject)) {
     return;
   }
-  if (const std::uint32_t packet = core.mem_r32(frame + facts_.packetHead); packet != head && poses != nullptr) {
-    poses->queued(core, packet);
+  if (const std::uint32_t packet = core.mem_r32(frame + facts_.packetHead); packet != head) {
+    if (facts_.farColour) {
+      setFarColour(core, *facts_.farColour, object, packet);
+    }
+    if (poses != nullptr) {
+      poses->queued(core, packet);
+    }
   }
   if (hud != nullptr) {
     hud->drewText(core, frame, {.object = object, .first = cursor});
@@ -115,6 +120,14 @@ void ObjectWalk::queueOverride(Core *core) {
   owner.drawReplay().walk().queue(*core, owner.queuePoses(), owner.hudQueue());
 }
 
+void ObjectWalk::initOverride(Core *core) {
+  ObjectWalk &walk = session(*core).drawReplay().walk();
+  if (!core->writeRollback.armed()) {
+    walk.drawn_.began(core->r[psx::cpu::kA0]);
+  }
+  (void)psx::cpu::callOriginalOrPropagate(*core, walk.facts_.objInit);
+}
+
 void ObjectWalk::operandOverride(Core *core) {
   ObjectWalk &walk = session(*core).drawReplay().walk();
   walk.lines_.operand(*core, walk.count_);
@@ -123,6 +136,7 @@ void ObjectWalk::operandOverride(Core *core) {
 void ObjectWalk::registerOverrides(Core &core, const ReplayFacts &facts) {
   psx::cpu::installNativeOverride(core, facts.objForEachList, "Crash object walk", forEachListOverride);
   psx::cpu::installNativeOverride(core, facts.queueObject, "Crash object queue", queueOverride);
+  psx::cpu::installNativeOverride(core, facts.objInit, "Crash object start", initOverride);
   if (facts.scriptLines) {
     psx::cpu::installNativeOverride(core, facts.scriptLines->operandAddress, "Crash script operand", operandOverride);
   }

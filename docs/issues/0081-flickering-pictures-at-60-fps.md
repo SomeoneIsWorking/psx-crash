@@ -33,4 +33,4 @@ it: 38 levels of Crash 1 (0x2D, 2E, 33, 34, 37 and 38 only as they open, without
 The other hits are quick things that really move: lightning, sparks, splinters, a club.
 
 Left: in Crash 2's 0x07 the red glow at the guns shows only in the real pictures while firing. The shot is probably a new object each tick in
-the slot of the last one; not looked into.
+the slot of the last one, the cause fixed in 0097 (2026-12-30); 0x07 not filmed again.

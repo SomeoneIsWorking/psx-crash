@@ -24,6 +24,8 @@ inline constexpr std::uint32_t kGoolUpdateObjects = exe::Gool_UpdateObjects;
 inline constexpr std::uint32_t kTraverseList = exe::Gool_ObjectHandleTraverseTreePreorder;
 inline constexpr std::uint32_t kGoolUpdateObject = exe::GOOL_UpdateObject;
 inline constexpr std::uint32_t kObjectTransform = exe::Gool_ObjectTransform;
+// GOOL_InitObject(object, type, ...), which makes a free record a new object.
+inline constexpr std::uint32_t kInitObject = exe::GOOL_InitObject;
 inline constexpr std::uint32_t kGpuUpdate = exe::Gpu_Update;
 // Gpu_Update's jal Audio_Update, after the fade overlay and the backdrop rectangles; DrawSync, the swap, the waits and
 // DrawOTag follow.
@@ -99,6 +101,7 @@ inline constexpr std::uint32_t kAnimFrame = 0x10Cu;
 // self, parent, next and children: the object tree the walk follows.
 inline constexpr std::uint32_t kTreeLinks = 0x60u;
 inline constexpr std::uint32_t kTreeLinkBytes = 0x10u;
+inline constexpr std::uint32_t kParent = kTreeLinks + 0x4u;
 } // namespace object
 
 // An SVTX frame (Gte_RTransformSvtx): its vertex count, model (TGEO) id, origin (three words), box (six) and collision

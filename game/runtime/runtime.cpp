@@ -82,6 +82,15 @@ void Runtime::registerOverrides(Game &game) {
   if (facts_.cameraCuts) {
     CameraCuts::registerOverrides(game.core, *facts_.cameraCuts);
   }
+  if (facts_.entranceSkip) {
+    EntranceSkip::registerOverrides(game.core, *facts_.entranceSkip);
+  }
+  if (facts_.earlyFruit) {
+    EarlyFruit::registerOverrides(game.core, *facts_.earlyFruit);
+  }
+  if (facts_.effectVoices) {
+    EffectVoices::registerOverrides(game.core, *facts_.effectVoices);
+  }
   if (facts_.frontEnd) {
     GameSave::registerOverrides(game, *facts_.frontEnd);
     TitleObjects::registerOverrides(game, *facts_.frontEnd);

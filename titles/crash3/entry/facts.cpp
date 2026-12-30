@@ -149,6 +149,7 @@ constexpr crash::ReplayFacts kReplay{
     .objForEachList = exe::Obj_ForEachList,
     .objUpdate = exe::Obj_Update,
     .queueObject = exe::Gfx_QueueObject,
+    .objInit = 0x8001A5C8u, // Obj_Spawn's second call, Crash 2's Obj_Init
     .scriptLines = crash::ScriptLineFacts{.interpreter = exe::Gool_Run,
                                           .operandAddress = exe::Gool_OperandAddress,
                                           .drawn = exe::Gool_OpLine + 0x1Cu,
@@ -208,6 +209,10 @@ constexpr crash::CameraCutFacts kCameraCuts{
     .loadCheckpoint = exe::Sys_LoadCheckpoint,
 };
 
+// Cam_Update's first test: triangle (0x10) held while g_SceneFlags has 0x400, a boss's entrance.
+constexpr crash::EntranceSkipFacts kEntranceSkip{
+    .cameraUpdate = exe::Cam_Update, .held = 0x80065BF4u, .buttons = 0x10u, .levelId = exe::g_LevelId};
+
 // TitOC: the Universal logo, the Naughty Dog crate and the clock.
 constexpr std::array<std::uint32_t, 3> kLogoSubtypes{2u, 3u, 5u};
 // The GPU watchdog check differs from Crash 1 and 2's, so it runs as guest code. libpad PadInitDirect
@@ -265,6 +270,19 @@ constexpr std::array<crash::SavedGlobal, 35> kSavedGlobals{{
     {171, 157, false}, {172, 32, false},  {173, 91, false},  {174, 92, false},  {10, 159, false},
 }};
 constexpr std::array<std::uint32_t, 8> kClearedGlobals{56, 57, 48, 49, 179, 180, 181, 182};
+// What a level won, which the time twister's Wil2C adds to the player's own once Crash is back in the room (global 10
+// at 768): crystals 48 and 49, gems 56 and 57, and the relics 179 to 182, of which a better one takes a lesser's
+// place.
+constexpr std::array<crash::LevelAward, 8> kLevelAwards{{
+    {.held = 46, .won = 48},
+    {.held = 47, .won = 49},
+    {.held = 141, .won = 56},
+    {.held = 142, .won = 57},
+    {.held = 175, .won = 179, .replacing = 181},
+    {.held = 176, .won = 180, .replacing = 182},
+    {.held = 177, .won = 181, .replacing = 179},
+    {.held = 178, .won = 182, .replacing = 180},
+}};
 
 // CardC's save list (state 12): `(load-global 40704)`, the mark of the save last loaded or made, which let
 // that save be written over unasked -> `(push 0)`; the format check (state 5) and the directory read (state 9) go
@@ -320,6 +338,9 @@ constexpr crash::FrontEndFacts kFrontEnd{
     .copyName = "BASCUS-94244",
     .savedGlobals = kSavedGlobals,
     .clearedGlobals = kClearedGlobals,
+    .levelAwards = kLevelAwards,
+    .awardsPending = {.global = 10, .value = 0x300u},
+    .cardCommand = {.run = exe::Save_RunCommand, .commandRegister = 5u, .store = 13u},
 };
 
 // The HUD (crash3-decomp docs/notes/hud.md): DispC's lives and fruit (0, 1), crystals and gems (13, 14, the bonus
@@ -337,6 +358,7 @@ constexpr std::array<crash::HudFacts::Element, 5> kHudElements{{
 constexpr crash::HudFacts kHud{
     .exec = 0x0Cu,
     .creator = 0x50u,
+    .parent = 0x44u,
     .state = 0x1Cu,
     .stateTime = 0xE0u,
     .subtype = 0xB4u,
@@ -420,7 +442,8 @@ constexpr crash::TitleFacts kFacts{
                 .fullVolume = 0x100u,
                 .quieterMusic = true,
                 .appliers = std::nullopt,
-                .padOptions = std::nullopt},
+                .padOptions = std::nullopt,
+                .pauseAllowed = exe::g_GoolGlobals + 74u * 4u},
     .vsync = {exe::VSync, exe::VSync + exe::VSync_size},
     .vsyncQueryCounter = exe::VsyncQueryCounter,
     .codeModuleArena = {0x0006EA78u, 0x00200000u},
@@ -433,6 +456,11 @@ constexpr crash::TitleFacts kFacts{
     .hudQueue = kHudQueue,
     .poses = kPoses,
     .cameraCuts = kCameraCuts,
+    .entranceSkip = kEntranceSkip,
+    // Crash 2's Snd_AllocVoice, Nsf_CloseLevel, g_SndVoices and first effect voice.
+    .effectVoices =
+        crash::EffectVoiceFacts{
+            .allocVoice = 0x8003359Cu, .closeLevel = 0x80015110u, .records = 0x8006C7D8u, .firstVoice = 0x80060B04u},
     .frontEnd = kFrontEnd,
     .films = kFilmFacts,
     .prompts = kPrompts,

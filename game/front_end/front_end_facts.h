@@ -16,6 +16,14 @@ struct SavedGlobal {
   bool shifted;
 };
 
+// A GOOL global of the player's own bits and the one that holds what the level just left adds to it. `replacing`, when
+// not 0, is another such global: a bit there or in `won` takes this one's old bit away.
+struct LevelAward {
+  std::uint32_t held;
+  std::uint32_t won;
+  std::uint32_t replacing = 0;
+};
+
 // The title scene and save facts of a title whose title scene is TitOC and GamOC (Crash 2 and 3): the boot logos'
 // hold compares, the menu's change for CONTINUE and the slot record CardC fills, each read from that title's GOOL
 // executables and card code (crash2-decomp, crash3-decomp).
@@ -79,6 +87,20 @@ struct FrontEndFacts {
   const char *copyName;
   std::span<const SavedGlobal> savedGlobals;
   std::span<const std::uint32_t> clearedGlobals; // the globals the load clears among its loads
+  // The level's awards, not yet the player's while `awardsPending.global` holds its value.
+  std::span<const LevelAward> levelAwards;
+  struct Pending {
+    std::uint32_t global;
+    std::uint32_t value;
+  };
+  Pending awardsPending;
+  // Save_RunCommand, the register its command is in and the command that fills a slot for a save by hand.
+  struct CardCommand {
+    std::uint32_t run;
+    std::uint32_t commandRegister;
+    std::uint32_t store;
+  };
+  CardCommand cardCommand;
 };
 
 } // namespace crash

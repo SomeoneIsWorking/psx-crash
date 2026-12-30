@@ -10,6 +10,7 @@
 
 #include <lucent/log.h>
 
+#include <algorithm>
 #include <array>
 #include <string>
 #include <utility>
@@ -23,6 +24,19 @@ std::uint32_t global(Core &core, const FrontEndFacts &facts, std::uint32_t index
 
 void setGlobal(Core &core, const FrontEndFacts &facts, std::uint32_t index, std::uint32_t value) {
   core.mem_w32(facts.globals + index * 4u, value);
+}
+
+// The global's value once the awards still pending are the player's.
+std::uint32_t withAwards(Core &core, const FrontEndFacts &facts, std::uint32_t index) {
+  const std::uint32_t held = global(core, facts, index);
+  const auto award = std::ranges::find(facts.levelAwards, index, &LevelAward::held);
+  if (award == facts.levelAwards.end() ||
+      global(core, facts, facts.awardsPending.global) != facts.awardsPending.value) {
+    return held;
+  }
+  const std::uint32_t won = global(core, facts, award->won);
+  const std::uint32_t replaced = award->replacing != 0u ? won | global(core, facts, award->replacing) : 0u;
+  return won | (held & ~replaced);
 }
 
 std::uint32_t word(const std::vector<std::uint8_t> &bytes, std::uint32_t offset) {
@@ -40,6 +54,7 @@ void setWord(std::vector<std::uint8_t> &bytes, std::uint32_t offset, std::uint32
 
 void GameSave::registerOverrides(Game &game, const FrontEndFacts &facts) {
   psx::cpu::installNativeOverride(game.core, facts.openLevel, "crash::GameSave::openLevel", openLevel);
+  psx::cpu::installNativeOverride(game.core, facts.cardCommand.run, "crash::GameSave::cardCommand", cardCommand);
   game.cardAutosave.setHostOnly(true);
 }
 
@@ -72,7 +87,16 @@ void GameSave::openLevel(Core *host) {
   (void)psx::cpu::callOriginalOrPropagate(core, facts.openLevel);
 }
 
-void GameSave::autosave(Core &core) const {
+void GameSave::cardCommand(Core *host) {
+  Core &core = *host;
+  const FrontEndFacts::CardCommand &command = titleFacts(core).frontEnd->cardCommand;
+  if (!core.writeRollback.armed() && core.r[command.commandRegister] == command.store) {
+    session(core).frontEnd().gameSave.savedByHand_ = true;
+  }
+  (void)psx::cpu::callOriginalOrPropagate(core, command.run);
+}
+
+std::vector<std::uint8_t> GameSave::record(Core &core) const {
   std::vector<std::uint8_t> record(facts_.recordBytes);
   for (std::uint32_t i = 0; i < facts_.nameBytes; ++i) {
     record[facts_.recordName + i] = core.mem_r8(facts_.name + i);
@@ -81,14 +105,19 @@ void GameSave::autosave(Core &core) const {
     record[facts_.recordProgress + i] = core.mem_r8(facts_.progress + i);
   }
   for (const SavedGlobal &saved : facts_.savedGlobals) {
-    const std::uint32_t value = global(core, facts_, saved.global);
+    const std::uint32_t value = withAwards(core, facts_, saved.global);
     setWord(record,
             saved.word * 4u,
             saved.shifted ? static_cast<std::uint32_t>(static_cast<std::int32_t>(value) >> 8) : value);
   }
-  if (core.game->cardAutosave.keptBytes(facts_.copyName, record, true)) {
+  return record;
+}
+
+void GameSave::keep(Core &core, bool byHand) const {
+  if (core.game->cardAutosave.keptBytes(facts_.copyName, record(core), !byHand)) {
     lucent::info(std::string(facts_.tag) + "-save",
-                 "autosave record kept, level left 0x{:x}",
+                 "{} record kept, level left 0x{:x}",
+                 byHand ? "card save" : "autosave",
                  global(core, facts_, facts_.savedGlobals.front().global));
   }
 }
@@ -117,8 +146,10 @@ std::string GameSave::armAutosave() {
 }
 
 void GameSave::frameStart(Core &core) {
-  if (std::exchange(armed_, false) | std::exchange(opened_, false)) {
-    autosave(core);
+  const bool byHand = std::exchange(savedByHand_, false);
+  const bool automatic = std::exchange(armed_, false) | std::exchange(opened_, false);
+  if (byHand || automatic) {
+    keep(core, byHand);
   }
 }
 

@@ -159,6 +159,8 @@ constexpr crash::ReplayFacts kReplay{
     .objForEachList = exe::Obj_ForEachList,
     .objUpdate = exe::Obj_Update,
     .queueObject = exe::Gfx_QueueObject,
+    .objInit = exe::Obj_Init,
+    .farColour = crash::FarColourFacts{.shade = 0x122u, .tint = 0x26u, .farColour = 0x3Au, .packetWord = 0x44u},
     .tracks = {.camera = exe::g_CameraX,
                .objectPool = exe::g_ObjPool,
                .objectStride = 0x23Cu,
@@ -206,6 +208,17 @@ constexpr crash::CameraCutFacts kCameraCuts{
     .zoneWalk = exe::Cam_ZoneWalk,
     .loadCheckpoint = exe::Sys_LoadCheckpoint,
 };
+
+// Cam_Update's first test: square, cross or circle (0xE0) held while g_SceneFlags has 0x400, a boss's entrance.
+constexpr crash::EntranceSkipFacts kEntranceSkip{
+    .cameraUpdate = exe::Cam_Update,
+    .held = exe::g_Pads + 0x28u,
+    .buttons = 0xE0u,
+    .levelId = exe::g_LevelId,
+    .lateArena = crash::EntranceSkipFacts::LateArena{.level = 3u,
+                                                     .sceneFlags = exe::g_SceneFlags,
+                                                     .setupScene = exe::Gfx_SetupScene,
+                                                     .broadcast = exe::Gool_BroadcastEvent}};
 
 // TitOC: the Universal logo, the Naughty Dog logo and the flyby.
 constexpr std::array<std::uint32_t, 3> kLogoSubtypes{2u, 6u, 15u};
@@ -257,6 +270,10 @@ constexpr std::array<crash::SavedGlobal, 29> kSavedGlobals{{
     {165, 157, false}, {166, 32, false},  {167, 91, false},  {168, 92, false},  {10, 159, false},
 }};
 constexpr std::array<std::uint32_t, 4> kClearedGlobals{56, 57, 48, 49};
+// What a level won, which the warp room's Wil2C adds to the player's own once Crash is back in the room (global 10 at
+// 768): crystals 48 and 49, gems 56 and 57.
+constexpr std::array<crash::LevelAward, 4> kLevelAwards{
+    {{.held = 46, .won = 48}, {.held = 47, .won = 49}, {.held = 141, .won = 56}, {.held = 142, .won = 57}}};
 
 // CardC's save list (state 12): `(load-global 40704)`, the mark of the save last loaded or made, which let
 // that save be written over unasked -> `(push 0)`; the format check (state 5) and the directory read (state 9) go
@@ -317,6 +334,9 @@ constexpr crash::FrontEndFacts kFrontEnd{
     .copyName = "BASCUS-94154",
     .savedGlobals = kSavedGlobals,
     .clearedGlobals = kClearedGlobals,
+    .levelAwards = kLevelAwards,
+    .awardsPending = {.global = 10, .value = 0x300u},
+    .cardCommand = {.run = exe::Save_RunCommand, .commandRegister = 4u, .store = 13u},
 };
 
 // The HUD (crash2-decomp docs/notes/hud.md): DispC's lives and fruit (0, 1), crystals and gems (13, 14, the bonus
@@ -329,6 +349,7 @@ constexpr std::array<crash::HudFacts::Element, 2> kHudElements{{
 constexpr crash::HudFacts kHud{
     .exec = 0x0Cu,
     .creator = 0x50u,
+    .parent = 0x44u,
     .state = 0x1Cu,
     .stateTime = 0xE0u,
     .subtype = 0xB4u,
@@ -390,7 +411,8 @@ constexpr crash::TitleFacts kFacts{
                 .musicVolume = exe::g_MusicVolume,
                 .fullVolume = 0x100u,
                 .appliers = std::nullopt,
-                .padOptions = exe::g_PadOptions},
+                .padOptions = exe::g_PadOptions,
+                .pauseAllowed = exe::g_GoolGlobals + 74u * 4u},
     .vsync = {exe::VSync, exe::VSync + exe::VSync_size},
     .vsyncQueryCounter = exe::VsyncQueryCounter,
     .codeModuleArena = {0x0006F1F0u, 0x00200000u},
@@ -407,6 +429,24 @@ constexpr crash::TitleFacts kFacts{
                                          .total = exe::g_GoolGlobals + 148u * 4u},
     .poses = kPoses,
     .cameraCuts = kCameraCuts,
+    .entranceSkip = kEntranceSkip,
+    .earlyFruit = crash::EarlyFruitFacts{.runQueue = exe::Zone_RunEntityQueue,
+                                         .queue = exe::g_EntityQueue,
+                                         .queueCount = exe::g_EntityQueueCount,
+                                         .entityFlags = exe::g_EntityFlags,
+                                         .currentZone = exe::g_CurrentZone,
+                                         .cameraPath = exe::g_CameraPath,
+                                         .cameraNode = exe::g_CameraNode,
+                                         .freeList = exe::g_ObjFreeList + 4u,
+                                         .openEntry = exe::Nsf_OpenEntry,
+                                         .closeEntry = exe::Nsf_CloseEntry,
+                                         .spawnEntity = exe::Obj_SpawnEntity,
+                                         .kill = exe::Obj_Kill,
+                                         .fruit = 3u},
+    .effectVoices = crash::EffectVoiceFacts{.allocVoice = exe::Snd_AllocVoice,
+                                            .closeLevel = exe::Nsf_CloseLevel,
+                                            .records = exe::g_SndVoices,
+                                            .firstVoice = 0x8005F304u},
     .frontEnd = kFrontEnd,
     .films = kFilmFacts,
 };

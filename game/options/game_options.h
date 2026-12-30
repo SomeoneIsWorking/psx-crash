@@ -28,6 +28,9 @@ struct GameOptionFacts {
   std::optional<Appliers> appliers;
   // The word whose bit 0 is the jetpack's DIRECT steering (Crash 2).
   std::optional<std::uint32_t> padOptions;
+  // The word that is 0 while the game may not be paused. A script that quiets the music for a speech or a game over
+  // clears it first and puts both back (Crash 2 and 3).
+  std::optional<std::uint32_t> pauseAllowed;
 };
 
 // The game's own options, held in the port's settings file and shown as rows of its menu. The title's words follow the
@@ -43,12 +46,17 @@ public:
   static bool boxTotal();
 
   // Before the guest's turn.
-  void frameStart(Core &core) const;
+  void frameStart(Core &core);
 
 private:
+  // Whether a script holds the music below the setting's volume.
+  [[nodiscard]] bool musicQuieted(Core &core) const;
+  [[nodiscard]] std::uint32_t volumeWord(long percent) const;
   void followVolume(Core &core, const char *name, std::uint32_t word, long percent, std::uint32_t applier) const;
 
   const GameOptionFacts &facts_;
+  // The music volume the word held on its own at a frame start: the setting's, past the boot's own.
+  std::optional<std::uint32_t> settledMusic_;
 };
 
 } // namespace crash

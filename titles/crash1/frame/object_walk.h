@@ -22,7 +22,7 @@ namespace crash1 {
 
 class ObjectWalk {
 public:
-  // Gool_ObjectHandleTraverseTreePreorder and Gool_ObjectTransform, from DrawReplay.
+  // Gool_ObjectHandleTraverseTreePreorder, Gool_ObjectTransform and GOOL_InitObject, from DrawReplay.
   static void registerOverrides(Core &core);
   // The real walk starts: what the last one drew is forgotten.
   void openPass();
@@ -41,6 +41,7 @@ private:
   };
   static void traverseOverride(Core *core);
   static void transformOverride(Core *core);
+  static void initOverride(Core *core);
   void traverse(Core &core, bool replaying);
   void transform(Core &core, bool replaying);
 

@@ -20,11 +20,12 @@ constexpr std::uint64_t subtypes(std::initializer_list<unsigned> list) {
 }
 
 struct HudFacts {
-  // Where an object keeps its GOOL entry, the object that spawned it, its state's index and start tick, its subtype,
-  // its position and the position its code moves it to (three 24.8 words each; a HUD object's are screen pixels from
-  // the centre, y up).
+  // Where an object keeps its GOOL entry, its creator, the object it was spawned under, its state's index and start
+  // tick, its subtype, its position and the position its code moves it to (three 24.8 words each; a HUD object's are
+  // screen pixels from the centre, y up).
   std::uint32_t exec;
   std::uint32_t creator;
+  std::uint32_t parent;
   std::uint32_t state;
   std::uint32_t stateTime;
   std::uint32_t subtype;

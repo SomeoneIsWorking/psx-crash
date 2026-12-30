@@ -1,11 +1,13 @@
 #pragma once
 
 #include "frame/camera_cuts.h"
+#include "frame/entrance_skip.h"
 #include "frame/frame_cut.h"
 #include "frame/frame_state.h"
 #include "front_end/film_skip.h"
 #include "front_end/front_end.h"
 #include "game_runtime.h"
+#include "gool/early_fruit.h"
 #include "gool/hud_placement.h"
 #include "gool/spare_life.h"
 #include "input/prompt_icons.h"
@@ -72,6 +74,9 @@ public:
   [[nodiscard]] MorphReader &morphReader();
   // The camera cut declarations; aborts for a title without their facts.
   [[nodiscard]] CameraCuts &cameraCuts();
+  // The boss entrances' skip; aborts for a title without its facts.
+  [[nodiscard]] EntranceSkip &entranceSkip();
+  [[nodiscard]] EarlyFruit &earlyFruit();
 
 private:
   const TitleFacts &facts_;
@@ -80,6 +85,8 @@ private:
   std::unique_ptr<HudQueue> hudQueue_;
   std::unique_ptr<PromptIcons> promptIcons_;
   std::optional<CameraCuts> cameraCuts_;
+  std::optional<EntranceSkip> entranceSkip_;
+  std::optional<EarlyFruit> earlyFruit_;
   std::unique_ptr<FrontEnd> frontEnd_;
   FilmSkip filmSkip_;
 };

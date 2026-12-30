@@ -15,6 +15,8 @@ constexpr lucent::Channel kChannel{"hud"};
 // An NSF entry's id.
 constexpr std::uint32_t kEntryId = 0x4u;
 constexpr double kPositionOne = 256.0;
+// A live object's first word; a list of objects, the other parent there is, holds another.
+constexpr std::uint32_t kLiveObject = 1u;
 constexpr unsigned kSubtypes = 64;
 // The touch layouts' spin button reaches this far into the 4:3 picture's lower right, below this height.
 constexpr int kThumbColumns = 48;
@@ -29,10 +31,10 @@ bool touchHasMargins(Core &core) {
   return psx::present::hudMargins(core).total() == 0 && psx::present::frameWindows(core).drawn.total() != 0;
 }
 
-// `shift` once `left` of the way's `whole` distance is still to go.
-int arrived(int shift, double left, double whole) {
+// The move between `from` and `to` once `left` of the way's `whole` distance is still to go.
+int arrived(int from, int to, double left, double whole) {
   const double done = whole > 0.0 ? std::clamp(1.0 - left / whole, 0.0, 1.0) : 1.0;
-  return static_cast<int>(std::lround(shift * done));
+  return static_cast<int>(std::lround(from + (to - from) * done));
 }
 
 } // namespace
@@ -71,11 +73,11 @@ std::optional<int> HudPlacement::elementShift(Core &core, std::uint32_t object) 
   return x < 0.0 ? -margins.left : x > 0.0 ? margins.right : 0;
 }
 
-std::optional<HudPlacement::Point> HudPlacement::flightStart(Core &core, std::uint32_t object) {
+std::optional<HudPlacement::Flight> HudPlacement::flightStart(Core &core, std::uint32_t object) {
   const std::uint32_t since = core.mem_r32(object + facts_.stateTime);
   auto flight = std::ranges::find(flights_, object, &Flight::object);
   if (flight != flights_.end() && flight->since == since) {
-    return flight->start;
+    return *flight;
   }
   if (core.writeRollback.armed()) {
     return std::nullopt;
@@ -85,7 +87,9 @@ std::optional<HudPlacement::Point> HudPlacement::flightStart(Core &core, std::ui
   }
   flight->since = since;
   flight->start = pointAt(core, object + facts_.position);
-  return flight->start;
+  const std::uint32_t spawner = core.mem_r32(object + facts_.parent);
+  flight->from = core.mem_r32(spawner) == kLiveObject ? elementShift(core, spawner).value_or(0) : 0;
+  return *flight;
 }
 
 int HudPlacement::shift(Core &core, std::uint32_t object) {
@@ -101,7 +105,7 @@ int HudPlacement::shift(Core &core, std::uint32_t object) {
       const double rest = arrival->restY / kPositionOne;
       if (const auto start = flightStart(core, object)) {
         const double y = pointAt(core, object + facts_.position).y;
-        columns = arrived(margins.right, std::abs(y - rest), std::abs(start->y - rest));
+        columns = arrived(0, margins.right, std::abs(y - rest), std::abs(start->start.y - rest));
       }
     }
   } else if (eid == facts_.pickup.eid) {
@@ -111,8 +115,10 @@ int HudPlacement::shift(Core &core, std::uint32_t object) {
       if (const auto start = flightStart(core, object); start && whole != 0) {
         const Point end{.x = pointAt(core, counter + facts_.position).x, .y = pointAt(core, object + facts_.target).y};
         const Point now = pointAt(core, object + facts_.position);
-        columns =
-            arrived(whole, std::hypot(now.x - end.x, now.y - end.y), std::hypot(start->x - end.x, start->y - end.y));
+        columns = arrived(start->from,
+                          whole,
+                          std::hypot(now.x - end.x, now.y - end.y),
+                          std::hypot(start->start.x - end.x, start->start.y - end.y));
       }
     }
   } else {

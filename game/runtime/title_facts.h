@@ -1,14 +1,17 @@
 #pragma once
 
+#include "audio/effect_voices.h"
 #include "boot/callback_boot.h"
 #include "boot/gpu_watchdog.h"
 #include "boot/libcd_init.h"
 #include "crt0_boot.h"
 #include "frame/camera_cuts.h"
+#include "frame/entrance_skip.h"
 #include "frame/frame_program.h"
 #include "front_end/film_skip.h"
 #include "front_end/front_end_facts.h"
 #include "gool/box_counter.h"
+#include "gool/early_fruit.h"
 #include "gool/hud_facts.h"
 #include "gool/spare_life.h"
 #include "guest_address_range.h"
@@ -62,6 +65,12 @@ struct TitleFacts {
   std::optional<PoseFacts> poses;
   // The camera cuts the title declares (CameraCuts).
   std::optional<CameraCutFacts> cameraCuts;
+  // The button that skips a boss's entrance (EntranceSkip, Crash 2 and 3).
+  std::optional<EntranceSkipFacts> entranceSkip = std::nullopt;
+  // The fruit spawned ahead for the wide picture (EarlyFruit, Crash 2).
+  std::optional<EarlyFruitFacts> earlyFruit = std::nullopt;
+  // The sound effects' voices (EffectVoices, Crash 2 and 3).
+  std::optional<EffectVoiceFacts> effectVoices = std::nullopt;
   // The title scene's Start skips, CONTINUE and the hub autosave (Crash 2 and 3); empty for a title with its own.
   std::optional<FrontEndFacts> frontEnd;
   // The cutscenes and the button that leaves each.

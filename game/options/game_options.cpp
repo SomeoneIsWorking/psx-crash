@@ -89,9 +89,19 @@ bool GameOptions::boxTotal() {
   return cvBoxTotal.get() != 0;
 }
 
+std::uint32_t GameOptions::volumeWord(long percent) const {
+  return static_cast<std::uint32_t>(kPercent.clamp(percent)) * facts_.fullVolume / kFullPercent;
+}
+
+bool GameOptions::musicQuieted(Core &core) const {
+  const std::uint32_t wanted = volumeWord(musicVolume(facts_).get());
+  return facts_.pauseAllowed && core.mem_r32(*facts_.pauseAllowed) == 0u && settledMusic_ == wanted &&
+         core.mem_r32(facts_.musicVolume) < wanted;
+}
+
 void GameOptions::followVolume(
     Core &core, const char *name, std::uint32_t word, long percent, std::uint32_t applier) const {
-  const auto volume = static_cast<std::uint32_t>(kPercent.clamp(percent)) * facts_.fullVolume / kFullPercent;
+  const std::uint32_t volume = volumeWord(percent);
   if (!follow(core, name, word, volume) || applier == 0u) {
     return;
   }
@@ -101,18 +111,23 @@ void GameOptions::followVolume(
   static_cast<R3000 &>(core) = interrupted;
 }
 
-void GameOptions::frameStart(Core &core) const {
+void GameOptions::frameStart(Core &core) {
   follow(core, "mono", facts_.mono, cvMono.get() != 0 ? kMono : 0u);
   followVolume(core,
                "effects volume",
                facts_.effectsVolume,
                cvEffectsVolume.get(),
                facts_.appliers ? facts_.appliers->effects : 0u);
-  followVolume(core,
-               "music volume",
-               facts_.musicVolume,
-               musicVolume(facts_).get(),
-               facts_.appliers ? facts_.appliers->music : 0u);
+  if (!musicQuieted(core)) {
+    if (core.mem_r32(facts_.musicVolume) == volumeWord(musicVolume(facts_).get())) {
+      settledMusic_ = core.mem_r32(facts_.musicVolume);
+    }
+    followVolume(core,
+                 "music volume",
+                 facts_.musicVolume,
+                 musicVolume(facts_).get(),
+                 facts_.appliers ? facts_.appliers->music : 0u);
+  }
   if (facts_.padOptions) {
     const std::uint32_t others = core.mem_r32(*facts_.padOptions) & ~kDirectSteering;
     follow(core, "pad options", *facts_.padOptions, others | (cvDirectSteering.get() != 0 ? kDirectSteering : 0u));

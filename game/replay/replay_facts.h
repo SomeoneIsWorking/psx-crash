@@ -2,6 +2,7 @@
 // picture half and the end of frame's draws, the view, fade, object walk and queue entries, and the tracked records.
 #pragma once
 
+#include "render/far_colour.h"
 #include "replay/replay_tracks.h"
 
 #include <array>
@@ -93,7 +94,9 @@ struct ReplayFacts {
   std::uint32_t objForEachList;
   std::uint32_t objUpdate;
   std::uint32_t queueObject;
+  std::uint32_t objInit; // Obj_Init(object, type, ...), which makes a free record a new object
   std::optional<ScriptLineFacts> scriptLines;
+  std::optional<FarColourFacts> farColour;
   TrackFacts tracks;
 };
 

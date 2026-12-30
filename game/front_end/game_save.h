@@ -17,8 +17,9 @@ struct FrontEndFacts;
 // Sys_ResetGameInfo.
 //
 // Retail saves only from that screen, and the save state exists only while it is up. Here the record is built the
-// same way from the globals on the first frame after the hub opens from a level, and kept as the newest host copy
-// (psxport CardAutosave, host files only, the card untouched). CONTINUE loads it with the same steps as the card
+// same way from the globals on the first frame after the hub opens from a level, with what the level won already in it,
+// and kept as the newest host copy (psxport CardAutosave, host files only, the card untouched). A save by hand is kept
+// the same way, so the newest copy is the newest save of either kind. CONTINUE loads it with the same steps as the card
 // screen's load as the hub opens.
 class GameSave {
 public:
@@ -33,13 +34,17 @@ public:
 
 private:
   static void openLevel(Core *core);
-  void autosave(Core &core) const;
+  static void cardCommand(Core *core);
+  [[nodiscard]] std::vector<std::uint8_t> record(Core &core) const;
+  void keep(Core &core, bool byHand) const;
   void load(Core &core, const std::vector<std::uint8_t> &record) const;
 
   const FrontEndFacts &facts_;
   bool armed_ = false;
   // The hub opened from a level since the last frame start.
   bool opened_ = false;
+  // The card screen filled a slot since then; its name and mark are settled once that turn ends.
+  bool savedByHand_ = false;
   std::uint32_t level_ = 0;
 };
 

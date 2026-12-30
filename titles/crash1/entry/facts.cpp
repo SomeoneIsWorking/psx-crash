@@ -132,6 +132,7 @@ constexpr std::array<crash::HudFacts::Element, 2> kHudElements{{
 constexpr crash::HudFacts kHud{
     .exec = frame_facts::object::kExec,
     .creator = frame_facts::object::kCreator,
+    .parent = frame_facts::object::kParent,
     .state = frame_facts::object::kState,
     .stateTime = frame_facts::object::kStateTime,
     .subtype = frame_facts::object::kSubtype,
@@ -191,7 +192,8 @@ constexpr crash::TitleFacts kFacts{
                 .fullVolume = 0xFFu,
                 .appliers = crash::GameOptionFacts::Appliers{.effects = exe::Audio_SetVoiceMVol,
                                                              .music = exe::Midi_ResetSeqVol},
-                .padOptions = std::nullopt},
+                .padOptions = std::nullopt,
+                .pauseAllowed = std::nullopt},
     .vsync = {exe::VSync, exe::VSync + exe::VSync_size},
     .vsyncQueryCounter = exe::g_vsync_cb_active_cnt,
     .codeModuleArena = {},

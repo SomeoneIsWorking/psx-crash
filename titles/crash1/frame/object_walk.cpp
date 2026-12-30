@@ -113,9 +113,17 @@ void ObjectWalk::transformOverride(Core *core) {
   replay.walk().transform(*core, replay.frame().replaying().has_value());
 }
 
+void ObjectWalk::initOverride(Core *core) {
+  if (!core->writeRollback.armed()) {
+    session(*core).drawReplay.walk().runs_.began(core->r[psx::cpu::kA0]);
+  }
+  (void)psx::cpu::callOriginalOrPropagate(*core, facts::kInitObject);
+}
+
 void ObjectWalk::registerOverrides(Core &core) {
   psx::cpu::installNativeOverride(core, facts::kTraverseList, kOwner, traverseOverride);
   psx::cpu::installNativeOverride(core, facts::kObjectTransform, "Crash 1 object draw", transformOverride);
+  psx::cpu::installNativeOverride(core, facts::kInitObject, "Crash 1 object start", initOverride);
 }
 
 } // namespace crash1
