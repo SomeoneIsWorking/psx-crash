@@ -304,6 +304,8 @@ struct Title {
   // names as an entry's id packs them (its top six bits of 31).
   std::span<const std::uint32_t> mirroredPaths;
   std::span<const std::uint32_t> pathZones;
+  // The word holding the NSD's bucket table (linked_worlds.h); 0 leaves the linked zones' worlds out.
+  std::uint32_t nsdBuckets = 0;
   // The levels whose margins hold only what the 4:3 list names and what goes on from it past the edge: it leaves out
   // pieces that stand in the way.
   std::span<const std::uint32_t> listedOnly;

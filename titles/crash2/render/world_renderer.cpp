@@ -177,10 +177,12 @@ constexpr Costs kCosts{
 inline constexpr std::array<std::uint32_t, 3> kMirrored{0x15u, 0x18u, 0x29u};
 // The levels whose bonus stage or side path, seen from the side, has walls that stop near the 4:3 edge where it starts
 // and ends. Not the whole level: they open in rooms with half-transparent ice, and a mirror image shows through that.
-inline constexpr std::array<std::uint32_t, 11> kMirroredPaths{
-    0x0Au, 0x0Du, 0x10u, 0x17u, 0x19u, 0x1Bu, 0x1Eu, 0x1Fu, 0x21u, 0x23u, 0x24u};
-// B, T and (level 0x10) h; the other zones' names start with a digit.
-inline constexpr std::array<std::uint32_t, 3> kPathZones{37u, 55u, 17u};
+inline constexpr std::array<std::uint32_t, 13> kMirroredPaths{
+    0x0Au, 0x0Du, 0x10u, 0x11u, 0x13u, 0x17u, 0x19u, 0x1Bu, 0x1Eu, 0x1Fu, 0x21u, 0x23u, 0x24u};
+// Bonus stages are B or T, side paths h, H, l, L, s, S and Z; the other zones' names start with a digit.
+inline constexpr std::array<std::uint32_t, 9> kPathZones{37u, 55u, 17u, 43u, 21u, 47u, 28u, 54u, 61u};
+// NsfLevel's word before the level's header by 0xC (crash2-decomp src/game/800123F0.c, Nsf_LookupEid).
+inline constexpr std::uint32_t kNsdBuckets = exe::g_LevelHeader - 0x0Cu;
 inline constexpr std::array<std::uint32_t, 1> kListedOnly{0x07u};
 
 // The rooms the levels with a sky start in, by the zone the level's data starts the player in.
@@ -212,6 +214,7 @@ inline constexpr crash::world::Title kTitle{
     .mirrored = kMirrored,
     .mirroredPaths = kMirroredPaths,
     .pathZones = kPathZones,
+    .nsdBuckets = kNsdBuckets,
     .listedOnly = kListedOnly,
     .sceneModes = 0x10u,
     .modes = kModes,

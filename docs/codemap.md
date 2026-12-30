@@ -105,6 +105,7 @@ Frame loop: not owned. Each step runs the core loop iteration (`iteration` in ea
 | `crash2::WorldRenderer` | `titles/crash2/render/world_*` | Crash 2's `world::Title` and registration (`world_renderer`), its own colour and vertex modes (`world_modes`) and the light around Crash (`world_light`) |
 | `crash3::WorldRenderer` | `titles/crash3/render/world_*` | Crash 3's `world::Title` and registration (`world_renderer`) and its underwater mode (`world_underwater`) |
 | `crash::mirrorEdges` | `game/render/edge_mirror.*` | The polygons near a 4:3 edge linked again as their mirror image across it, behind everything else and in the margins only; each title lists the levels whose geometry ends inside a wide picture |
+| `crash::world::linkedWorlds` | `game/render/linked_worlds.*` | On a side path, the loaded worlds of the linked zones that the current zone does not name, given spare scratchpad blocks so the margins draw them before the zone changes |
 | `crash::ObjectMargins` | `game/render/object_margins.*` | Crash 2 and 3: the objects wholly or partly past the 4:3 columns, their nodes of the queue drawn again for that side only |
 | `crash::setFarColour` | `game/render/far_colour.*` | Crash 2: the far colour of an untinted shiny object's packet, which `Gfx_QueueObject` leaves as an earlier packet had it |
 | `crash::EffectVoices` | `game/audio/effect_voices.*` | Crash 2 and 3: with all effect voices busy, the least important sound plays on in a voice of psxport's beside the 24 (`psx::audio::spu::keepPlaying`) and the new one takes its place |

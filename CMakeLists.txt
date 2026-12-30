@@ -83,6 +83,7 @@ add_library(
   "${CMAKE_CURRENT_SOURCE_DIR}/game/panel/level_file.cpp"
   "${CMAKE_CURRENT_SOURCE_DIR}/game/panel/strip_model.cpp"
   "${CMAKE_CURRENT_SOURCE_DIR}/game/render/edge_mirror.cpp"
+  "${CMAKE_CURRENT_SOURCE_DIR}/game/render/linked_worlds.cpp"
   "${CMAKE_CURRENT_SOURCE_DIR}/game/render/far_colour.cpp"
   "${CMAKE_CURRENT_SOURCE_DIR}/game/render/hud_queue.cpp"
   "${CMAKE_CURRENT_SOURCE_DIR}/game/render/morph_reader.cpp"

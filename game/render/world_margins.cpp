@@ -1,6 +1,7 @@
 #include "render/world_margins.h"
 
 #include "render/edge_mirror.h"
+#include "render/linked_worlds.h"
 #include "render/listed_cover.h"
 #include "render/world_renderer.h"
 
@@ -21,6 +22,7 @@
 #include <limits>
 #include <lucent/log.h>
 #include <numeric>
+#include <optional>
 #include <span>
 #include <utility>
 #include <vector>
@@ -30,8 +32,6 @@ namespace {
 
 // A zone's entry id.
 inline constexpr std::uint32_t kZoneId = 0x04u;
-// A name's first letter in an entry's id.
-inline constexpr std::uint32_t kNameFirstShift = 25u;
 // The zone's world records (the core loop's copy into scratch::kWorlds): a count, then 0x30 bytes a world whose word
 // 0x10 is its WGEO header.
 inline constexpr std::uint32_t kZoneWorlds = 0x10u;
@@ -379,11 +379,7 @@ std::uint32_t loadedHeader(Core &core, std::uint32_t record) {
 
 // Whether the camera is in a bonus stage or side path of a level mirrored there.
 bool onMirroredPath(Core &c, const Title &title) {
-  if (!isLevelIn(c, title.levelId, title.mirroredPaths)) {
-    return false;
-  }
-  const std::uint32_t name = c.mem_r32(c.mem_r32(title.currentZone) + kZoneId);
-  return std::ranges::find(title.pathZones, name >> kNameFirstShift) != title.pathZones.end();
+  return isLevelIn(c, title.levelId, title.mirroredPaths) && onSidePath(c, title);
 }
 
 } // namespace
@@ -441,11 +437,28 @@ void drawMargins(Pass &pass, const Mode &mode, std::uint32_t list, std::uint32_t
                                              : kQuadWhole;
   }
 
-  // The left-out polygons that may reach a margin, found without a store, and the backdrops' blocks.
+  // The modes store into the scratchpad, the GTE and the primitive buffer past its tail, and the linked worlds take the
+  // scratchpad's spare blocks; all of it goes back.
+  std::optional<psx::present::GuestRedraw> redraw;
+  std::uint32_t drawn = worlds;
+  if (const std::vector<LinkedWorld> linked = linkedWorlds(pass, records); !linked.empty()) {
+    redraw.emplace(c);
+    for (const LinkedWorld &world : linked) {
+      headers[drawn] = world.header;
+      listed[drawn].triangles.assign(std::min(c.mem_r32(world.header + kHeaderTriangles), kEntryIndices), 0u);
+      listed[drawn].quads.assign(std::min(c.mem_r32(world.header + kHeaderQuads), kEntryIndices), 0u);
+      for (std::uint32_t word = 0; word < world.block.size(); ++word) {
+        pass.storeScratch(scratch::kWorlds + drawn * kWorldBlockBytes + word * 4u, world.block[word]);
+      }
+      ++drawn;
+    }
+  }
+
+  // The left-out polygons that may reach a margin, and the backdrops' blocks.
   std::vector<std::uint32_t> backdrops;
   std::vector<std::uint32_t> kept;
   const Perspective perspective(pass.gte());
-  for (std::uint32_t world = 0; world < worlds; ++world) {
+  for (std::uint32_t world = 0; world < drawn; ++world) {
     const std::uint32_t bits = world << kEntryWorldShift;
     const Listed &names = listed[world];
     pass.current.world = scratch::kBase + scratch::kWorlds + world * kWorldBlockBytes;
@@ -494,8 +507,9 @@ void drawMargins(Pass &pass, const Mode &mode, std::uint32_t list, std::uint32_t
 
   std::vector<MarginPacket> packets;
   if (!kept.empty()) {
-    // The modes store into the scratchpad, the GTE and the primitive buffer past its tail; all of it goes back.
-    psx::present::GuestRedraw redraw(c);
+    if (!redraw) {
+      redraw.emplace(c);
+    }
     pass.captureInto(&packets);
     // The projectors decode the next entry as they go; any listed one serves.
     const std::uint32_t upcoming = list + kListFirst;
@@ -508,6 +522,7 @@ void drawMargins(Pass &pass, const Mode &mode, std::uint32_t list, std::uint32_t
     }
     pass.captureInto(nullptr);
   }
+  redraw.reset();
 
   lucent::debug(
       kChannel, "{}: {} listed, {} through the mode, {} drawn", title.owner, count, kept.size(), packets.size());
