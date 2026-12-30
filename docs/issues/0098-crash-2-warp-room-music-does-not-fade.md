@@ -19,3 +19,5 @@ The port wrote its music setting into the game's volume word at every frame, ove
 while the game holds it lower itself (`crash::GameOptions`). Crash 3's heads and Crash 2's other fades (GamOC) had the same fault.
 
 Seen in the warp room, 0x2: the volume word goes to 0 as Cortex's head starts to speak, stays there for its 11 seconds and is back at the setting after.
+
+Released in v0.4.0 and answered on GitHub, 2026-12-30.

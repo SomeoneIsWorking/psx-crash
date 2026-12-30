@@ -30,3 +30,5 @@ mirrored corners.
 
 - The objects are no part of it: fruit and crates already come and go outside a 16:9 picture. Holding them further out was tried
   and taken back: it brought nothing in Crash 2 and lost the objects in Crash 3.
+
+Released in v0.4.0 and answered on GitHub, 2026-12-30.

@@ -21,3 +21,5 @@ opened, before the hub (Wil2C) credits the crystals, gems and relics just won, s
 copy too, and the automatic one has the awards still to be credited (`crash::GameSave`).
 
 Seen: the automatic save is kept on arrival at the warp room. Not seen: a save by hand, and one with awards still to be credited (by reading).
+
+Released in v0.4.0 and answered on GitHub, 2026-12-30.

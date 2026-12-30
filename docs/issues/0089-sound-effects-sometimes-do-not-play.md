@@ -31,3 +31,5 @@ least important sound now plays on in a voice of psxport's beside the 24 (eight 
 (`crash::EffectVoices`); a looping sound is not moved. Crash 1 is as it was.
 
 Seen in 0x15 with the effects cut to one voice for the test, 150 quick jumps and spins: 34 sounds that would have been cut off played on. In Crash 3, 0x0B, with all eight voices, some did in ordinary play. Not listened to.
+
+Released in v0.4.0 and answered on GitHub, 2026-12-30.

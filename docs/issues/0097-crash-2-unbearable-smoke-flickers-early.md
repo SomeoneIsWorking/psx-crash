@@ -18,3 +18,5 @@ same tick, so the in-between took the two for one object and drew it midway betw
 `Obj_Init` (`crash::DrawnRuns::began`), in all three games.
 
 The fix is in, by reading only; open until it is seen: the gun was not reached.
+
+Released in v0.4.0 and answered on GitHub, 2026-12-30.

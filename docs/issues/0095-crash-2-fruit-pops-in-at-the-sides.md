@@ -21,3 +21,5 @@ test of its own. The fruit of the next 16 nodes either way is now spawned ahead 
 (`crash::EarlyFruit`). Crates and enemies keep their nodes: they act on Crash. A fruit listed more than 16 nodes late still appears far away.
 
 Seen: at the levels' openings and along 0x0F's path fruit is spawned ahead (35 times in one run) and its list takes it over. A picture before and after at the same place was not made.
+
+Released in v0.4.0 and answered on GitHub, 2026-12-30.

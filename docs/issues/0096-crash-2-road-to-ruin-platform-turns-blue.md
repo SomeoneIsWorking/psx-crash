@@ -18,3 +18,5 @@ a tinted object, so an untinted one took what an earlier packet had left at that
 without a tint too (`crash::setFarColour`).
 
 The fix is in, by reading only; open until it is seen: the platform was not reached.
+
+Released in v0.4.0 and answered on GitHub, 2026-12-30.

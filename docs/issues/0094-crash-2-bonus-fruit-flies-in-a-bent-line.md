@@ -19,3 +19,5 @@ The bonus counter is drawn moved into the margin, but the fruit it sends off sta
 way. The fruit now starts with its spawner's shift (`crash::HudPlacement`), so both ends and the line between move together.
 
 The fix is in, by reading only; open until it is seen: no bonus stage was played to its end.
+
+Released in v0.4.0 and answered on GitHub, 2026-12-30.

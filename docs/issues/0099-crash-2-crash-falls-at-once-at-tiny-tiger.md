@@ -23,3 +23,5 @@ Crash in place (`crash::EntranceSkip`); they go the last 3000 units in one pictu
 and 3): the event would come before the arena's objects ran their first code (by reading).
 
 Seen, entrance left alone and Cross held from before: at tick 311 Crash stands on the front platform and the fight goes on; before, he died there both times. The hop of the platforms shows.
+
+Released in v0.4.0 and answered on GitHub, 2026-12-30.

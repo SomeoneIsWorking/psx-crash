@@ -19,3 +19,5 @@ boxes toward 0. The player expects none there. The attached video was not opened
 The original does it, in one place: Crash 2's Turtle Woods. The counter's script (`DispC` state 28) puts 0 into the level's total when the
 box gem is held, the blue gem is not and a box is broken, since the blue gem wants none broken. The word is no longer changed
 (`boxTotalCode` in Crash 2's facts), so the end counts toward the level's own total. Crash 3's counter only shows with a total.
+
+Released in v0.4.0 and answered on GitHub, 2026-12-30.
