@@ -12,6 +12,7 @@ own PlayStation discs. One program holds all three and asks which one to play.
 
 - **Widescreen.** The view is wider and shows more of the level. Nothing is stretched. The
   counters and boss health bars stand at the sides.
+- **Straight textures.** Walls and floors do not bend or swim as they do on the console.
 - **60 fps.** The originals run at 30; the frames in between are drawn from the game's own movement.
 - **Sharper picture.** 3D is drawn at up to 8 times the original resolution.
 - **No waiting for the disc.** The game's own loading waits are cut short.
@@ -87,7 +88,7 @@ Pictures in widescreen with the resolution raised.
 
 ## Known problems
 
-In v0.3.10, the current release:
+In v0.4.0, the current release:
 
 - **None of the three games has been played through to the end in this port.** Levels in all three load and play.
 - In widescreen, a few spots at the sides are still wrong: the sky shows beside the walls in one level of Crash Bandicoot, and
@@ -102,7 +103,8 @@ issue](https://github.com/SomeoneIsWorking/psx-crash/issues).
 ## Thanks
 
 To the players who report problems through RecompLauncher: their logs led to the fix for Crash 3 closing as a level loaded.
-To Pao-8000 on GitHub, who found that choosing another game closed the program and that the left stick was hard to steer with.
+To Pao-8000 on GitHub, who found that choosing another game closed the program and that the left stick was hard to steer with, and showed the gaps in Crash 2's bonus stages.
+To aaronp1talit-source on GitHub, for a careful list of what goes wrong in Crash 2.
 
 ## For developers
 
