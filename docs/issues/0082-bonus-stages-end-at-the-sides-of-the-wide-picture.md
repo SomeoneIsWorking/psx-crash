@@ -51,3 +51,5 @@ edge of the picture whole or cut by it; none was seen beside a stage where it do
 Not seen: 0x20's stages (the test's forced restart hangs that level), 0x15's, and the paths `11-Z` and `10-hH`.
 
 Before (above) and after (below) at 21:9: `docs/media/crash2-turtle-woods-path.jpg`, `docs/media/crash2-side-path-17.jpg`.
+
+Released in v0.4.1 and answered on GitHub issue 5, 2026-12-30.
