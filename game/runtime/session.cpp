@@ -21,9 +21,6 @@ Session::Session(const TitleFacts &facts, Game &game)
   if (facts.entranceSkip) {
     entranceSkip_.emplace(*facts.entranceSkip);
   }
-  if (facts.earlyFruit) {
-    earlyFruit_.emplace(*facts.earlyFruit);
-  }
   if (facts.frontEnd) {
     frontEnd_ = std::make_unique<FrontEnd>(*facts.frontEnd);
   }
@@ -77,14 +74,6 @@ EntranceSkip &Session::entranceSkip() {
     std::abort();
   }
   return *entranceSkip_;
-}
-
-EarlyFruit &Session::earlyFruit() {
-  if (!earlyFruit_) {
-    lucent::error("crash-runtime", "an early fruit override ran for a title without its facts");
-    std::abort();
-  }
-  return *earlyFruit_;
 }
 
 MorphReader &Session::morphReader() {

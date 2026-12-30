@@ -6,6 +6,8 @@
 #include "render/world_screen.h"
 #include "runtime/warn_once.h"
 
+#include <algorithm>
+#include <cmath>
 #include <optional>
 #include <utility>
 
@@ -58,6 +60,19 @@ std::optional<std::pair<int, int>> columnsOf(std::span<const std::uint32_t> word
     columns.second = std::max(columns.second, x);
   }
   return columns;
+}
+
+// The word of a corner moved from `drawn` to `moved`. One the GTE stopped at its last column lies at `x`, not a margin
+// inside it: its word goes back to that column, or as near as the corner is.
+std::uint32_t unsaturated(std::uint32_t drawn, std::uint32_t moved, float x) {
+  constexpr float kFirst = -1024.0f;
+  constexpr float kLast = 1023.0f;
+  const auto column = static_cast<float>(static_cast<std::int16_t>(drawn & 0xFFFFu));
+  if (column != kFirst && column != kLast) {
+    return moved;
+  }
+  const auto nearest = static_cast<std::int16_t>(std::lround(std::clamp(x, kFirst, kLast)));
+  return (moved & 0xFFFF0000u) | static_cast<std::uint16_t>(nearest);
 }
 
 // A packet that is not what the drawers were measured to link: the margin goes without it.
@@ -116,6 +131,7 @@ void collectMoved(const psx::present::EmitMemory &mem,
             psx::gte::WordPlace &place = places[word];
             if (words[word] != drawn[word] && place.has_value()) {
               place = psx::gte::ProjectedVertex(drawn[word], *place).steppedTo(words[word]).place();
+              words[word] = unsaturated(drawn[word], words[word], place->x);
             }
           }
           if (mode.count != 0u) {
