@@ -27,3 +27,6 @@ zigzags in v0.3.11. Seen at the same spot today they are straight at every dista
 against v0.4.2; the floors show no other fault. The player named no place, so this is the likely floor, not a proven one. Released since v0.4.0.
 
 The dark and blue slivers on the far paving of 0x0A and 0x11 are broken stones with the sky behind them; the 4:3 picture at 1x has them too.
+
+The report is RecompLauncher 232940 (v0.3.10); the player saw it "fix" when coming closer, in levels and the warp room. Answer there once v0.4.2 or later
+is live on the launcher (v0.3.11 on 2026-12-31).
