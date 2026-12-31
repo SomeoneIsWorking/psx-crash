@@ -14,6 +14,7 @@ void Session::frontEndFrame(Core &core) {
   optionsRow.frameStart(core);
   gameSave.frameStart(core);
   saveScreens.frameStart(core);
+  boxHud.frameStart(core);
 }
 
 void Session::stateRestored() {

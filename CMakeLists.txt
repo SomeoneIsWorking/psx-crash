@@ -144,6 +144,8 @@ add_crash_title(
   "${CMAKE_CURRENT_SOURCE_DIR}/titles/crash1/frame/object_walk.cpp"
   "${CMAKE_CURRENT_SOURCE_DIR}/titles/crash1/frame/pose_blend.cpp"
   "${CMAKE_CURRENT_SOURCE_DIR}/titles/crash1/frame/screen_effects.cpp"
+  "${CMAKE_CURRENT_SOURCE_DIR}/titles/crash1/hud/box_hud.cpp"
+  "${CMAKE_CURRENT_SOURCE_DIR}/titles/crash1/hud/box_totals.cpp"
   "${CMAKE_CURRENT_SOURCE_DIR}/titles/crash1/input/bios_pad_input.cpp"
   "${CMAKE_CURRENT_SOURCE_DIR}/titles/crash1/input/controls.cpp"
   "${CMAKE_CURRENT_SOURCE_DIR}/titles/crash1/input/stick_walk.cpp"

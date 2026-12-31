@@ -31,13 +31,19 @@ A player asked for it on YouTube; approved by the user on 2026-12-27. Like Crash
 - Crash 3's own layout: the total at half size, a little lower. Crash 2's text commands size one letter each, so each digit has its own.
 - Left: the user's word on the look, then the levels.
 
-## Crash 1 (words found 2026-12-31, nothing built)
+## Crash 1 (built 2026-12-31)
 
 - Its HUD has no counter and no box. It needs an object of its own with a turning box, from the crate's model on the disc, that comes
   and goes with the HUD.
-- Broken boxes: GOOL global 62 (`box_count`, 24.8), counted by `BoxsC`. Beating the level copies it to global 70, and the level's id
+- Broken boxes: GOOL global 62 (24.8; the globals start at `0x8006188C`, and the decomp's `g_box_count` is another word), counted by `BoxsC`. Beating the level copies it to global 70, and the level's id
   to global 71 (`WillC`).
 - The total is in no word while a level runs: `GamOC` state 14, the box screen, holds it as code, a chain of "this level's id, then
   this many boxes" that sets its field 5. Equal to global 70 gives the gem; otherwise the missing boxes fall on Crash.
 - So the port reads that chain once from the `GamOC` entry on the player's disc (`panel/level_file.*` reads a level's file) and keeps
   the totals by level id. A level the chain does not name has no total and shows no counter.
+- Built: `crash1::BoxTotals` reads that chain (27 levels), `crash1::BoxHud` makes a third counter of the HUD's own script (`DispC`)
+  between turns, with the first frame of the boxes' model, turning and lit. The row "Box counter", Off by default.
+- It comes with the HUD and by itself when a box breaks; a break while it shows renews its time.
+- Seen in three levels, N. Sanity Beach among them: 16:9 and 4:3, two-digit counts, the slide at 60 fps, a quick load, the option
+  switched off and on in a level.
+- Left: a death (not seen yet), and the count against the box screen at the end of the levels, bonus rounds and gem paths included.

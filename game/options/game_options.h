@@ -31,6 +31,8 @@ struct GameOptionFacts {
   // The word that is 0 while the game may not be paused. A script that quiets the music for a speech or a game over
   // clears it first and puts both back (Crash 2 and 3).
   std::optional<std::uint32_t> pauseAllowed;
+  // The game counts its boxes only on the box screen after a level (Crash 1): the port's own counter is offered.
+  bool noBoxCounter = false;
 };
 
 // The game's own options, held in the port's settings file and shown as rows of its menu. The title's words follow the
@@ -44,6 +46,8 @@ public:
 
   // The box counter shows the level's total (BoxCounter).
   static bool boxTotal();
+  // The port's box counter shows, in a title without one (crash1::BoxHud).
+  static bool boxCounter();
 
   // Before the guest's turn.
   void frameStart(Core &core);

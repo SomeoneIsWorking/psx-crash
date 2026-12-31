@@ -1,6 +1,7 @@
 #pragma once
 
 #include "crash1/frame/draw_replay.h"
+#include "crash1/hud/box_hud.h"
 #include "crash1/render/block_pool.h"
 #include "crash1/save/game_save.h"
 #include "crash1/save/save_screens.h"
@@ -10,12 +11,13 @@
 
 namespace crash1 {
 
-// The shared Crash session plus Crash 1's block pool, draw replay, save, save screens, title menu and its OPTIONS.
+// The shared Crash session plus Crash 1's block pool, box counter, draw replay, save, save screens, title menu and its OPTIONS.
 class Session final : public crash::Session {
 public:
   using crash::Session::Session;
 
   BlockPool blockPool;
+  BoxHud boxHud;
   DrawReplay drawReplay;
   GameSave gameSave;
   MenuContinue menuContinue;

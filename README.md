@@ -24,7 +24,7 @@ own PlayStation discs. One program holds all three and asks which one to play.
   saves.
 - **Speed up.** The game runs two, three or four times as fast while you hold a key.
 - **Infinite lives.** An option in the port's menu: you never see a game over.
-- **Boxes out of the total.** An option in Crash 2: the box counter also shows how many boxes the level has.
+- **Boxes out of the total.** Options: Crash 1 gets a box counter, and Crash 2's also shows how many boxes the level has.
 
 ## What you need
 

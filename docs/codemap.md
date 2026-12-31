@@ -53,6 +53,7 @@ Frame loop: not owned. Each step runs the core loop iteration (`iteration` in ea
 | `crash1::clipNear` | `titles/crash1/render/near_clip.*` | Cuts a margin polygon with a corner beside or behind the camera to the part in view, texture and colour interpolated |
 | `crash1::SkyMirror` | `titles/crash1/render/sky_mirror.*` | A sky world (WGEO header +0x1C set, fixed to the camera) carried on past both side edges as its mirror image; `WorldMargins` draws it in the sky's slot |
 | `crash1::WorldSheet` | `titles/crash1/render/world_sheet.h` | Polygons of the port's own in the WGEO vertex and polygon format |
+| `crash1::BoxHud`, `BoxTotals` | `titles/crash1/hud/` | The box counter Crash 1 lacks, as an option: a third counter object of the game's own HUD script with the crate's model, and the levels' totals read from the box screen's script on the disc (plan 0085) |
 | `crash1::clearMargins` | `titles/crash1/render/margin_clear.*` | The sides of a wide picture cleared to black where the game draws no backdrop (its game over screen) |
 | `crash1::ScreenSprites` | `titles/crash1/render/screen_sprites.*` | `Gte_RTransformSprite`: a translucent sprite wide enough for the whole 4:3 screen (bridge haze, factory steam) carried on into the margins as its mirror image |
 | `crash1::DrawContext` | `titles/crash1/render/draw_context.*` | The current draw context's ordering table, primitive tail and buffer end, shared by `ObjectCull` and `WorldMargins` |

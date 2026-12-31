@@ -9,6 +9,7 @@
 
 #include <array>
 #include <cstddef>
+#include <vector>
 
 namespace crash {
 namespace {
@@ -24,23 +25,24 @@ psx::config::Var<long> cvEffectsVolume("PSXPORT_CRASH_EFFECTS_VOLUME", kFullPerc
 psx::config::Var<long> cvMono("PSXPORT_CRASH_MONO", 0, psx::config::kSaved);
 psx::config::Var<long> cvDirectSteering("PSXPORT_CRASH2_DIRECT_STEERING", 0, psx::config::kSaved);
 psx::config::Var<long> cvBoxTotal("PSXPORT_CRASH2_BOX_TOTAL", 0, psx::config::kSaved);
+psx::config::Var<long> cvBoxCounter("PSXPORT_CRASH1_BOX_COUNTER", 0, psx::config::kSaved);
 const psx::config::Registration kRegistration{
-    cvMusicVolume, cvQuieterMusicVolume, cvEffectsVolume, cvMono, cvDirectSteering, cvBoxTotal};
+    cvMusicVolume, cvQuieterMusicVolume, cvEffectsVolume, cvMono, cvDirectSteering, cvBoxTotal, cvBoxCounter};
 
 constexpr psx::config::SteppedRange kPercent{.min = 0, .max = kFullPercent, .step = 5};
 constexpr std::array<const char *, 2> kSpeakers{"Stereo", "Mono"};
 constexpr std::array<const char *, 2> kSteering{"Flight", "Direct"};
 constexpr std::array<const char *, 2> kBoxCounter{"Broken", "Broken / total"};
+constexpr std::array<const char *, 2> kOffOn{"Off", "On"};
 
 psx::config::Var<long> &musicVolume(const GameOptionFacts &facts) {
   return facts.quieterMusic ? cvQuieterMusicVolume : cvMusicVolume;
 }
 
-// Crash 2's own rows are last, so another title takes the rows before them.
-constexpr std::size_t kRows = 6;
-constexpr std::size_t kCrash2Rows = 2;
-std::array<psx::game::TitleIntSetting, kRows> rows(psx::config::Var<long> &music) {
-  return {{
+// The rows every title has, then those of Crash 1 or Crash 2.
+enum class Own : std::uint8_t { None, Crash1, Crash2 };
+std::vector<psx::game::TitleIntSetting> rows(psx::config::Var<long> &music, Own own) {
+  std::vector<psx::game::TitleIntSetting> list{
       psx::game::infiniteLivesSetting(),
       {.id = "music_volume", .label = "Music", .unit = "%", .var = &music, .range = kPercent},
       {.id = "effects_volume", .label = "Sound effects", .unit = "%", .var = &cvEffectsVolume, .range = kPercent},
@@ -50,19 +52,30 @@ std::array<psx::game::TitleIntSetting, kRows> rows(psx::config::Var<long> &music
        .var = &cvMono,
        .range = {.min = 0, .max = 1, .step = 1},
        .labels = kSpeakers},
-      {.id = "jetpack_steering",
-       .label = "Jetpack steering",
-       .unit = "",
-       .var = &cvDirectSteering,
-       .range = {.min = 0, .max = 1, .step = 1},
-       .labels = kSteering},
-      {.id = "box_counter",
-       .label = "Box counter",
-       .unit = "",
-       .var = &cvBoxTotal,
-       .range = {.min = 0, .max = 1, .step = 1},
-       .labels = kBoxCounter},
-  }};
+  };
+  if (own == Own::Crash1) {
+    list.push_back({.id = "box_counter",
+                    .label = "Box counter",
+                    .unit = "",
+                    .var = &cvBoxCounter,
+                    .range = {.min = 0, .max = 1, .step = 1},
+                    .labels = kOffOn});
+  }
+  if (own == Own::Crash2) {
+    list.push_back({.id = "jetpack_steering",
+                    .label = "Jetpack steering",
+                    .unit = "",
+                    .var = &cvDirectSteering,
+                    .range = {.min = 0, .max = 1, .step = 1},
+                    .labels = kSteering});
+    list.push_back({.id = "box_counter",
+                    .label = "Box counter",
+                    .unit = "",
+                    .var = &cvBoxTotal,
+                    .range = {.min = 0, .max = 1, .step = 1},
+                    .labels = kBoxCounter});
+  }
+  return list;
 }
 
 // Writes the word when it differs and says so; whether it did.
@@ -79,14 +92,18 @@ bool follow(Core &core, const char *name, std::uint32_t address, std::uint32_t w
 } // namespace
 
 std::span<const psx::game::TitleIntSetting> GameOptions::settings(const GameOptionFacts &facts) {
-  static const std::array<psx::game::TitleIntSetting, kRows> full = rows(cvMusicVolume);
-  static const std::array<psx::game::TitleIntSetting, kRows> quieter = rows(cvQuieterMusicVolume);
-  const std::span<const psx::game::TitleIntSetting> all = facts.quieterMusic ? quieter : full;
-  return facts.padOptions ? all : all.first(all.size() - kCrash2Rows);
+  static const std::vector<psx::game::TitleIntSetting> crash1 = rows(cvMusicVolume, Own::Crash1);
+  static const std::vector<psx::game::TitleIntSetting> crash2 = rows(cvMusicVolume, Own::Crash2);
+  static const std::vector<psx::game::TitleIntSetting> crash3 = rows(cvQuieterMusicVolume, Own::None);
+  return facts.noBoxCounter ? crash1 : facts.quieterMusic ? crash3 : crash2;
 }
 
 bool GameOptions::boxTotal() {
   return cvBoxTotal.get() != 0;
+}
+
+bool GameOptions::boxCounter() {
+  return cvBoxCounter.get() != 0;
 }
 
 std::uint32_t GameOptions::volumeWord(long percent) const {

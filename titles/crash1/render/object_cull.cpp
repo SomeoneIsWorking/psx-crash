@@ -1,6 +1,7 @@
 #include "crash1/render/object_cull.h"
 
 #include "crash1/entry/executable_symbols.h"
+#include "crash1/hud/box_hud.h"
 #include "crash1/render/draw_context.h"
 
 #include "core.h"
@@ -426,6 +427,10 @@ void Head::drawMargin() {
 }
 
 void calcObjectMatrices(Core *core) {
+  if (BoxHud::placeModel(*core, core->r[kA2])) {
+    core->r[kV0] = 1u;
+    return;
+  }
   Head(*core).run();
 }
 
