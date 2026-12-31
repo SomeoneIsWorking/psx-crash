@@ -74,3 +74,5 @@ The camera was flown over the paths of every Crash 2 level (`fly`, `zones`) with
   has one such node too, seen only in magenta.
 - A flight's forced restart in 0x24 can wait for a free page for ever. It does so at 4:3 too, and only the flight restarts a level that way.
 - Not found: a polygon missing under an enemy in Turtle Woods' bonus stage.
+
+Released in v0.5.0 and answered on GitHub issue 5, 2026-12-31.

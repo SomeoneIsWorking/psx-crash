@@ -44,3 +44,5 @@ A second report, psx-crash GitHub issue 5: a fruit in a side view is not there u
 
 Checked: the queue's rows stay the original's own count (36 at most). All 34 places were entered twice in one process with walking, jumping and
 camera flights, and the game did not close.
+
+Released in v0.5.0 and answered on GitHub issue 5, 2026-12-31.
