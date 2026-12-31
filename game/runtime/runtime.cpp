@@ -85,6 +85,9 @@ void Runtime::registerOverrides(Game &game) {
   if (facts_.entranceSkip) {
     EntranceSkip::registerOverrides(game.core, *facts_.entranceSkip);
   }
+  if (facts_.earlyFruit) {
+    EarlyFruit::registerOverrides(game.core, *facts_.earlyFruit);
+  }
   if (facts_.effectVoices) {
     EffectVoices::registerOverrides(game.core, *facts_.effectVoices);
   }

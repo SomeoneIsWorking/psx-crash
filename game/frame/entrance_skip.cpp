@@ -64,6 +64,9 @@ void EntranceSkip::cameraUpdate(Core *host) {
     (void)psx::cpu::callOriginalOrPropagate(core, owner.facts_.cameraUpdate);
     return;
   }
+  if (session(core).cameraFlight.hold(core)) {
+    return;
+  }
   owner.update(core, owner.heldSinceOpened(core));
 }
 

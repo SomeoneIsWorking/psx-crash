@@ -174,13 +174,16 @@ constexpr Costs kCosts{
 
 // The opening beach and the snow levels 0x15 and 0x18 end inside a wide picture; the space chase leaves out the passed
 // tunnel's pieces.
-inline constexpr std::array<std::uint32_t, 3> kMirrored{0x15u, 0x18u, 0x29u};
+inline constexpr std::array<std::uint32_t, 6> kMirrored{0x02u, 0x06u, 0x09u, 0x15u, 0x18u, 0x29u};
 // The levels whose bonus stage or side path, seen from the side, has walls that stop near the 4:3 edge where it starts
 // and ends. Not the whole level: they open in rooms with half-transparent ice, and a mirror image shows through that.
-inline constexpr std::array<std::uint32_t, 13> kMirroredPaths{
-    0x0Au, 0x0Du, 0x10u, 0x11u, 0x13u, 0x17u, 0x19u, 0x1Bu, 0x1Eu, 0x1Fu, 0x21u, 0x23u, 0x24u};
+inline constexpr std::array<std::uint32_t, 15> kMirroredPaths{
+    0x0Au, 0x0Du, 0x0Eu, 0x10u, 0x11u, 0x13u, 0x17u, 0x19u, 0x1Bu, 0x1Eu, 0x1Fu, 0x20u, 0x21u, 0x23u, 0x24u};
 // Bonus stages are B or T, side paths h, H, l, L, s, S and Z; the other zones' names start with a digit.
 inline constexpr std::array<std::uint32_t, 9> kPathZones{37u, 55u, 17u, 43u, 21u, 47u, 28u, 54u, 61u};
+// The ice caves' stretches seen from the side, by the digit their zones' names start with.
+inline constexpr std::array<crash::world::SideZones, 3> kSideZones{
+    {{.level = 0x0Eu, .letter = 1u}, {.level = 0x11u, .letter = 2u}, {.level = 0x13u, .letter = 2u}}};
 // NsfLevel's word before the level's header by 0xC (crash2-decomp src/game/800123F0.c, Nsf_LookupEid).
 inline constexpr std::uint32_t kNsdBuckets = exe::g_LevelHeader - 0x0Cu;
 inline constexpr std::array<std::uint32_t, 1> kListedOnly{0x07u};
@@ -214,6 +217,7 @@ inline constexpr crash::world::Title kTitle{
     .mirrored = kMirrored,
     .mirroredPaths = kMirroredPaths,
     .pathZones = kPathZones,
+    .sideZones = kSideZones,
     .nsdBuckets = kNsdBuckets,
     .listedOnly = kListedOnly,
     .sceneModes = 0x10u,

@@ -71,6 +71,8 @@ public:
   // archive does not have it.
   Bytes item(EntryId entry, std::size_t index);
   Bytes texturePage(EntryId page);
+  // The ids of all its entries.
+  std::vector<EntryId> entries() const;
   // How many items an entry has; 0 for one the archive does not have.
   std::size_t itemCount(EntryId entry);
 

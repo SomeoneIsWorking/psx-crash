@@ -44,6 +44,17 @@ LevelFile::LevelFile(psx::cd::Disc &disc, std::string path) : disc_(disc), path_
   }
 }
 
+std::vector<EntryId> LevelFile::entries() const {
+  const Bytes index(index_);
+  const std::uint32_t count = std::min<std::uint32_t>(index.u32(kEntryCount), index.size() / kEntryBytes);
+  std::vector<EntryId> ids;
+  ids.reserve(count);
+  for (std::uint32_t i = 0; i < count; ++i) {
+    ids.push_back(index.u32(kEntries + (i * kEntryBytes) + 4));
+  }
+  return ids;
+}
+
 Bytes LevelFile::missing(EntryId entry, const char *what) {
   if (complete_) {
     lucent::warn("panel", "{} has no {} {:08x}", path_, what, entry);

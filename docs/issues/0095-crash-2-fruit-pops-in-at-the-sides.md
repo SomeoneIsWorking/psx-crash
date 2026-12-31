@@ -1,7 +1,7 @@
 ---
 id: "0095"
 title: "Crash 2: fruit pops in at the sides of the wide picture"
-status: open
+status: resolved
 symptom: "Wumpa fruit appears at the edge of the wide picture after other objects do"
 state_items: [S006]
 tags: [crash2,widescreen,user-report]
@@ -29,3 +29,18 @@ Released in v0.4.0 and answered on GitHub, 2026-12-30.
 Spawning the fruit early closed the game (0100). The game kills what its lists spawned before it unloads a zone or a level; the early fruit was
 in no list, so it outlived its zone, and killing it later ran a script that was no longer in memory. A next try has to put the entity into the
 game's own queue (`Zone_QueueEntities`), so that `Zone_QueueKillAll` and the kill lists take it out, and take it out before its zone's page goes.
+
+## Early again, with no row in the game's queue (2026-12-31)
+
+A second report, psx-crash GitHub issue 5: a fruit in a side view is not there until Crash takes a step. Seen on the spot in Turtle Woods' secret path
+(zone `T2_uZ`, node 9): the row's last two fruits are missing at the right with the game's own lists.
+
+- The fruit of the next 16 nodes is brought to life by the game's own queue runner in a run of its own right after the game's
+  (`crash::EarlyFruit`). The rows go again at once. The game finds an entity without a row by its id, so its list takes the early fruit over.
+- What is early is marked in a free bit of the entity's flags, so a saved state holds it. Fruit the camera turns away from is killed in the same
+  run. At a restart, a level's end or a 4:3 picture all of it is killed, before the game drops the pages.
+- The rows must not stay: the queue has 53, no check, and stands before the frame buffers' pointers. A bonus stage of 0x0E uses 36 by itself.
+  A first form of this kept rows and wrote past the end there; it was never released.
+
+Checked: the queue's rows stay the original's own count (36 at most). All 34 places were entered twice in one process with walking, jumping and
+camera flights, and the game did not close.

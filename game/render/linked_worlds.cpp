@@ -58,8 +58,11 @@ std::uint32_t item(Core &core, std::uint32_t entry, std::uint32_t index) {
   return core.mem_r32(entry + kEntryItems + index * 4u);
 }
 
-bool sidePathName(const Title &title, std::uint32_t eid) {
-  return std::ranges::find(title.pathZones, eid >> kNameFirstShift) != title.pathZones.end();
+bool sidePathName(Core &core, const Title &title, std::uint32_t eid) {
+  const std::uint32_t letter = eid >> kNameFirstShift;
+  return std::ranges::find(title.pathZones, letter) != title.pathZones.end() ||
+         std::ranges::find(title.sideZones, SideZones{.level = core.mem_r32(title.levelId), .letter = letter}) !=
+             title.sideZones.end();
 }
 
 // The camera's place, from a world of the zone that is in memory: its block holds its place less the camera's.
@@ -112,7 +115,7 @@ void addLinks(Core &core, const Title &title, std::uint32_t from, std::vector<st
   const std::uint32_t links = std::min(core.mem_r32(header + kLinkCount), kMaxLinks);
   for (std::uint32_t link = 0; link < links; ++link) {
     const std::uint32_t zone = loadedEntry(core, title, core.mem_r32(header + kLinks + link * 4u));
-    if (zone != 0u && sidePathName(title, core.mem_r32(zone + kEntryId)) &&
+    if (zone != 0u && sidePathName(core, title, core.mem_r32(zone + kEntryId)) &&
         std::ranges::find(zones, zone) == zones.end()) {
       zones.push_back(zone);
     }
@@ -142,7 +145,7 @@ std::uint32_t loadedEntry(Core &core, const Title &title, std::uint32_t referenc
 }
 
 bool onSidePath(Core &core, const Title &title) {
-  return sidePathName(title, core.mem_r32(core.mem_r32(title.currentZone) + kEntryId));
+  return sidePathName(core, title, core.mem_r32(core.mem_r32(title.currentZone) + kEntryId));
 }
 
 std::vector<LinkedWorld> linkedWorlds(Pass &pass, std::uint32_t records) {

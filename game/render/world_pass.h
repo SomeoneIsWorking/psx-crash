@@ -282,6 +282,13 @@ struct GlowFacts {
   std::uint32_t flatQuad = 0;
 };
 
+// The zones of a level whose names start with a letter, as pathZones counts it.
+struct SideZones {
+  std::uint32_t level = 0;
+  std::uint32_t letter = 0;
+  bool operator==(const SideZones &) const = default;
+};
+
 // One title's world renderer: its entry, the guest calls it makes, its frame and scene layout, and the facts where
 // the two titles' retail code differs.
 struct Title {
@@ -304,6 +311,8 @@ struct Title {
   // names as an entry's id packs them (its top six bits of 31).
   std::span<const std::uint32_t> mirroredPaths;
   std::span<const std::uint32_t> pathZones;
+  // Such zones of one level only, whose first letter means something else in others.
+  std::span<const SideZones> sideZones;
   // The word holding the NSD's bucket table (linked_worlds.h); 0 leaves the linked zones' worlds out.
   std::uint32_t nsdBuckets = 0;
   // The levels whose margins hold only what the 4:3 list names and what goes on from it past the edge: it leaves out

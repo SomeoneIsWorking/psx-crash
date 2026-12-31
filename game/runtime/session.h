@@ -1,5 +1,6 @@
 #pragma once
 
+#include "debug/camera_flight.h"
 #include "frame/camera_cuts.h"
 #include "frame/entrance_skip.h"
 #include "frame/frame_cut.h"
@@ -37,6 +38,7 @@ public:
   SpareLife spareLife;
   GameOptions gameOptions;
   HudPlacement hudPlacement;
+  CameraFlight cameraFlight;
 
   // The title's front end at a frame start, before the guest turn: its Start skips, title menu and autosave.
   virtual void frontEndFrame(Core &core);
