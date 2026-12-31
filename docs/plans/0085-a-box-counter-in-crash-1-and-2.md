@@ -46,4 +46,8 @@ A player asked for it on YouTube; approved by the user on 2026-12-27. Like Crash
 - It comes with the HUD and by itself when a box breaks; a break while it shows renews its time.
 - Seen in three levels, N. Sanity Beach among them: 16:9 and 4:3, two-digit counts, the slide at 60 fps, a quick load, the option
   switched off and on in a level.
-- Left: a death (not seen yet), and the count against the box screen at the end of the levels, bonus rounds and gem paths included.
+- Counts checked in the running game: a death in N. Sanity Beach brings the crates back and the count to 0; a bonus round's level has no
+  total and shows no counter; the box screen says "missed 2 boxes" at 47 of 49, "missed 1 box" at 23 of 24 (scene 0x29), "Perfect" at 49 and 24.
+- From the decomp, not played: a return to a checkpoint or from a bonus round sets the count to the saved one, less the checkpoint's own box
+  (`Level_Restart`). The counter shows that same word, and the level's end copies it.
+- Left: the user's word on the look.
