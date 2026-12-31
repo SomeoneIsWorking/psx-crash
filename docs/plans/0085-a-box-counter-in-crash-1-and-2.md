@@ -31,7 +31,13 @@ A player asked for it on YouTube; approved by the user on 2026-12-27. Like Crash
 - Crash 3's own layout: the total at half size, a little lower. Crash 2's text commands size one letter each, so each digit has its own.
 - Left: the user's word on the look, then the levels.
 
-## Crash 1 (not started)
+## Crash 1 (words found 2026-12-31, nothing built)
 
 - Its HUD has no counter and no box. It needs an object of its own with a turning box, from the crate's model on the disc, that comes
-  and goes with the HUD. The count and total are the ones behind the box screen at the level's end; their words are still to be found.
+  and goes with the HUD.
+- Broken boxes: GOOL global 62 (`box_count`, 24.8), counted by `BoxsC`. Beating the level copies it to global 70, and the level's id
+  to global 71 (`WillC`).
+- The total is in no word while a level runs: `GamOC` state 14, the box screen, holds it as code, a chain of "this level's id, then
+  this many boxes" that sets its field 5. Equal to global 70 gives the gem; otherwise the missing boxes fall on Crash.
+- So the port reads that chain once from the `GamOC` entry on the player's disc (`panel/level_file.*` reads a level's file) and keeps
+  the totals by level id. A level the chain does not name has no total and shows no counter.
