@@ -62,6 +62,8 @@ The camera was flown over the paths of every Crash 2 level (`fly`, `zones`) with
 
 - The side views of the ice caves 0x0E (Snow Go), 0x11 (Snow Biz) and 0x13 (Cold Hard Crash) ended short of the edge.
   Their zones' names start with a digit there, so they did not count as side paths (`kSideZones`), and 0x0E's bonus stage and secret path were not listed at all. All of them are filled now.
+- Snow Go's first stretch, seen from behind (`a6_eZ` nodes 8-12), had a grey corner at the lower left. Filled the same way. The ragged edge of its
+  ice and the ice in front of the building are the original's own: 4:3 shows them too.
 - The warp room (0x02) had a black strip beside a pillar, and the levels 0x06 and 0x09 a gap at one side. They are mirrored too.
 - Air Crash (0x20) was in no list: the sky of its bonus stage and parts of its secret path were missing at both edges. It is listed now.
 - Turtle Woods (0x1E) has no gap left in any of its zones.
