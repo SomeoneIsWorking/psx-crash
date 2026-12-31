@@ -26,6 +26,8 @@ own PlayStation discs. One program holds all three and asks which one to play.
 - **Infinite lives.** An option in the port's menu: you never see a game over.
 - **Boxes out of the total.** Options: Crash 1 gets a box counter, and Crash 2's also shows how many boxes the level has.
 - **The mouse aims** the fruit bazooka in Warped.
+- **Steady 3D.** Textures stay straight and edges still; one switch in the menu brings the console's look back.
+- **Updates itself.** The menu says when a newer version is out, and installs it when you ask. On Windows and Linux.
 
 ## What you need
 
@@ -89,7 +91,7 @@ Pictures in widescreen with the resolution raised.
 
 ## Known problems
 
-In v0.5.0, the current release:
+In v0.5.1, the current release:
 
 - **None of the three games has been played through to the end in this port.** Levels in all three load and play.
 - In widescreen, a few spots at the sides are still wrong: the sky shows beside the walls in one level of Crash Bandicoot, and
@@ -98,8 +100,10 @@ In v0.5.0, the current release:
 - Crash Bandicoot can drop frames.
 - On a Mac, only the first game has been played, briefly, on an Apple silicon model. The other two are untried there.
 
-Press B in the game to save a report of what went wrong, or [open an
-issue](https://github.com/SomeoneIsWorking/psx-crash/issues).
+Something wrong? Press B in the game, or choose Report a problem in the menu. Write what is wrong and press Save. Then open the folder it
+shows and attach `bug-report.zip` to a [new issue](https://github.com/SomeoneIsWorking/psx-crash/issues/new). After a crash, the port
+packs such a report by itself at the next start, in the same `bug-reports` folder. Nothing is sent on its own. The zip holds
+pictures of the game, the buttons pressed since the start and the memory card, and no copy of the game.
 
 ## Thanks
 
@@ -111,6 +115,10 @@ To aaronp1talit-source on GitHub, for a careful list of what goes wrong in Crash
 
 The port is C++ on [psxport](https://github.com/SomeoneIsWorking/psxport). [docs/development.md](docs/development.md)
 says how to build it, how it works and where everything is.
+
+## Credits
+
+Button pictures by Kenney (www.kenney.nl). Button Icons and Controls by Zacksly (CC BY 3.0, https://zacksly.itch.io), made into a font.
 
 ## Legal
 
